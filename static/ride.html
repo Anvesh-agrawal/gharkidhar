@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <!-- BUG-013: opening this file directly (file://) has no server, so no styles or API. Send to the server. -->
+  <script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rider guide — Gharkidr</title>
+  <meta name="theme-color" content="#e2572b">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a href="/" class="logo">Ghar<span>kidr</span></a><span class="sub" id="hdrSub">· Rider guide</span></header>
+
+  <div id="loadErr" class="card hidden">
+    <h2>😕 <span id="loadErrMsg"></span></h2>
+    <a class="btn secondary" href="/">Doosra code daalo / Try another code</a>
+  </div>
+
+  <main id="main" class="hidden">
+    <div class="card reply" id="replyCard" aria-live="polite">
+      <div class="q" id="replyQ">Shuruaat / Start here</div>
+      <div class="a-hi hi" id="replyHi"></div>
+      <div class="a-en" id="replyEn"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="replayBtn" class="btn ghost small" type="button">🔊 Phir se suno</button>
+        <span class="grow"></span>
+        <span id="timing" class="muted" style="font-size:12px"></span>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:10px">
+      <span id="gpsChip" class="chip">Finding GPS…</span>
+      <span class="grow"></span>
+      <button id="gpsToggle" class="btn ghost small hidden" type="button">Use demo GPS</button>
+    </div>
+    <div id="map" class="map tall"></div>
+
+    <div class="quick" id="quick" style="margin-bottom:14px">
+      <button type="button">Ab kidhar jaun?</button>
+      <button type="button">Gate kaunsa hai?</button>
+      <button type="button">Main pahunch gaya, ab?</button>
+    </div>
+
+    <div class="card">
+      <h2>Poora raasta / Full route</h2>
+      <div id="dest" class="chip brand hidden" style="margin-bottom:8px"></div>
+      <ol id="steps" class="steps"></ol>
+    </div>
+  </main>
+</div>
+
+<div id="askBar" class="sticky-bottom hidden">
+  <div class="inner">
+    <button id="micBtn" class="mic" type="button" aria-label="Ask by voice"></button>
+    <form id="askForm" class="row grow" style="gap:8px">
+      <input id="askText" class="grow" type="text" placeholder="Ya type karo: main Maximal pe hoon…" autocomplete="off">
+      <button class="btn small" type="submit" aria-label="Send">➤</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/common.js"></script>
+<script>
+"use strict";
+const code = location.pathname.split("/").filter(Boolean).pop();
+let route, map, routeLayer, meMarker, followMe = false;
+let activeStep = 1, lastReply = null, busy = false;
+const history = [];
+const rec = new Recorder({ keepWarm: true });   // no clipped first word (BUG-014)
+
+const loc = new Locator(l => {
+  setChip($("#gpsChip"), l.label());
+  $("#gpsToggle").textContent = l.mode === "demo" ? "Use real GPS" : "Use demo GPS";
+  if (!map || !l.pos) return;
+  const ll = [l.pos.lat, l.pos.lng];
+  if (!meMarker) meMarker = L.marker(ll, { icon: meIcon(), zIndexOffset: 2000 }).addTo(map).bindPopup("Aap yahan hain / You are here");
+  else meMarker.setLatLng(ll);
+  if (followMe) map.panTo(ll);
+});
+
+async function init() {
+  await loadConfig();
+  $("#micBtn").innerHTML = MIC_SVG;
+  try { route = await api(`/api/routes/${code}`); }
+  catch (e) {
+    $("#loadErrMsg").textContent = e.message;
+    $("#loadErr").classList.remove("hidden");
+    return;
+  }
+  $("#main").classList.remove("hidden");
+  $("#askBar").classList.remove("hidden");
+  $("#hdrSub").textContent = `· ${route.customer_name ? route.customer_name + " ka ghar" : "Code " + route.code}`;
+  if (route.destination_note) { $("#dest").textContent = "🏠 " + route.destination_note; $("#dest").classList.remove("hidden"); }
+  if (!route.steps.length) { setReply("", { speak: "इस रास्ते में अभी कोई स्टेप नहीं है।", display: "Is raaste mein abhi koi step nahi hai." }); return; }
+
+  map = makeMap($("#map"));
+  routeLayer = L.layerGroup().addTo(map);
+  const pts = drawRoute(map, routeLayer, route.steps, { activeStep });
+  if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30] });
+  else if (pts.length) map.setView(pts[0], 18);
+  map.on("click", e => {
+    if (loc.mode !== "demo") return;
+    loc.set(e.latlng.lat, e.latlng.lng, 5, true);
+  });
+  if (APP_CONFIG.fake_gps) $("#gpsToggle").classList.remove("hidden");
+  // BUG-009: demo GPS used to start at a fixed Mumbai point (could be near the
+  // destination). Start the rider ~50 m before step 1 instead.
+  const first = route.steps.find(s => s.lat != null);
+  if (first) loc.demoStart = [first.lat - 0.0004, first.lng - 0.0003];
+  loc.start();
+
+  const s1 = route.steps[0];
+  setReply("Shuruaat / Start here", { speak: s1.instruction_hi, display: s1.instruction_display, step: 1 });
+  renderSteps();
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+$("#gpsToggle").onclick = () => {
+  loc.setMode(loc.mode === "demo" ? "real" : "demo");
+  if (loc.mode === "demo" && loc.demoStart) loc.set(loc.demoStart[0], loc.demoStart[1], 5, true);
+  // BUG-017: the old answer (from the other position) stayed on screen and in the
+  // conversation history, and the AI kept repeating its distance. Start fresh.
+  history.length = 0;
+  setReply(loc.mode === "demo" ? "Demo GPS on — map pe tap karke jagah badlo, phir poochho"
+                               : "Real GPS on — ab poochho",
+           { speak: "", display: loc.mode === "demo" ? "Tap the map to move, then ask." : "Ask your question." },
+           { status: true });
+  $("#timing").textContent = "";
+};
+
+function renderSteps() {
+  $("#steps").innerHTML = route.steps.map((s, i) => {
+    const n = i + 1, cls = n === activeStep ? "active" : n < activeStep ? "done" : "";
+    return `<li class="step ${cls}" id="step-${n}">
+      <div class="n">${n === route.steps.length && n > 1 ? "🏠" : n}</div>
+      <div>
+        <div class="t-hi hi">${esc(s.instruction_hi || s.raw_text)}</div>
+        <div class="t-en">${esc(s.instruction_display || "")}</div>
+        ${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="Step ${n} photo" loading="lazy">` : ""}
+      </div>
+      <div><button class="icon-btn" data-play="${i}" title="Listen">🔊</button></div>
+    </li>`;
+  }).join("");
+}
+
+$("#steps").addEventListener("click", e => {
+  const b = e.target.closest("[data-play]");
+  if (!b) return;
+  unlockAudio();
+  playStepAudio(route.code, route.steps[+b.dataset.play]);
+});
+
+function setReply(q, r, { status = false } = {}) {
+  lastReply = r;
+  // status = app message (not the rider's question), shown without "Aapne poocha"
+  $("#replyQ").textContent = !q ? "" : (status || q.startsWith("Shuru")) ? q : `Aapne poocha: “${q}”`;
+  $("#replyHi").textContent = r.speak || "";
+  $("#replyEn").textContent = r.display && r.display !== r.speak ? r.display : "";
+  if (r.step) {
+    activeStep = r.step;
+    if (map) {
+      drawRoute(map, routeLayer, route.steps, { activeStep });
+      const s = route.steps[r.step - 1];
+      if (s && s.lat != null) map.panTo([s.lat, s.lng]);
+    }
+    renderSteps();
+  }
+}
+
+$("#replayBtn").onclick = () => {
+  unlockAudio();
+  if (!lastReply) return;
+  if (lastReply.audio_b64) playB64(lastReply.audio_b64, lastReply.speak);
+  else if (lastReply.step && lastReply.speak === route.steps[lastReply.step - 1]?.instruction_hi) playStepAudio(route.code, route.steps[lastReply.step - 1]);
+  else speakBrowser(lastReply.speak);
+};
+
+async function ask({ text, audio }) {
+  if (busy) return;
+  busy = true;
+  const mic = $("#micBtn");
+  mic.classList.add("busy"); mic.innerHTML = '<span class="spinner"></span>';
+  $("#replyQ").textContent = "Soch raha hoon… / Thinking…";
+  const fd = new FormData();
+  fd.append("code", route.code);
+  if (text) fd.append("question", text);
+  if (audio) fd.append("audio", audio.blob, "q." + audioExt(audio.type));
+  if (loc.pos) { fd.append("lat", loc.pos.lat); fd.append("lng", loc.pos.lng); }
+  fd.append("history", JSON.stringify(history.slice(-3)));
+  try {
+    const r = await api("/api/ask", { method: "POST", form: fd });
+    history.push({ q: r.question, a: r.display || r.speak });
+    setReply(r.question, r);
+    playB64(r.audio_b64, r.speak);
+    $("#timing").textContent = r.timing_ms ? `${(r.timing_ms.total / 1000).toFixed(1)}s` : "";
+  } catch (e) {
+    $("#replyQ").textContent = "⚠️ " + e.message;
+  } finally {
+    busy = false;
+    mic.classList.remove("busy"); mic.innerHTML = MIC_SVG;
+  }
+}
+
+$("#micBtn").onclick = async () => {
+  unlockAudio();
+  if (busy) return;
+  const btn = $("#micBtn");
+  if (!rec.active) {
+    try {
+      stopAudio();
+      await rec.start();
+      btn.classList.add("rec"); btn.innerHTML = STOP_SVG;
+      $("#replyQ").textContent = "🔴 Boliye… phir tap karke roko / Speak, then tap to stop";
+    } catch (e) { toast(e.message); }
+  } else {
+    const r = await rec.stop();
+    btn.classList.remove("rec"); btn.innerHTML = MIC_SVG;
+    if (!r || r.ms < 600) { $("#replyQ").textContent = "Bahut chhota tha, phir se boliye / Too short"; return; }
+    ask({ audio: r });
+  }
+};
+
+$("#askForm").onsubmit = e => {
+  e.preventDefault();
+  unlockAudio();
+  const t = $("#askText").value.trim();
+  if (!t) return;
+  $("#askText").value = "";
+  ask({ text: t });
+};
+$("#quick").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  unlockAudio();
+  ask({ text: b.textContent });
+});
+
+init();
+</script>
+</body>
+</html>

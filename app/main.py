@@ -1,0 +1,394 @@
+"""Gharkidr API + pages.
+
+Run:  .venv/bin/uvicorn app.main:app --reload --port 8000
+"""
+import asyncio
+import base64
+import json
+import logging
+import random
+import re
+import secrets
+import time
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import ai, config, geo, voice
+from .storage import LocalStore, StorageError, make_store
+
+log = logging.getLogger("gharkidr")
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+STATIC = config.ROOT / "static"
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+MAX_AUDIO_BYTES = 10 * 1024 * 1024
+
+store = make_store()
+_locks: dict[str, asyncio.Lock] = {}
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global store
+    try:
+        await store.setup()
+        log.info("Storage ready: %s", store.name)
+    except Exception as e:  # never let a storage hiccup stop the demo
+        log.warning("Storage '%s' unavailable (%s) — falling back to local files in ./data", store.name, e)
+        store = LocalStore(config.LOCAL_DATA_DIR)
+    yield
+
+
+app = FastAPI(title="Gharkidr", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+config.LOCAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=config.LOCAL_DATA_DIR), name="media")
+
+
+# ------------------------------------------------------------------ helpers
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _lock(code: str) -> asyncio.Lock:
+    return _locks.setdefault(code, asyncio.Lock())
+
+
+def public_view(route: dict, request: Optional[Request] = None) -> dict:
+    """What anyone with the code may see — never the edit token."""
+    r = {k: v for k, v in route.items() if k != "edit_token"}
+    # BUG-006: share link pointed at :3000 (old Next.js setting). Use the address the
+    # customer actually opened the app on, unless APP_URL is set explicitly.
+    base = config.APP_URL or (_public_base(request) if request else "")
+    r["share_url"] = f"{base}/r/{route['code']}"
+    return r
+
+
+_LOCAL_HOST = re.compile(r"^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|testserver)")
+
+
+def _public_base(request: Request) -> str:
+    """BUG-012: HTTPS tunnels (localhost.run, ngrok) end TLS and forward plain http
+    without X-Forwarded-Proto, so request.base_url says http://. A phone opening an
+    http:// link loses mic + GPS. Public hosts always get https://."""
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    proto = request.headers.get("x-forwarded-proto")
+    if not proto:
+        proto = "http" if _LOCAL_HOST.match(host) else "https"
+    return f"{proto}://{host}"
+
+
+async def load_route(code: str) -> dict:
+    if not code.isdigit() or len(code) != 6:
+        raise HTTPException(404, "Code 6 digit ka hona chahiye / Code must be 6 digits")
+    try:
+        route = await store.get_route(code)
+    except StorageError as e:
+        raise HTTPException(503, f"Storage error: {e}")
+    if not route:
+        raise HTTPException(404, "Yeh code nahi mila / Code not found")
+    if datetime.fromisoformat(route["expires_at"]) < _now():
+        raise HTTPException(410, "Yeh code expire ho gaya / This code has expired")
+    return route
+
+
+def check_token(route: dict, token: Optional[str]):
+    if not token or not secrets.compare_digest(token, route.get("edit_token", "")):
+        raise HTTPException(403, "Not allowed to edit this route")
+
+
+async def new_code() -> str:
+    for _ in range(20):
+        code = str(random.SystemRandom().randint(100000, 999999))
+        if not await store.get_route(code):
+            return code
+    raise HTTPException(500, "Could not generate a unique code")
+
+
+def _float(v: Optional[str]) -> Optional[float]:
+    try:
+        return float(v) if v not in (None, "", "null", "undefined") else None
+    except ValueError:
+        return None
+
+
+# ------------------------------------------------------------------ pages
+
+@app.get("/", include_in_schema=False)
+async def page_home():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/record", include_in_schema=False)
+async def page_record():
+    return FileResponse(STATIC / "record.html")
+
+
+@app.get("/r/{code}", include_in_schema=False)
+async def page_ride(code: str):
+    return FileResponse(STATIC / "ride.html")
+
+
+@app.get("/api/config")
+async def get_config():
+    return {"fake_gps": config.ENABLE_FAKE_GPS, "tts": config.TTS_PROVIDER, "storage": store.name}
+
+
+@app.get("/api/health")
+async def health():
+    return {"ok": True, "storage": store.name, "model": config.GROQ_CHAT_MODEL, "stt": config.STT_PROVIDER}
+
+
+# ------------------------------------------------------------------ routes API
+
+class NewRoute(BaseModel):
+    customer_name: str = Field("", max_length=80)
+    destination_note: str = Field("", max_length=300)
+
+
+@app.post("/api/routes")
+async def create_route(body: NewRoute, request: Request):
+    code = await new_code()
+    now = _now()
+    route = {
+        "id": str(uuid.uuid4()),
+        "code": code,
+        "edit_token": secrets.token_urlsafe(24),
+        "customer_name": body.customer_name.strip(),
+        "destination_note": body.destination_note.strip(),
+        "steps": [],
+        "finished": False,
+        "created_at": now.isoformat(),
+        "expires_at": (now + timedelta(hours=config.ROUTE_CODE_EXPIRY_HOURS)).isoformat(),
+    }
+    await store.save_route(route)
+    out = public_view(route, request)
+    out["edit_token"] = route["edit_token"]  # only the creator ever receives this
+    return out
+
+
+@app.get("/api/routes/{code}")
+async def get_route(code: str, request: Request):
+    return public_view(await load_route(code), request)
+
+
+@app.post("/api/routes/{code}/steps")
+async def add_step(
+    code: str,
+    request: Request,
+    lat: Optional[str] = Form(None),
+    lng: Optional[str] = Form(None),
+    accuracy: Optional[str] = Form(None),
+    text: Optional[str] = Form(None),
+    audio: Optional[UploadFile] = File(None),
+    photo: Optional[UploadFile] = File(None),
+):
+    token = request.headers.get("x-edit-token")
+    t0 = time.perf_counter()
+    # Check permission BEFORE spending speech/AI credits
+    check_token(await load_route(code), token)
+    raw = (text or "").strip()
+    transcript = None
+    if audio is not None and audio.filename:
+        data = await audio.read()
+        if len(data) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "Audio too long")
+        try:
+            transcript = await voice.transcribe(data, audio.content_type)
+        except voice.VoiceError as e:
+            raise HTTPException(422, str(e))
+        raw = f"{raw} {transcript}".strip() if raw else transcript
+    if not raw:
+        raise HTTPException(422, "Kuch boliye ya likhiye / Say or type the direction for this step")
+
+    photo_bytes, photo_type = None, None
+    if photo is not None and photo.filename:
+        photo_bytes = await photo.read()
+        photo_type = photo.content_type or "image/jpeg"
+        if not photo_type.startswith("image/"):
+            raise HTTPException(415, "Photo must be an image")
+        if len(photo_bytes) > MAX_PHOTO_BYTES:
+            raise HTTPException(413, "Photo too large (max 8 MB)")
+
+    async with _lock(code):
+        route = await load_route(code)
+        check_token(route, token)
+        cleaned = await ai.clean_step(raw, len(route["steps"]) + 1, route["steps"])
+        step_id = uuid.uuid4().hex[:10]
+        photo_url = None
+        if photo_bytes:
+            ext = "png" if "png" in photo_type else "jpg"
+            try:
+                photo_url = await store.upload_photo(f"{code}/{step_id}.{ext}", photo_bytes, photo_type)
+            except StorageError as e:
+                log.warning("photo upload failed: %s", e)
+        step = {
+            "id": step_id,
+            "lat": _float(lat),
+            "lng": _float(lng),
+            "accuracy_m": _float(accuracy),
+            "raw_text": raw,
+            "transcript": transcript,
+            "photo_url": photo_url,
+            "created_at": _now().isoformat(),
+            **cleaned,
+        }
+        route["steps"].append(step)
+        await store.save_route(route)
+    log.info("step added to %s in %.2fs", code, time.perf_counter() - t0)
+    return step
+
+
+class StepEdit(BaseModel):
+    # `text`: the corrected direction in the customer's own words -> re-cleaned by the AI
+    text: Optional[str] = Field(None, max_length=600)
+    instruction_hi: Optional[str] = None
+    instruction_display: Optional[str] = None
+
+
+@app.patch("/api/routes/{code}/steps/{step_id}")
+async def edit_step(code: str, step_id: str, body: StepEdit, request: Request):
+    async with _lock(code):
+        route = await load_route(code)
+        check_token(route, request.headers.get("x-edit-token"))
+        for i, s in enumerate(route["steps"]):
+            if s["id"] == step_id:
+                if body.text is not None and body.text.strip():
+                    s["raw_text"] = body.text.strip()
+                    s.update(await ai.clean_step(s["raw_text"], i + 1, route["steps"][:i]))
+                if body.instruction_hi is not None:
+                    s["instruction_hi"] = body.instruction_hi.strip()
+                if body.instruction_display is not None:
+                    s["instruction_display"] = body.instruction_display.strip()
+                s["edited_at"] = _now().isoformat()
+                await store.save_route(route)
+                return s
+    raise HTTPException(404, "Step not found")
+
+
+@app.post("/api/routes/{code}/transcribe")
+async def transcribe_for_review(code: str, request: Request, audio: UploadFile = File(...)):
+    """BUG-014: speech-to-text can mishear landmark names. The customer sees this
+    text in the box and can fix it BEFORE the step is saved."""
+    check_token(await load_route(code), request.headers.get("x-edit-token"))
+    data = await audio.read()
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "Audio too long")
+    t0 = time.perf_counter()
+    try:
+        text = await voice.transcribe(data, audio.content_type)
+    except voice.VoiceError as e:
+        raise HTTPException(422, str(e))
+    return {"text": text, "ms": round((time.perf_counter() - t0) * 1000)}
+
+
+@app.delete("/api/routes/{code}/steps/{step_id}")
+async def delete_step(code: str, step_id: str, request: Request):
+    async with _lock(code):
+        route = await load_route(code)
+        check_token(route, request.headers.get("x-edit-token"))
+        before = len(route["steps"])
+        route["steps"] = [s for s in route["steps"] if s["id"] != step_id]
+        if len(route["steps"]) == before:
+            raise HTTPException(404, "Step not found")
+        await store.save_route(route)
+    return {"ok": True}
+
+
+class Finish(BaseModel):
+    destination_note: Optional[str] = Field(None, max_length=300)
+
+
+@app.post("/api/routes/{code}/finish")
+async def finish_route(code: str, body: Finish, request: Request):
+    async with _lock(code):
+        route = await load_route(code)
+        check_token(route, request.headers.get("x-edit-token"))
+        if not route["steps"]:
+            raise HTTPException(422, "Add at least one step first")
+        if body.destination_note is not None:
+            route["destination_note"] = body.destination_note.strip()
+        route["finished"] = True
+        route["expires_at"] = (_now() + timedelta(hours=config.ROUTE_CODE_EXPIRY_HOURS)).isoformat()
+        await store.save_route(route)
+    return public_view(route, request)
+
+
+@app.get("/api/routes/{code}/steps/{step_id}/audio")
+async def step_audio(code: str, step_id: str):
+    route = await load_route(code)
+    step = next((s for s in route["steps"] if s["id"] == step_id), None)
+    if not step:
+        raise HTTPException(404, "Step not found")
+    mp3 = await voice.speak(step.get("instruction_hi") or step.get("raw_text", ""))
+    if mp3 is None:
+        return Response(status_code=204)  # browser falls back to its own voice
+    return Response(mp3, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------ rider Q&A
+
+@app.post("/api/ask")
+async def ask(
+    code: str = Form(...),
+    question: Optional[str] = Form(None),
+    lat: Optional[str] = Form(None),
+    lng: Optional[str] = Form(None),
+    history: Optional[str] = Form(None),
+    want_audio: Optional[str] = Form("1"),
+    audio: Optional[UploadFile] = File(None),
+):
+    t0 = time.perf_counter()
+    route = await load_route(code)
+    q = (question or "").strip()
+    if audio is not None and audio.filename:
+        data = await audio.read()
+        if len(data) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "Audio too long")
+        try:
+            q = await voice.transcribe(data, audio.content_type, config.ASK_STT_PROVIDER)
+        except voice.VoiceError as e:
+            raise HTTPException(422, str(e))
+    if not q:
+        raise HTTPException(422, "Sawaal samajh nahi aaya, phir se boliye / Didn't catch that, please ask again")
+    t_stt = time.perf_counter()
+
+    la, ln = _float(lat), _float(lng)
+    pos = geo.locate(la, ln, route["steps"]) if la is not None and ln is not None else None
+    try:
+        hist = json.loads(history) if history else None
+        hist = hist if isinstance(hist, list) else None
+    except json.JSONDecodeError:
+        hist = None
+
+    reply = await ai.answer(route, q, pos, hist)
+    t_ai = time.perf_counter()
+
+    audio_b64 = None
+    if want_audio != "0":
+        mp3 = await voice.speak(reply["speak"])
+        if mp3:
+            audio_b64 = base64.b64encode(mp3).decode()
+    t_end = time.perf_counter()
+
+    return {
+        "question": q,
+        **reply,
+        "position": pos.__dict__ if pos else None,
+        "audio_b64": audio_b64,
+        "timing_ms": {"stt": round((t_stt - t0) * 1000), "ai": round((t_ai - t_stt) * 1000),
+                      "tts": round((t_end - t_ai) * 1000), "total": round((t_end - t0) * 1000)},
+    }
+
+
+@app.exception_handler(StorageError)
+async def storage_error_handler(_req, exc: StorageError):
+    return JSONResponse(status_code=503, content={"detail": f"Storage error: {exc}"})

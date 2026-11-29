@@ -1,0 +1,67 @@
+"""Loads settings from .env.local / .env.
+
+Accepts both the original NEXT_PUBLIC_* names (from the first .env template)
+and plain names, so nobody has to rename their keys.
+"""
+import os
+import re
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env.local")
+load_dotenv(ROOT / ".env")
+
+
+def _get(*names: str, default: str = "") -> str:
+    for n in names:
+        v = os.getenv(n)
+        if v not in (None, ""):
+            return v.strip()
+    return default
+
+
+def _base_url(url: str) -> str:
+    """Strip any path (e.g. '/rest/v1/') the user pasted after the project URL.
+    BUG-001: the dashboard's REST URL was pasted, which broke every Supabase call."""
+    m = re.match(r"(https?://[^/]+)", url or "")
+    return m.group(1) if m else ""
+
+
+# --- Groq (AI + speech-to-text) ---
+GROQ_API_KEY = _get("GROQ_API_KEY")
+GROQ_CHAT_MODEL = _get("GROQ_CHAT_MODEL", default="openai/gpt-oss-120b")
+GROQ_STT_MODEL = _get("GROQ_STT_MODEL", default="whisper-large-v3")
+
+# --- ElevenLabs (voice) ---
+ELEVENLABS_API_KEY = _get("ELEVENLABS_API_KEY")
+ELEVENLABS_VOICE_ID = _get("ELEVENLABS_VOICE_ID")
+# Default voice that free accounts can use via the API (BUG-002)
+ELEVENLABS_FALLBACK_VOICE_ID = _get("ELEVENLABS_FALLBACK_VOICE_ID", default="JBFqnCBsd6RMkjVDRZzb")
+ELEVENLABS_TTS_MODEL = _get("ELEVENLABS_TTS_MODEL", default="eleven_flash_v2_5")
+
+# Speech-to-text for CUSTOMER steps (saved forever, names must be right):
+# "elevenlabs" = Scribe, best on landmark names (BUG-014). "groq" = Whisper, free.
+STT_PROVIDER = _get("STT_PROVIDER", default="elevenlabs").lower()
+# Speech-to-text for RIDER questions (speed matters more, the AI matches names anyway)
+ASK_STT_PROVIDER = _get("ASK_STT_PROVIDER", default="groq").lower()
+# "elevenlabs" or "browser" (browser = phone's built-in voice, costs nothing)
+TTS_PROVIDER = _get("TTS_PROVIDER", default="elevenlabs").lower()
+
+# --- Supabase (storage) ---
+SUPABASE_URL = _base_url(_get("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"))
+SUPABASE_SERVICE_KEY = _get("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY")
+SUPABASE_PHOTO_BUCKET = _get("SUPABASE_PHOTO_BUCKET", default="route-photos")
+SUPABASE_DATA_BUCKET = _get("SUPABASE_DATA_BUCKET", default="route-data")
+
+# "supabase" or "local" (local = files in ./data, works offline / for tests)
+STORAGE_BACKEND = _get("STORAGE_BACKEND", default="supabase" if SUPABASE_URL and SUPABASE_SERVICE_KEY else "local").lower()
+LOCAL_DATA_DIR = Path(_get("LOCAL_DATA_DIR", default=str(ROOT / "data")))
+
+# --- App ---
+# Leave empty to build share links from whatever address the app was opened on.
+APP_URL = _get("APP_URL").rstrip("/")
+ROUTE_CODE_EXPIRY_HOURS = int(_get("ROUTE_CODE_EXPIRY_HOURS", default="24"))
+ENABLE_FAKE_GPS = _get("ENABLE_FAKE_GPS", "NEXT_PUBLIC_ENABLE_FAKE_GPS", default="true").lower() == "true"
+CACHE_DIR = ROOT / ".cache"

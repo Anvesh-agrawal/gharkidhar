@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <!-- BUG-013: opening this file directly (file://) has no server, so no styles or API. Send to the server. -->
+  <script>if (location.protocol === "file:") location.replace("http://localhost:8000/record");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Record route — Gharkidr</title>
+  <meta name="theme-color" content="#e2572b">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a href="/" class="logo">Ghar<span>kidr</span></a><span class="sub">· Record your route</span></header>
+
+  <!-- 1. Start -->
+  <section id="s-start" class="card stack">
+    <h2>Shuru karte hain</h2>
+    <p class="muted" style="margin:0">Go to the nearest main road or a well-known landmark first. Then add a step at every turn, gate or landmark on the way to your door.</p>
+    <div><label for="name">Aapka naam / Your name</label><input id="name" type="text" maxlength="80" placeholder="Anvesh"></div>
+    <div><label for="door">Darwaaze ki detail / Door details</label><input id="door" type="text" maxlength="300" placeholder="B wing, 3rd floor, flat 302"></div>
+    <button id="startBtn" class="btn block">Start recording route</button>
+    <div id="startErr" class="error hidden"></div>
+  </section>
+
+  <!-- 2. Record steps -->
+  <section id="s-record" class="hidden">
+    <div class="row" style="margin-bottom:10px">
+      <span id="gpsChip" class="chip">Finding GPS…</span>
+      <span class="grow"></span>
+      <button id="gpsToggle" class="btn ghost small hidden" type="button">Use demo GPS</button>
+    </div>
+    <div id="map" class="map"></div>
+
+    <div class="card stack" id="composer">
+      <h2>Step <span id="stepNo">1</span>: is jagah se kaise aage jaayein?</h2>
+      <p class="muted" style="margin:0;font-size:14px">Example: “Amul ki dukaan ke saamne se left lo, neela gate hai.”</p>
+      <div class="row">
+        <button id="micBtn" class="mic" type="button" aria-label="Record voice note"></button>
+        <div class="grow">
+          <div id="micHint" class="muted">Tap mic, bolo, phir tap karke roko<br><small>Tap, speak, tap to stop — text box mein aayega</small></div>
+        </div>
+      </div>
+      <div><label for="noteText">Ya likh do / Or type it</label><textarea id="noteText" placeholder="Station Road pe aao, Maximal shop ke paas se seedha"></textarea></div>
+      <div class="row">
+        <label class="btn ghost small" style="margin:0">📷 Photo<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+        <img id="photoPreview" class="thumb-preview hidden" alt="">
+        <span class="grow"></span>
+        <button id="saveStep" class="btn" type="button">Save step</button>
+      </div>
+      <div id="stepErr" class="error hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>Aapka raasta / Your route</h2>
+      <p id="emptySteps" class="muted" style="margin:0">No steps yet.</p>
+      <ol id="steps" class="steps"></ol>
+    </div>
+  </section>
+
+  <!-- 3. Done -->
+  <section id="s-done" class="hidden">
+    <div class="card stack" style="text-align:center">
+      <h2>✅ Raasta save ho gaya!</h2>
+      <p class="muted" style="margin:0">Delivery wale ko yeh code bataiye / Tell the rider this code</p>
+      <div id="doneCode" class="code-big"></div>
+      <input id="doneLink" type="text" readonly>
+      <div class="row">
+        <button id="copyBtn" class="btn ghost grow" type="button">Copy link</button>
+        <a id="waBtn" class="btn grow" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <a id="viewBtn" class="btn secondary block">Rider view dekho</a>
+      <button id="newBtn" class="btn ghost block" type="button">Naya raasta / New route</button>
+    </div>
+  </section>
+</div>
+
+<div id="recordBar" class="sticky-bottom hidden">
+  <div class="inner"><button id="finishBtn" class="btn block" type="button" disabled>Finish &amp; get code</button></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/common.js"></script>
+<script>
+"use strict";
+const KEY = "gharkidr.draft";
+let draft = null;          // {code, edit_token}
+let route = null;
+let map, routeLayer, meMarker, followMe = true;
+let photoBlob = null;
+const rec = new Recorder({ keepWarm: true });   // mic stays ready between steps (BUG-014)
+let editingId = null;     // step being edited inline
+
+const show = id => ["s-start", "s-record", "s-done"].forEach(s => $("#" + s).classList.toggle("hidden", s !== id));
+
+const loc = new Locator(l => {
+  setChip($("#gpsChip"), l.label());
+  $("#gpsToggle").textContent = l.mode === "demo" ? "Use real GPS" : "Use demo GPS";
+  if (!map || !l.pos) return;
+  const ll = [l.pos.lat, l.pos.lng];
+  if (!meMarker) meMarker = L.marker(ll, { icon: meIcon(), zIndexOffset: 2000 }).addTo(map);
+  else meMarker.setLatLng(ll);
+  if (followMe) map.setView(ll, Math.max(map.getZoom(), 17));
+});
+
+function saveDraft() { try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch {} }
+function clearDraft() { try { localStorage.removeItem(KEY); } catch {} }
+
+async function init() {
+  await loadConfig();
+  $("#micBtn").innerHTML = MIC_SVG;
+  if (APP_CONFIG.fake_gps) $("#gpsToggle").classList.remove("hidden");
+  try { draft = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  if (draft && draft.code) {
+    try { route = await api(`/api/routes/${draft.code}`); }
+    catch { draft = null; clearDraft(); }
+  }
+  if (route && route.finished) return showDone();
+  if (route) return startRecording();
+  show("s-start");
+}
+
+$("#startBtn").onclick = async () => {
+  $("#startBtn").disabled = true;
+  try {
+    const r = await api("/api/routes", { method: "POST", json: { customer_name: $("#name").value, destination_note: $("#door").value } });
+    draft = { code: r.code, edit_token: r.edit_token };
+    saveDraft();
+    route = r;
+    startRecording();
+  } catch (e) { $("#startErr").textContent = e.message; $("#startErr").classList.remove("hidden"); }
+  $("#startBtn").disabled = false;
+};
+
+function startRecording() {
+  show("s-record");
+  $("#recordBar").classList.remove("hidden");
+  if (!map) {
+    map = makeMap($("#map"));
+    routeLayer = L.layerGroup().addTo(map);
+    map.on("click", e => { if (loc.mode === "demo") { followMe = false; loc.set(e.latlng.lat, e.latlng.lng, 5, true); } });
+    map.on("dragstart", () => { followMe = false; });
+  }
+  loc.start();
+  renderSteps();
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+$("#gpsToggle").onclick = () => { followMe = true; loc.setMode(loc.mode === "demo" ? "real" : "demo"); };
+
+function renderSteps() {
+  const steps = route.steps || [];
+  $("#stepNo").textContent = steps.length + 1;
+  $("#emptySteps").classList.toggle("hidden", steps.length > 0);
+  $("#finishBtn").disabled = steps.length === 0;
+  $("#steps").innerHTML = steps.map((s, i) => s.id === editingId ? `
+    <li class="step">
+      <div class="n">${i + 1}</div>
+      <div class="stack" style="grid-column: span 2">
+        <label for="edit-${esc(s.id)}">Sahi karke likhiye / Correct this step</label>
+        <textarea id="edit-${esc(s.id)}">${esc(s.raw_text || s.instruction_display || "")}</textarea>
+        <div class="row"><button class="btn small" data-save-edit="${esc(s.id)}">Save</button><button class="btn ghost small" data-cancel-edit>Cancel</button></div>
+      </div>
+    </li>` : `
+    <li class="step">
+      <div class="n">${i + 1}</div>
+      <div>
+        <div class="t-hi hi">${esc(s.instruction_hi || s.raw_text)}</div>
+        <div class="t-en">${esc(s.instruction_display || "")}</div>
+        ${s.lat == null ? '<div class="chip warn" style="margin-top:6px">No GPS for this step</div>' : ""}
+        ${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="Step ${i + 1} photo" loading="lazy">` : ""}
+      </div>
+      <div class="stack">
+        <button class="icon-btn" data-play="${esc(s.id)}" title="Listen">🔊</button>
+        <button class="icon-btn" data-edit="${esc(s.id)}" title="Edit">✏️</button>
+        <button class="icon-btn" data-del="${esc(s.id)}" title="Delete">🗑</button>
+      </div>
+    </li>`).join("");
+  drawRoute(map, routeLayer, steps);
+}
+
+$("#steps").addEventListener("click", async e => {
+  const play = e.target.closest("[data-play]"), del = e.target.closest("[data-del]");
+  const edit = e.target.closest("[data-edit]"), saveEdit = e.target.closest("[data-save-edit]");
+  if (e.target.closest("[data-cancel-edit]")) { editingId = null; renderSteps(); return; }
+  if (edit) { editingId = edit.dataset.edit; renderSteps(); $(`#edit-${editingId}`)?.focus(); return; }
+  if (saveEdit) {
+    const id = saveEdit.dataset.saveEdit, text = $(`#edit-${id}`).value.trim();
+    if (!text) return;
+    saveEdit.disabled = true; saveEdit.innerHTML = '<span class="spinner"></span>';
+    try {
+      const st = await api(`/api/routes/${route.code}/steps/${id}`, { method: "PATCH", json: { text }, headers: { "x-edit-token": draft.edit_token } });
+      route.steps = route.steps.map(x => x.id === id ? st : x);
+      editingId = null; renderSteps(); toast("Step updated ✓");
+    } catch (x) { toast(x.message); saveEdit.disabled = false; saveEdit.textContent = "Save"; }
+    return;
+  }
+  if (play) { unlockAudio(); const s = route.steps.find(x => x.id === play.dataset.play); playStepAudio(route.code, s); }
+  if (del) {
+    if (!confirm("Delete this step?")) return;
+    try {
+      await api(`/api/routes/${route.code}/steps/${del.dataset.del}`, { method: "DELETE", headers: { "x-edit-token": draft.edit_token } });
+      route.steps = route.steps.filter(x => x.id !== del.dataset.del);
+      renderSteps();
+    } catch (x) { toast(x.message); }
+  }
+});
+
+// --- mic
+// BUG-014: speech-to-text can mishear landmark names ("Riddhi Siddhi" -> "दिसिद्धि").
+// So after recording, the text goes into the box for the customer to check/fix,
+// exactly like dictating with Wispr Flow or the phone keyboard. Only text is saved.
+const HINT_IDLE = "Tap mic, bolo, phir tap karke roko<br><small>Tap, speak, tap to stop — text box mein aayega</small>";
+$("#micBtn").onclick = async () => {
+  unlockAudio();
+  const btn = $("#micBtn");
+  if (btn.classList.contains("busy")) return;
+  if (!rec.active) {
+    try {
+      await rec.start();   // resolves only once the mic is really listening
+      btn.classList.add("rec"); btn.innerHTML = STOP_SVG;
+      $("#micHint").innerHTML = "🔴 Ab boliye… / Speak now<br><small>Tap again to stop</small>";
+    } catch (e) { toast(e.message); }
+    return;
+  }
+  const r = await rec.stop();
+  btn.classList.remove("rec"); btn.innerHTML = MIC_SVG;
+  if (!r || r.ms < 700) { $("#micHint").innerHTML = "Bahut chhota tha, phir se boliye<br><small>Too short, try again</small>"; return; }
+  btn.classList.add("busy"); btn.innerHTML = '<span class="spinner"></span>';
+  $("#micHint").innerHTML = "Likh raha hoon… / Writing it down…";
+  const fd = new FormData();
+  fd.append("audio", r.blob, "note." + audioExt(r.type));
+  try {
+    const out = await api(`/api/routes/${route.code}/transcribe`, { method: "POST", form: fd, headers: { "x-edit-token": draft.edit_token } });
+    const box = $("#noteText");
+    box.value = (box.value.trim() ? box.value.trim() + " " : "") + out.text;
+    box.focus();
+    $("#micHint").innerHTML = "✅ Check karo — naam galat ho to theek karo<br><small>Check the names, fix if wrong, then Save step</small>";
+  } catch (e) {
+    $("#micHint").innerHTML = "⚠️ " + esc(e.message) + "<br><small>Try again or type it</small>";
+  }
+  btn.classList.remove("busy"); btn.innerHTML = MIC_SVG;
+};
+
+// --- photo
+$("#photo").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  photoBlob = await compressImage(f);
+  const img = $("#photoPreview");
+  img.src = URL.createObjectURL(photoBlob);
+  img.classList.remove("hidden");
+};
+
+// --- save step
+$("#saveStep").onclick = async () => {
+  const err = $("#stepErr"); err.classList.add("hidden");
+  if (rec.active) { toast("Pehle recording roko / Stop recording first"); return; }
+  const text = $("#noteText").value.trim();
+  if (!text) { err.textContent = "Boliye ya likhiye / Speak or type this step"; err.classList.remove("hidden"); return; }
+  const fd = new FormData();
+  if (loc.pos) { fd.append("lat", loc.pos.lat); fd.append("lng", loc.pos.lng); fd.append("accuracy", loc.pos.accuracy || ""); }
+  if (text) fd.append("text", text);
+  if (photoBlob) fd.append("photo", photoBlob, "photo.jpg");
+  const btn = $("#saveStep");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving…';
+  try {
+    const step = await api(`/api/routes/${route.code}/steps`, { method: "POST", form: fd, headers: { "x-edit-token": draft.edit_token } });
+    route.steps.push(step);
+    photoBlob = null;
+    $("#noteText").value = ""; $("#photoPreview").classList.add("hidden");
+    $("#micHint").innerHTML = HINT_IDLE;
+    renderSteps();
+    toast(`Step ${route.steps.length} saved ✓`);
+  } catch (x) { err.textContent = x.message; err.classList.remove("hidden"); }
+  btn.disabled = false; btn.textContent = "Save step";
+};
+
+// --- finish
+$("#finishBtn").onclick = async () => {
+  const btn = $("#finishBtn"); btn.disabled = true;
+  try {
+    route = await api(`/api/routes/${route.code}/finish`, { method: "POST", json: {}, headers: { "x-edit-token": draft.edit_token } });
+    loc.stop();
+    showDone();
+  } catch (x) { toast(x.message); btn.disabled = false; }
+};
+
+function showDone() {
+  show("s-done");
+  $("#recordBar").classList.add("hidden");
+  $("#doneCode").textContent = route.code;
+  $("#doneLink").value = route.share_url;
+  const msg = `Mere ghar ka raasta: code ${route.code}\n${route.share_url}`;
+  $("#waBtn").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+  $("#viewBtn").href = `/r/${route.code}`;
+}
+$("#copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#doneLink").value); toast("Link copied"); }
+  catch { $("#doneLink").select(); document.execCommand("copy"); toast("Link copied"); }
+};
+$("#newBtn").onclick = () => { clearDraft(); location.reload(); };
+
+init();
+</script>
+</body>
+</html>

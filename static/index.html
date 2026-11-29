@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <!-- BUG-013: opening this file directly (file://) has no server, so no styles or API. Send to the server. -->
+  <script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gharkidr — Ghar Kidhar?</title>
+  <meta name="theme-color" content="#e2572b">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="logo">Ghar<span>kidr</span></div></header>
+
+  <h1>Aakhri 200 meter ka raasta, <span style="color:var(--brand)">aapki awaaz mein.</span></h1>
+  <p class="sub">Record the way to your door once. Share a 6-digit code. The delivery rider asks in Hindi, Gharkidr answers.</p>
+
+  <div class="card stack">
+    <h2>📦 Delivery partner?</h2>
+    <p class="muted" style="margin:0">Customer ka code daaliye / Enter the customer's code</p>
+    <form id="codeForm" class="stack">
+      <input id="code" class="code-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" autocomplete="off" aria-label="6-digit code">
+      <button class="btn block" type="submit">Raasta dekho →</button>
+      <div id="codeErr" class="error hidden"></div>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <h2>🏠 Customer?</h2>
+    <p class="muted" style="margin:0">Main road se apne darwaaze tak chaliye, har mod par bol kar bataiye. / Walk from the main road to your door and describe each turn.</p>
+    <a class="btn secondary block" href="/record">Apna raasta record karo</a>
+    <div id="resume" class="hidden"></div>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+  const f = $("#codeForm"), inp = $("#code"), err = $("#codeErr");
+  inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); err.classList.add("hidden"); });
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const code = inp.value.trim();
+    if (!/^\d{6}$/.test(code)) { err.textContent = "6 digit ka code daaliye"; err.classList.remove("hidden"); return; }
+    try { await api(`/api/routes/${code}`); location.href = `/r/${code}`; }
+    catch (x) { err.textContent = x.message; err.classList.remove("hidden"); }
+  });
+  try {
+    const saved = JSON.parse(localStorage.getItem("gharkidr.draft") || "null");
+    if (saved && saved.code) {
+      const r = $("#resume");
+      r.innerHTML = `<a class="btn ghost block" href="/record">Continue route ${esc(saved.code)} →</a>`;
+      r.classList.remove("hidden");
+    }
+  } catch {}
+</script>
+</body>
+</html>
