@@ -40,6 +40,9 @@ ELEVENLABS_VOICE_ID = _get("ELEVENLABS_VOICE_ID")
 # Default voice that free accounts can use via the API (BUG-002)
 ELEVENLABS_FALLBACK_VOICE_ID = _get("ELEVENLABS_FALLBACK_VOICE_ID", default="JBFqnCBsd6RMkjVDRZzb")
 ELEVENLABS_TTS_MODEL = _get("ELEVENLABS_TTS_MODEL", default="eleven_flash_v2_5")
+ELEVENLABS_STT_MODEL = _get("ELEVENLABS_STT_MODEL", default="scribe_v1")
+# GharKidhar rider turns: interpret with Groq ("groq") or the offline rules only ("rules")
+RIDER_INTERPRETER = _get("RIDER_INTERPRETER", default="groq").lower()
 
 # Speech-to-text for CUSTOMER steps (saved forever, names must be right):
 # "elevenlabs" = Scribe, best on landmark names (BUG-014). "groq" = Whisper, free.

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/gk/gk.css">
+<style>
+  .wrap { max-width: 1040px; }
+  .addr { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .addr .avatar { width: 48px; height: 48px; font-size: 18px; }
+  .addr h1 { font-size: 17px; margin: 0; font-weight: 600; line-height: 1.3; }
+  .addr .sub { font-size: 14px; color: var(--ink-2); margin: 0; }
+  .status { margin: 6px 0 0; display: flex; gap: 6px; flex-wrap: wrap; }
+  .ask h2 { font-size: 24px; line-height: 1.25; margin: 4px 0 18px; max-width: 24ch; font-weight: 700; letter-spacing: -.01em; }
+  .recbtn { min-height: 60px; font-size: 17px; width: 100%; max-width: 420px; }
+  .recbtn.on { background: var(--accent); }
+  .level { display: inline-block; width: 64px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; }
+  .level i { display: block; height: 100%; width: 0; background: var(--accent); }
+  details.script { margin-top: 14px; background: var(--card-2); border-radius: var(--radius); padding: 4px 14px; }
+  details.script summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+  .review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 900px) { .review { grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); } .source-inline { display: none; } }
+  @media (max-width: 899px) { aside.side { display: none; } }
+  .revhead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .revhead h2 { margin: 0; font-size: 18px; font-weight: 600; flex: 1; }
+  .route { list-style: none; margin: 14px 0 0; padding: 0; }
+  .rrow { position: relative; padding: 2px 0 20px 32px; }
+  .rrow::before { content: ""; position: absolute; left: 8px; top: 24px; bottom: 2px; width: 2px; background: var(--line-strong); }
+  .rrow.gap::before { background: none; border-left: 2px dashed var(--accent); }
+  .rrow:last-child::before { display: none; }
+  .dot { position: absolute; left: 1px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
+  .rrow.gap .dot { border-color: var(--accent); border-style: dashed; }
+  .rrow.home .dot { background: var(--accent); border-color: var(--accent); border-radius: 5px; }
+  .rrow.sel .lm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--accent); }
+  .lm { font-weight: 600; font-size: 17px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 30px; display: inline-flex; align-items: center; gap: 6px; }
+  .feat { font-size: 13px; color: var(--ink-2); font-weight: 400; }
+  .instr { margin: 2px 0 0; font-size: 16px; }
+  .instr .face { display: block; }
+  .alt-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .iconbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 6px 12px; border: 0; background: var(--card-2);
+    color: var(--ink); cursor: pointer; border-radius: 11px; font-size: 14px; font-weight: 500; }
+  .iconbtn .icon { width: 17px; height: 17px; }
+  .iconbtn:hover { background: var(--line); }
+  /* proposed change: the one orange card on the page */
+  .change { margin-top: 10px; padding: 14px; background: var(--accent); color: #fff; border-radius: 18px; }
+  .change .said { font-size: 12px; opacity: .9; margin: 0 0 6px; }
+  .change del { opacity: .75; }
+  .change ins { text-decoration: none; font-weight: 700; font-size: 17px; }
+  .change .linkbtn { color: #fff; text-decoration-color: rgba(255,255,255,.6); }
+  .change .iconbtn { background: rgba(255,255,255,.2); color: #fff; }
+  .check { margin-top: 8px; color: var(--accent); font-weight: 600; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .gapq { color: var(--ink); font-weight: 600; margin: 4px 0 6px; }
+  .source-inline { margin-top: 8px; font-size: 14px; color: var(--ink-2); background: var(--card-2); border-radius: 10px; padding: 8px 10px; }
+  aside.side { align-self: start; position: sticky; top: 16px; }
+  aside.side blockquote { margin: 6px 0 0; font-size: 17px; }
+  .fixbar h3, .side h3 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .editbox { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .editbox input { flex: 1 1 220px; }
+  .publish { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .publish .btn { min-height: 56px; }
+  .caps { font-size: 12px; color: var(--ink-2); margin-top: 20px; }
+  .busy::after { content: " …"; }
+  #review > * + *, #app > section + section { margin-top: 12px; }
+  #manual label { display: block; margin-top: 8px; }
+  #manual input { margin-top: 4px; }
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-busy="true">
+  <header class="addr">
+    <span class="avatar" id="avatar" aria-hidden="true">·</span>
+    <div><h1 id="addrText">Loading…</h1><p class="sub" id="label">Home</p><p class="status" id="status" role="status"></p></div>
+  </header>
+
+  <div id="voiceNotice" class="notice hidden"></div>
+  <div id="err" class="notice hidden" role="alert"></div>
+
+  <!-- 1. Ask -->
+  <section id="ask" class="card ask hidden" aria-labelledby="askQ">
+    <h2 id="askQ">Riders usually call you from where? What do you tell them?</h2>
+    <div class="row">
+      <button class="btn recbtn" id="recBtn" type="button"></button>
+      <span id="recHint" class="muted small" aria-live="polite"></span>
+    </div>
+    <p class="note">Tap, speak the way you'd explain it on the phone, then tap again. Your recording is sent to ElevenLabs to turn it into text and isn't kept; only the text is saved.</p>
+    <button class="linkbtn" id="typeInstead" type="button">Type instead</button>
+    <details class="script hidden" id="demoScript">
+      <summary>Sample words for this demo</summary>
+      <p class="muted" id="scriptText"></p>
+      <button class="btn quiet small" id="useScript" type="button">Use these words</button>
+    </details>
+  </section>
+
+  <!-- 2. Check the words -->
+  <section id="words" class="card hidden" aria-labelledby="wordsH">
+    <p class="eyebrow" id="wordsH">Check the words</p>
+    <label for="wordsText" class="sr-only">Your directions as text</label>
+    <textarea id="wordsText" rows="5"></textarea>
+    <p class="note">Fix any shop or road name that came out wrong before continuing.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="makeBtn" type="button">Turn into steps</button>
+      <button class="btn quiet" id="againBtn" type="button">Record again</button>
+    </div>
+  </section>
+
+  <!-- Manual entry (no AI, or adding a step) -->
+  <section id="manual" class="card hidden" aria-labelledby="manH">
+    <p class="eyebrow" id="manH">Add a step by typing</p>
+    <div class="row" style="align-items:stretch">
+      <label class="grow">From (place the rider can see)<input type="text" id="mFrom" placeholder="e.g. East Gate"></label>
+      <label class="grow">To (next place, or "home")<input type="text" id="mTo" placeholder="e.g. Amul"></label>
+    </div>
+    <label>Which way to face (optional)<input type="text" id="mFace" placeholder="e.g. Amul ki taraf muh karke khade ho"></label>
+    <label>What to do<input type="text" id="mText" placeholder="e.g. Station Road flyover se west side aao"></label>
+    <div class="row" style="margin-top:10px"><button class="btn" id="mAdd" type="button">Add step</button><button class="linkbtn" id="mClose" type="button">Close</button></div>
+  </section>
+
+  <!-- 3. Review -->
+  <section id="review" class="hidden" aria-labelledby="revH">
+    <div class="review">
+      <div class="card">
+        <div class="revhead"><h2 id="revH">Check the directions</h2><button class="iconbtn" id="readAll" type="button"></button></div>
+        <p class="note" id="revNote" style="margin:0"></p>
+        <div id="issues" class="notice hidden"></div>
+        <ol class="route" id="route" aria-label="Route steps"></ol>
+      </div>
+      <aside class="card side" aria-live="polite">
+        <h3>Your words for this step</h3>
+        <blockquote id="sideSource" class="muted">Select a step.</blockquote>
+        <div id="sideEdits" class="small muted"></div>
+      </aside>
+    </div>
+
+    <div class="card fixbar" id="fixbar">
+      <h3>Something wrong?</h3>
+      <div class="row">
+        <button class="btn quiet" id="fixRec" type="button"></button>
+        <span class="muted small" id="fixHint" aria-live="polite">Say the fix, like “Teesra nahi, chautha ghar.”</span>
+      </div>
+      <div class="editbox"><label for="fixText" class="sr-only">Type a fix</label><input type="text" id="fixText" placeholder="Or type the fix"><button class="btn quiet small" id="fixSend" type="button">Apply</button></div>
+      <button class="linkbtn" id="addManual" type="button">Add a step by typing</button>
+    </div>
+
+    <div class="card publish" id="publishBar">
+      <button class="btn" id="publishBtn" type="button">Save for riders</button>
+      <span class="muted small grow" id="publishNote"></span>
+      <button class="linkbtn" id="discardBtn" type="button">Discard changes</button>
+    </div>
+    <div class="card publish hidden" id="publishedBar">
+      <button class="btn secondary" id="editBtn" type="button">Edit directions</button>
+      <button class="btn quiet" id="rerecordBtn" type="button">Record from scratch</button>
+      <span class="grow"></span>
+      <button class="linkbtn" id="deleteBtn" type="button" style="color:var(--stop)">Delete saved directions</button>
+    </div>
+  </section>
+
+  <p class="caps" id="caps"></p>
+</main>
+
+<script src="/static/gk/gk.js"></script>
+<script>
+"use strict";
+const S = scope();
+const H = { "x-owner-token": S.t || "" };
+const AID = S.aid;
+let addr = null, selected = null, busy = false, recMode = null;   // recMode: "new" | "fix" | {gap}
+const rec = new Recorder(), player = new Player();
+const L = (x) => x || {};
+
+// ------------------------------------------------------------ load + modes
+async function load() {
+  try { addr = await api(`/api/gk/addresses/${encodeURIComponent(AID)}`, { headers: H }); }
+  catch (e) { showErr(e.status === 403 ? "This link can't open that address." : e.message); return; }
+  $("#app").setAttribute("aria-busy", "false");
+  $("#label").textContent = `${addr.label || "Home"} · ${addr.address_text}`;
+  $("#addrText").textContent = addr.customer_name || "Home";
+  $("#avatar").textContent = (addr.customer_name || "H").trim()[0].toUpperCase();
+  if (addr.demo && addr.demo_script) { $("#scriptText").textContent = addr.demo_script; $("#demoScript").classList.remove("hidden"); }
+  caps(addr.capabilities);
+  render();
+}
+
+function caps(c) {
+  if (!c) return;
+  const sttReady = c.transcription.ready, ttsReady = c.speech.ready;
+  $("#caps").textContent = `Speech to text: ${sttReady ? c.transcription.customer : "not set up"} · Understanding: ${c.language_model.ready ? "Groq " + c.language_model.model : "manual steps"} · Read-back voice: ${ttsReady ? "ElevenLabs " + c.speech.model : "off"} · Storage: ${c.storage.backend}`;
+  if (!sttReady || !ttsReady) {
+    const v = $("#voiceNotice"); v.classList.remove("hidden");
+    v.textContent = !sttReady ? "Voice recording isn't set up on this server (no speech-to-text key). You can type your directions instead." :
+      "Read-back voice is off (no ElevenLabs key). Steps are shown as text.";
+  }
+}
+
+function render() {
+  const d = addr.draft, p = addr.published;
+  const st = $("#status");
+  st.innerHTML = p ? `<span class="tag ok">Saved · v${p.rev}</span>${d ? ' <span class="tag accent">Draft</span>' : ""}` : (d ? '<span class="tag accent">Draft</span>' : '<span class="tag soft">Not saved</span>');
+  $("#ask").classList.toggle("hidden", !!(d || p) || recMode === "new-shown");
+  $("#review").classList.toggle("hidden", !(d || p));
+  if (d || p) renderRoute(d || p, !!d);
+  setRecLabels();
+}
+
+function showAsk() { $("#ask").classList.remove("hidden"); $("#review").classList.add("hidden"); $("#words").classList.add("hidden"); $("#ask h2").focus?.(); }
+function showErr(msg) { const e = $("#err"); e.textContent = msg; e.classList.toggle("hidden", !msg); }
+
+// ------------------------------------------------------------ route rendering
+function order(route) {
+  const segs = route.segments || [], prim = segs.filter(s => !s.alternate_for);
+  const inc = id => prim.some(s => s.to === id);
+  const lmIds = (route.landmarks || []).filter(l => !l.off_route).map(l => l.id);
+  const roots = lmIds.filter(id => prim.some(s => s.from === id) && !inc(id));
+  const out = [], seen = new Set();
+  const walk = id => { while (id && id !== "home" && !seen.has(id)) { seen.add(id); out.push(id); const n = prim.find(s => s.from === id); id = n && n.to; } };
+  roots.forEach(walk); lmIds.forEach(walk);
+  // isolated places with a gap go right before the place their gap leads to
+  for (const g of route.gaps || []) {
+    const i = out.indexOf(g.from), j = out.indexOf(g.to);
+    if (i > -1 && j > -1 && i > j) { out.splice(i, 1); out.splice(j, 0, g.from); }
+  }
+  return out;
+}
+
+function renderRoute(route, editable) {
+  const lms = Object.fromEntries((route.landmarks || []).map(l => [l.id, l]));
+  const dup = n => (route.landmarks || []).filter(l => l.name.toLowerCase() === n.toLowerCase()).length > 1;
+  const pend = editable ? (route.pending || []) : [];
+  const rows = [];
+  for (const lid of order(route)) {
+    const lm = lms[lid];
+    const segs = (route.segments || []).filter(s => s.from === lid).sort((a, b) => !!a.alternate_for - !!b.alternate_for);
+    const gap = (route.gaps || []).find(g => g.from === lid);
+    const name = `<button class="lm" type="button" data-sel="${segs[0] ? segs[0].id : "gap-" + lid}">${esc(lm.name)}</button>${lm.feature && dup(lm.name) ? ` <span class="feat">· ${esc(lm.feature)}</span>` : ""}`;
+    if (!segs.length) {
+      if (gap) rows.push(`<li class="rrow gap" id="row-gap-${lid}">
+        <span class="dot" aria-hidden="true"></span>${name}
+        <p style="margin:4px 0 0"><span class="tag accent">Missing step</span></p>
+        <p class="gapq">${esc(gap.question?.en || "")}<br><span class="muted" lang="hi">${esc(gap.question?.hi_latn || "")}</span></p>
+        ${editable ? `<div class="actions"><button class="btn accent small" type="button" data-gaprec="${gap.id}">${ICON.mic} Answer by voice</button><button class="iconbtn" type="button" data-gaptype="${gap.id}" data-from="${esc(lm.name)}" data-to="${esc(gap.to === "home" ? "home" : lms[gap.to]?.name || "")}">${ICON.keyboard} Type it</button></div>` : ""}
+      </li>`);
+      continue;
+    }
+    segs.forEach((s, k) => {
+      const p = pend.filter(x => x.segment_id === s.id);
+      const instr = (blk, cls = "") => blk ? `<span class="${cls}" lang="hi">${esc(blk.hi_latn)}</span>` : "";
+      const changes = p.map(x => `<div class="change" role="group" aria-label="Proposed change">
+          <p class="said">Proposed change · you said “${esc(x.utterance)}”</p>
+          <div><del lang="hi">${esc(x.before.hi_latn)}</del></div>
+          <div><ins lang="hi">${esc(x.after.hi_latn)}</ins></div>
+          <div class="actions" style="margin-top:8px">
+            <button class="btn white small" type="button" data-confirm="${x.id}">${ICON.check} Confirm ${esc(x.phrase)}</button>
+            <button class="iconbtn" type="button" data-listenp="${x.id}">${ICON.play} Listen</button>
+            <button class="linkbtn" type="button" data-discard="${x.id}">Keep the old wording</button>
+          </div></div>`).join("");
+      rows.push(`<li class="rrow ${selected === s.id ? "sel" : ""}" id="row-${s.id}">
+        <span class="dot" aria-hidden="true"></span>
+        ${k === 0 ? name : `<span class="alt-label">If ${esc(lms[s.from]?.name)} way is closed</span>`}
+        ${s.alternate_for ? `<p class="alt-label" style="margin:2px 0 0">Other way${s.via ? " · " + esc(s.via) : ""}</p>` : ""}
+        <p class="instr">${instr(s.facing, "face")}${instr(s.text)}${s.to && s.to !== "home" ? ` <span class="muted small">→ ${esc(lms[s.to]?.name || "")}</span>` : ""}</p>
+        ${!s.confirmed && s.check ? `<p class="check">${ICON.help} ${esc(s.check)}</p>` : ""}
+        ${changes}
+        <p class="source-inline ${selected === s.id ? "" : "hidden"}">You said: “${esc(s.source || "—")}”</p>
+        <div class="actions">
+          <button class="iconbtn" type="button" data-listen="${s.id}" aria-label="Listen to this step">${ICON.play} Listen</button>
+          ${editable ? `<button class="iconbtn" type="button" data-edit="${s.id}">${ICON.edit} Edit</button>
+          ${!s.confirmed ? `<button class="iconbtn" type="button" data-ok="${s.id}">${ICON.check} Looks right</button>` : ""}
+          <button class="iconbtn" type="button" data-del="${s.id}" aria-label="Delete this step">${ICON.trash}</button>` : ""}
+        </div>
+        <div class="editbox hidden" id="edit-${s.id}"><label class="sr-only" for="ei-${s.id}">New wording</label><input type="text" id="ei-${s.id}" value="${esc(s.text.hi_latn)}"><button class="btn quiet small" type="button" data-editsave="${s.id}">Propose change</button></div>
+      </li>`);
+    });
+  }
+  rows.push(`<li class="rrow home"><span class="dot" aria-hidden="true"></span><span class="lm" style="cursor:default">${ICON.home} Home</span>
+    <p class="instr muted">${esc(addr.address_text)}</p></li>`);
+  $("#route").innerHTML = rows.join("");
+
+  const issues = editable ? (route.issues || []) : [];
+  $("#issues").classList.toggle("hidden", !issues.length);
+  $("#issues").innerHTML = issues.map(esc).join("<br>");
+  $("#fixbar").classList.toggle("hidden", !editable);
+  $("#publishBar").classList.toggle("hidden", !editable);
+  $("#publishedBar").classList.toggle("hidden", editable);
+  $("#readAll").innerHTML = `${ICON.play} Read all aloud`;
+  const blockers = pend.length ? "Confirm or discard the highlighted change first." :
+    (route.segments || []).some(s => !s.confirmed) ? "Check the highlighted step first." : "";
+  $("#publishBtn").disabled = !!blockers || !(route.segments || []).length;
+  const gapsLeft = (route.gaps || []).length;
+  $("#publishNote").textContent = blockers || (addr.published ? `Riders keep version ${addr.published.rev} until you save.` : "") +
+    (gapsLeft ? ` ${gapsLeft} missing step${gapsLeft > 1 ? "s" : ""} — you can still save what you have.` : "");
+  $("#revNote").textContent = editable ? "Each step starts at a place the rider can see. Check names, left/right and house numbers." :
+    "This is what riders hear. Tap a place to see your original words.";
+  updateSide(route);
+}
+
+function updateSide(route) {
+  const s = (route.segments || []).find(x => x.id === selected);
+  $("#sideSource").textContent = s ? `“${s.source || "—"}”` : "Select a step to see the words it came from.";
+  $("#sideEdits").innerHTML = s && s.edits ? s.edits.map(e => `<p>Changed “${esc(e.before)}” → “${esc(e.after)}”</p>`).join("") : "";
+}
+
+// ------------------------------------------------------------ actions
+const cur = () => addr.draft || addr.published;
+const ver = () => addr.draft ? addr.draft.version : undefined;
+async function act(fn, label) {
+  if (busy) return; busy = true; showErr("");
+  try { const r = await fn(); if (r && r.address) { addr = { ...addr, ...r.address }; render(); } return r; }
+  catch (e) { showErr(e.status === 409 ? e.message : (label ? `${label}: ` : "") + e.message); if (e.status === 409) load(); }
+  finally { busy = false; }
+}
+
+$("#route").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.sel) { selected = d.sel; renderRoute(cur(), !!addr.draft); return; }
+  if (d.listen) { player.unlock(); playUrl(`/api/gk/addresses/${AID}/audio?which=${addr.draft ? "draft" : "published"}&sid=${d.listen}`); return; }
+  if (d.listenp) { player.unlock(); playUrl(`/api/gk/addresses/${AID}/audio?which=pending&pid=${d.listenp}`); return; }
+  if (d.edit) { $(`#edit-${d.edit}`).classList.toggle("hidden"); $(`#ei-${d.edit}`).focus(); return; }
+  if (d.editsave) {
+    const v = $(`#ei-${d.editsave}`).value.trim(); if (!v) return;
+    await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.editsave}`, { method: "PATCH", json: { text_hi_latn: v, version: ver() }, headers: H }));
+    return;
+  }
+  if (d.confirm) { await act(() => api(`/api/gk/addresses/${AID}/draft/pending/${d.confirm}`, { method: "POST", json: { action: "confirm", version: ver() }, headers: H })); toast("Change confirmed"); return; }
+  if (d.discard) { await act(() => api(`/api/gk/addresses/${AID}/draft/pending/${d.discard}`, { method: "POST", json: { action: "discard", version: ver() }, headers: H })); return; }
+  if (d.ok) { await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.ok}/ok`, { method: "POST", json: { version: ver() }, headers: H })); return; }
+  if (d.del) { if (!confirm("Delete this step?")) return; await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.del}?version=${ver()}`, { method: "DELETE", headers: H })); return; }
+  if (d.gaprec) { player.unlock(); toggleRec({ gap: d.gaprec }, t); return; }
+  if (d.gaptype) { openManual(d.from, d.to); return; }
+});
+
+async function playUrl(url) {
+  try {
+    const r = await fetch(url, { headers: H });
+    if (r.status !== 200) { toast("Voice is off — read the text above."); return false; }
+    const buf = await r.arrayBuffer();
+    return await new Promise(res => {
+      player.onstate = s => { if (s === "ended" || s === "stopped" || s === "failed") res(true); };
+      player.play(buf, "owner").then(ok => { if (!ok) res(false); });
+    });
+  } catch { toast("Couldn't play audio"); return false; }
+}
+
+let reading = false;
+$("#readAll").onclick = async () => {
+  player.unlock();
+  if (reading) { reading = false; player.stop(); return; }
+  reading = true; $("#readAll").innerHTML = `${ICON.stop} Stop reading`;
+  const r = cur();
+  for (const lid of order(r)) {
+    for (const s of (r.segments || []).filter(x => x.from === lid)) {
+      if (!reading) break;
+      selected = s.id; renderRoute(r, !!addr.draft); $("#readAll").innerHTML = `${ICON.stop} Stop reading`;
+      $(`#row-${s.id}`)?.scrollIntoView({ block: "nearest" });
+      if (!await playUrl(`/api/gk/addresses/${AID}/audio?which=${addr.draft ? "draft" : "published"}&sid=${s.id}`)) { reading = false; }
+    }
+  }
+  reading = false; $("#readAll").innerHTML = `${ICON.play} Read all aloud`;
+};
+
+// ------------------------------------------------------------ recording
+function setRecLabels() {
+  const on = rec.active;
+  $("#recBtn").innerHTML = on && recMode === "new" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic} Record directions`;
+  $("#recBtn").classList.toggle("on", on && recMode === "new");
+  $("#fixRec").innerHTML = on && recMode === "fix" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic} Say a fix`;
+}
+rec.onlevel = v => { const el = $("#lvl i"); if (el) el.style.width = Math.round(v * 100) + "%"; };
+
+async function toggleRec(mode, btn) {
+  player.stop();
+  if (rec.active) {
+    const r = await rec.stop(); const m = recMode; recMode = null; setRecLabels();
+    $("#recHint").textContent = ""; if (btn && m && m.gap) btn.innerHTML = `${ICON.mic} Answer by voice`;
+    if (!r || r.ms < 700) { toast("That was too short — try again."); return; }
+    await handleAudio(r, m);
+    return;
+  }
+  try { recMode = mode; await rec.start(); }
+  catch (e) {
+    recMode = null;
+    showErr(e.kind === "denied" ? "Microphone is blocked. Allow it in your browser settings, or type instead." :
+      e.kind === "nomic" ? "No microphone found. You can type instead." : "Recording isn't available here. You can type instead.");
+    if (mode === "new") typeInstead();
+    return;
+  }
+  setRecLabels();
+  if (mode === "new") $("#recHint").innerHTML = 'Speak now <span class="level" id="lvl"><i></i></span>';
+  if (mode === "fix") $("#fixHint").innerHTML = 'Speak now <span class="level" id="lvl"><i></i></span>';
+  if (mode && mode.gap) btn.innerHTML = `${ICON.stop} Listening · Tap to finish`;
+}
+
+async function transcribe(r) {
+  const fd = new FormData();
+  fd.append("audio", r.blob, "speech." + audioExt(r.type)); fd.append("duration_ms", r.ms); fd.append("lang", "hi");
+  return (await api(`/api/gk/addresses/${AID}/transcribe`, { method: "POST", form: fd, headers: H, timeout: 40000 })).text;
+}
+
+async function handleAudio(r, mode) {
+  let text;
+  const hint = mode === "fix" ? $("#fixHint") : $("#recHint");
+  hint.textContent = "Turning speech into text…";
+  try { text = await transcribe(r); }
+  catch (e) { hint.textContent = ""; showErr(`${e.message} You can type instead.`); if (mode === "new") typeInstead(); return; }
+  hint.textContent = "";
+  if (mode === "new") { $("#wordsText").value = text; showWords(); return; }
+  if (mode === "fix") { $("#fixText").value = text; return sendFix(text); }
+  if (mode && mode.gap) return sendGap(mode.gap, text);
+}
+
+function showWords() { $("#ask").classList.add("hidden"); $("#words").classList.remove("hidden"); $("#wordsText").focus(); }
+function typeInstead() { $("#wordsText").value = $("#wordsText").value || ""; showWords(); }
+
+$("#recBtn").onclick = () => { player.unlock(); toggleRec("new"); };
+$("#fixRec").onclick = () => { player.unlock(); toggleRec("fix"); };
+$("#typeInstead").onclick = typeInstead;
+$("#useScript").onclick = () => { $("#wordsText").value = addr.demo_script; showWords(); };
+$("#againBtn").onclick = () => { $("#words").classList.add("hidden"); showAsk(); };
+
+$("#makeBtn").onclick = async () => {
+  const text = $("#wordsText").value.trim(); if (text.length < 3) { showErr("Add a few words first."); return; }
+  $("#makeBtn").classList.add("busy"); $("#makeBtn").disabled = true; $("#makeBtn").textContent = "Reading your directions";
+  const r = await act(() => api(`/api/gk/addresses/${AID}/draft`, { method: "POST", json: { text }, headers: H, timeout: 60000 }));
+  $("#makeBtn").classList.remove("busy"); $("#makeBtn").disabled = false; $("#makeBtn").textContent = "Turn into steps";
+  if (!r) return;
+  if (r.ok === false) { showErr(r.error); openManual(); return; }
+  $("#words").classList.add("hidden");
+  selected = addr.draft?.segments?.[0]?.id || null; render();
+  $("#revH").focus?.();
+};
+
+async function sendFix(text) {
+  if (!text) return;
+  $("#fixHint").textContent = "Finding that step…";
+  const r = await act(() => api(`/api/gk/addresses/${AID}/draft/correct`, { method: "POST", json: { text, version: ver() }, headers: H }));
+  $("#fixHint").textContent = "Say the fix, like “Teesra nahi, chautha ghar.”";
+  if (!r) return;
+  if (!r.ok) { showErr(r.error); return; }
+  $("#fixText").value = "";
+  selected = r.pending.segment_id; renderRoute(cur(), true);
+  $(`#row-${r.pending.segment_id}`)?.scrollIntoView({ block: "center" });
+  // Read back the changed step
+  playUrl(`/api/gk/addresses/${AID}/audio?which=pending&pid=${r.pending.id}`);
+}
+$("#fixSend").onclick = () => { player.unlock(); sendFix($("#fixText").value.trim()); };
+$("#fixText").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#fixSend").click(); } };
+
+async function sendGap(gapId, text) {
+  toast(`Heard: “${text}”`);
+  const r = await act(() => api(`/api/gk/addresses/${AID}/draft`, { method: "POST", json: { text, gap_id: gapId, version: ver() }, headers: H, timeout: 60000 }));
+  if (r && r.ok === false) { showErr(r.error); openManual(); }
+}
+
+function openManual(from = "", to = "") {
+  $("#manual").classList.remove("hidden"); $("#mFrom").value = from; $("#mTo").value = to; $("#mText").value = ""; $("#mFace").value = "";
+  (from ? $("#mText") : $("#mFrom")).focus();
+}
+$("#addManual").onclick = () => openManual();
+$("#mClose").onclick = () => $("#manual").classList.add("hidden");
+$("#mAdd").onclick = async () => {
+  const body = { from_name: $("#mFrom").value.trim(), to_name: $("#mTo").value.trim(), text: $("#mText").value.trim(), facing: $("#mFace").value.trim(), version: ver() };
+  if (!body.from_name || !body.to_name || body.text.length < 2) { showErr("Fill in from, to and what to do."); return; }
+  const r = await act(() => api(`/api/gk/addresses/${AID}/draft/segments`, { method: "POST", json: body, headers: H }));
+  if (r) { $("#manual").classList.add("hidden"); $("#words").classList.add("hidden"); $("#ask").classList.add("hidden"); }
+};
+
+$("#publishBtn").onclick = async () => {
+  $("#publishBtn").textContent = "Saving"; $("#publishBtn").classList.add("busy");
+  const r = await act(() => api(`/api/gk/addresses/${AID}/publish`, { method: "POST", json: { version: ver() }, headers: H, timeout: 60000 }));
+  $("#publishBtn").textContent = "Save for riders"; $("#publishBtn").classList.remove("busy");
+  if (r) toast(`Saved. Riders now get version ${addr.published.rev}.`);
+};
+$("#discardBtn").onclick = async () => { if (confirm("Discard these unsaved changes?")) { await act(() => api(`/api/gk/addresses/${AID}/draft`, { method: "DELETE", headers: H })); if (!addr.published) showAsk(); } };
+$("#editBtn").onclick = () => act(() => api(`/api/gk/addresses/${AID}/edit`, { method: "POST", headers: H }));
+$("#rerecordBtn").onclick = () => showAsk();
+$("#deleteBtn").onclick = async () => {
+  if (!confirm("Delete the saved directions? Riders will no longer get them. This can't be undone.")) return;
+  await act(() => api(`/api/gk/addresses/${AID}/directions`, { method: "DELETE", headers: H })); showAsk();
+};
+
+load();
+</script>
+</body>
+</html>

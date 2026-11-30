@@ -42,19 +42,24 @@ class AIError(RuntimeError):
     pass
 
 
-async def _chat(system: str, user: str, temperature: float = 0.2) -> dict:
+async def _chat(system: str, user: str, temperature: float = 0.2, max_tokens: int = 600, timeout: float = 30) -> dict:
     body = {
         "model": config.GROQ_CHAT_MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "response_format": {"type": "json_object"},
         "temperature": temperature,
-        "max_completion_tokens": 600,
+        "max_completion_tokens": max_tokens,
     }
     if config.GROQ_CHAT_MODEL.startswith("openai/gpt-oss"):
         body["reasoning_effort"] = "low"  # faster replies; directions don't need deep reasoning
-    async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.post("https://api.groq.com/openai/v1/chat/completions",
-                         headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"}, json=body)
+    if not config.GROQ_API_KEY:
+        raise AIError("GROQ_API_KEY missing")
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as c:
+            r = await c.post("https://api.groq.com/openai/v1/chat/completions",
+                             headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"}, json=body)
+    except httpx.HTTPError as e:
+        raise AIError(f"Groq unreachable: {type(e).__name__}")
     if r.status_code != 200:
         raise AIError(f"Groq error {r.status_code}: {r.text[:200]}")
     content = r.json()["choices"][0]["message"].get("content") or ""

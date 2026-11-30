@@ -155,3 +155,125 @@ Decision: **Scribe for customer steps** (saved forever) and **Whisper for rider 
 - Re-recording a step's photo.
 - Rate limiting on code lookups.
 - Checking a real phone over HTTPS (ngrok or deploy), since GPS and mic need HTTPS on phones.
+
+---
+
+# GharKidhar upgrade (2026-11-30)
+
+Same app, same providers (Scribe, Whisper, Groq `gpt-oss-120b`, ElevenLabs flash, Supabase), no new Python packages. New code lives in `app/lang.py`, `app/phrases.py`, `app/rider_rules.py`, `app/resolver.py`, `app/drafting.py`, `app/interpret.py`, `app/gk_api.py`, `app/demo_data.py` and `static/gk/`. Verification details are in [VERIFICATION.md](VERIFICATION.md).
+
+## F-20 · Route as landmarks + confirmed segments
+- **Why:** The old GPS-step route lost the East Gate part and couldn't say "start at Amul". Riders describe what they **see**, so the route has to be keyed by landmarks.
+- **Level:** Working.
+  - A landmark has a name, aliases, a distinguishing feature and a side.
+  - A segment has a start, a move, an optional facing, the next landmark or home, the customer's exact words, and an optional "alternate for" link.
+  - Places with the same name get separate IDs.
+  - Gaps are computed and shown as questions.
+- **Efficiency:** Groq extraction takes 1.2–4.3 s per recording. The checks run in under 1 ms.
+
+## F-21 · Draft → check → correct → publish
+- **Why:** The owner must hear what riders will hear and fix one detail without re-recording.
+- **Level:** Working.
+  - Spoken or typed corrections become **pending** in their own row.
+  - Publishing is blocked until each pending change is confirmed or discarded.
+  - Publishing creates a new revision; riders keep the old one until then.
+  - Version numbers stop two tabs overwriting each other.
+  - "Answer this gap" works by voice or by typing.
+  - Manual step entry works with no AI at all.
+- **Efficiency:** Number and left/right fixes use rules (instant). Other fixes use Groq (≈1 s). Publish includes the Marathi/English translation (≈2–4 s).
+
+## F-22 · Rider meaning (Groq) with a negation guard (rules)
+- **Why:** Paraphrases, Marathi and mixed scripts need a language model. A dropped or ignored "nahi" must never send someone the wrong way.
+- **Level:** Working, 19/19 live audio cases.
+  - The model's landmark IDs are checked against this order's route.
+  - If the model and the rules disagree about a negated place, the rider is asked which one.
+  - If several shops share a name, the rider must say the distinguishing feature.
+  - The offline rules cover the whole rider table with no network.
+- **Efficiency:** Groq takes 0.4–2.1 s. The rules take under 1 ms.
+
+## F-23 · Deterministic next step (`resolver.py`)
+- **Why:** Spec: the model proposes, code decides. Never invent a link, cross the tracks, or reverse left and right.
+- **Level:** Working.
+  - Actions: instruct, clarify, offer choices (after 2 unclear answers), handoff offer, ack, repeat, arrived.
+  - Blocked roads use the customer's alternate only from the rider's confirmed position.
+  - Facing is always said before left/right.
+
+## F-24 · Turn IDs, interruption, retries
+- **Why:** A correction must never be talked over by an older reply.
+- **Level:** Working, checked in the browser.
+  - Each turn carries a browser-made `turn_id` and an increasing `seq`.
+  - A resent turn returns the stored answer.
+  - A late reply from an older turn is ignored by the server and dropped by the page.
+  - A mic tap stops playback immediately.
+  - The session is saved on the server, so a refresh restores the last step or the open question.
+- **Not verified:** offline/reconnect on a real phone.
+
+## F-25 · Voice in four ways of speaking
+- **Why:** Mumbai riders speak Hindi, Marathi, English and Hinglish.
+- **Level:**
+  - Speech-to-text gets the rider's chosen language (Whisper `hi`/`mr`/`en`, Scribe `hin`/`mar`/`eng`), once per turn.
+  - Replies use the chosen language; changing it re-says the current step.
+  - Marathi is spoken through flash v2.5 in Hindi mode, which doesn't support `mr` (checked by transcribing the audio back).
+  - Templates for questions and handoffs are written by hand in all three languages.
+- **Efficiency:** Speech ≈ 0.3–0.5 s, cached on disk.
+
+## F-26 · Demo host + embedded customer and rider views
+- **Why:** Shows the product as a component a host app embeds. A judge can try both roles without installing anything.
+- **Level:** Working.
+  - `/` is the fictional host (Dabba Express). It hands out credentials in the URL `#`, scoped to one address or one order.
+  - The views are `/embed/customer` and `/embed/rider`.
+  - Desktop shows both side by side; phones get a role switch.
+  - "Reset demo" restores the starting state.
+
+## F-27 · Route sketch
+- **Why:** A rider outside a station needs a picture of the detour.
+- **Level:**
+  - **Railway route:** sides, double rails, flyover, a "You" marker and the active segment, all drawn from the same state as the spoken step.
+  - **Any other route:** a list drawn only from confirmed segments.
+  - A text version is provided for screen readers.
+
+## F-28 · Signals for a future pilot
+- `GET /api/gk/orders/{id}/metrics`: completed guidance, handoffs with reason, turns, interruptions, guidance time.
+- These are signals only. The 30% call-reduction figure is a **target**, not a result.
+
+## F-29 · Live check script
+- `scripts/live_check.py` speaks every case with ElevenLabs, optionally adds noise, sends it through the real pipeline, and writes `docs/live_results.md`.
+- It respects the free Groq tier with a `--pause` between calls.
+- Result: **19/19** decisions correct; median server time 1.70 s.
+
+### F-27 update (2026-11-30): map-style route card
+- **Why:** The user wanted the sketch to look like a delivery-app map (a dark card with a dashed route and a rider dot) and to roughly match reality at the key points. They asked for no real map tiles.
+- **Level:** Working (`drawSketch()` in `static/gk/rider.html`, drawn as SVG with no map service).
+  - Faint street grid.
+  - Thick railway band through the bridge point.
+  - Dashed lime route from the rider's confirmed place to Home, with the part already passed dimmed.
+  - Closed lane in amber with a "closed" label.
+  - Rider dot with a ring and Home as a white dot.
+  - "~N min · D m" chip (straight-line distance × 1.25, at about 200 m/min on a bike).
+- **Key-point positions:**
+  - Landmarks, segment `via_point`s and the home position are optional fields.
+  - Demo addresses suggest real-street positions around a Mumbai station (`suggest_positions()`, marked `pin_source: suggested`).
+  - Routes without positions get an automatic layout and a "layout only" note.
+  - The track crossing is drawn as a straight line through the bridge point.
+- **Display only:** the map never decides anything. Directions still come from the confirmed steps.
+- **Not built:** the customer placing pins themselves (needs a real map to place them on).
+
+## F-30 · Visual redesign: light logistics-app style (2026-11-30)
+- **Why:** The user asked for the look of a logistics / package-tracking mobile app concept on Dribbble (Ronas IT): pale grey canvas, white rounded cards, near-black primary actions, one warm orange accent, Inter type, status tags, a floating dark bottom bar.
+- **Level:** Done for all three views. Restyled only; no behaviour changed.
+  - **Design tokens** (`static/gk/gk.css`): canvas `#F2F2F5`, cards `#FFF` with radius 22, ink `#17171A`, accent orange `#E0862F`. Tags are dark (step), orange (question), green (saved/arrived) and red (contact). Dark mode is kept.
+  - **Rider:**
+    - header with avatar, order and language switch;
+    - the current step in its own card with a tag;
+    - map card in the reference's light style: white streets, grey rail band, solid black route ahead, dashed grey route behind, ring dot for the rider, orange rounded-square Home pin, white ETA chip;
+    - progress row "First place —●— Home" with an orange knob;
+    - "Earlier turns" as a history list with status tags;
+    - floating dark voice bar (Repeat · white mic pill · Type). The mic pill turns orange while listening.
+  - **Customer:**
+    - avatar header with status tags;
+    - the question in a card with a full-width dark record button;
+    - route timeline in a card;
+    - a **proposed change as a solid orange card** with a white "Confirm …" button;
+    - dark "Save for riders".
+  - **Host:** white top bar, segmented controls, and on desktop the rider pane inside a phone-style frame.
+- **Checked:** 390×844 light and dark, 1440×900.

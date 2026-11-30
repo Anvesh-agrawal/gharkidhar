@@ -1,49 +1,84 @@
-# Gharkidr · Ghar Kidhar?
+# GharKidhar · Ghar kidhar?
 
-Voice-first directions for the last 200 metres to an Indian home, in Hindi.
+Directions for the last stretch to an Indian home, by voice, in Hindi, Marathi, English or Hinglish. Built as a component a delivery app could embed.
 
-1. **The customer** walks from the main road to their door once, recording each turn by voice (plus a photo and GPS).
-2. They get a **6-digit code** and share it with the delivery rider.
-3. **The rider** opens the code and asks "Main Maximal ke paas hoon, ab kidhar?" Gharkidr answers in spoken Hindi.
+- **Customer (address owner):** explains the detour once ("East Gate pe ho toh Station Road flyover se west side aao…"). GharKidhar turns it into steps, reads them back, takes spoken corrections ("Teesra nahi, chautha ghar"), and saves only after confirmation.
+- **Rider (assigned order):** says what they can see ("East Gate nahi, Amul ke saamne hoon"). Each reply is one confirmed step, one short question, or an offer to contact the customer.
+
+The language model only says what a person **meant**. Each direction a rider hears is a step the customer confirmed for **that** order.
 
 ## Run it
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env.local      # then fill in your keys
+cp .env.example .env.local        # fill in the keys below
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open http://localhost:8000. API docs are at http://localhost:8000/docs.
+Open **http://localhost:8000**. This is a fictional host app ("Dabba Express") with two demo orders.
 
-**On a phone:** GPS and mic need `https://`. Run the phone-test script. It opens a free HTTPS tunnel and prints a link and QR code to scan:
+- **Desktop:** the customer view and the rider view sit side by side.
+- **Phone:** use the Customer / Rider switch.
+- **Order picker:** GK-1042 starts empty, so you record it yourself. GK-2077 comes with a different saved route that has two shops called Apollo Medical and a lane with an alternate way.
+- **Reset demo:** puts both orders back to their starting state.
 
-```bash
-.venv/bin/pip install -r requirements-dev.txt   # once, for the QR code
-./scripts/phone_test.sh
-```
+API docs are at http://localhost:8000/docs. The first prototype (GPS steps and a 6-digit code) is still available at http://localhost:8000/classic.
 
-The link is public while it runs, and it changes every time. Press Ctrl+C when you're done. Without HTTPS the app switches to demo GPS (tap the map to move).
+### Keys (in `.env.local`, server only)
+
+| Variable | Needed for | Without it |
+|---|---|---|
+| `GROQ_API_KEY` | Reading routes and rider sentences; Whisper speech-to-text for riders | Rider turns use the offline rules. Customers add steps by typing. Rider mic is off. |
+| `ELEVENLABS_API_KEY` | Scribe speech-to-text for customers; spoken replies | Customer mic is off. Replies show as text only. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Saved routes and sessions | Saves to `./data` on this computer. |
+
+The rest are optional and documented in `.env.example`: models, voice, `STT_PROVIDER`, `ASK_STT_PROVIDER`, and `RIDER_INTERPRETER=groq|rules`. The app lists what is active at the bottom of each view.
+
+**Microphone on a phone** needs `https://`. Run `./scripts/phone_test.sh`, which opens a temporary HTTPS tunnel and prints a QR code.
+
+## Try to confuse it
+
+1. **Customer, order GK-1042:** tap **Record directions** and describe any route. Tap **Turn into steps**, check them, then tap **Say a fix**, for example "teesra nahi, chautha ghar", "left nahi, right". Confirm the change, then tap **Save for riders**.
+2. **Rider, same order:** say a place on your route, then correct yourself in the middle of the reply. Also try: a place that isn't on your route; "X jaana hai"; "X dikh nahi raha"; "station ke paas hoon"; "phir se bolo"; "<road> band hai"; "pahunch gaya".
+3. Switch the reply language (हिं / मरा / EN), refresh the page, or turn off Wi-Fi in the middle of a turn.
 
 ## Test it
 
 ```bash
-.venv/bin/python -m pytest -q     # 21 offline tests, no keys or credits needed
+.venv/bin/python -m pytest -q                 # 77 offline tests, no keys or credits
+.venv/bin/python scripts/live_check.py        # live check against the running server (uses Groq + ElevenLabs credit)
 ```
 
-## How it's built
+The live check speaks every test sentence with ElevenLabs and sends it as audio through the real pipeline, then writes [docs/live_results.md](docs/live_results.md). What was verified and how: [docs/VERIFICATION.md](docs/VERIFICATION.md). Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-| Part | File | Uses |
+## How it works
+
+| Step | Where | What |
 |---|---|---|
-| API + pages | `app/main.py` | FastAPI |
-| Settings | `app/config.py` | `.env.local` |
-| Storage | `app/storage.py` | Supabase Storage (falls back to `./data`) |
-| AI | `app/ai.py` | Groq `openai/gpt-oss-120b` |
-| Voice | `app/voice.py` | Groq Whisper (speech to text), ElevenLabs (text to speech) |
-| Position on route | `app/geo.py` | Plain Python math |
-| Pages | `static/*.html` | Plain HTML/JS, Leaflet + OpenStreetMap |
+| Customer speech → text | `app/voice.py` | ElevenLabs **Scribe** (`scribe_v1`), once per recording |
+| Text → route draft | `app/drafting.py` | Groq `openai/gpt-oss-120b` proposes landmarks and steps. Checks drop invented names and flag any change to left/right or numbers. |
+| Spoken correction | `app/drafting.py` | Exact rules for numbers and left/right, Groq for anything else. Becomes a **pending** change until confirmed. |
+| Publish | `app/gk_api.py` | New revision. Marathi and English translations are checked for the same directions, numbers and names. |
+| Rider speech → text | `app/voice.py` | Groq **Whisper** `whisper-large-v3`, in the rider's language, once per turn |
+| Meaning | `app/interpret.py`, `app/rider_rules.py` | Groq returns intent, affirmed/denied places and landmark IDs, checked against this order. Rules double-check negation ("nahi"). |
+| Decision | `app/resolver.py` | Plain code picks one confirmed step, one question, or a handoff. No model involved. |
+| Reply speech | `app/voice.py` | ElevenLabs `eleven_flash_v2_5` (Hindi voice mode also reads Marathi) |
+| Route card | `static/gk/rider.html` | Dark map-style card drawn as SVG (no map tiles). Key places sit at approximate real positions when known. Display only. |
+| Pages | `static/gk/` | Plain HTML/JS: `host.html`, `customer.html`, `rider.html` |
+
+**Turn IDs:** every rider turn carries a browser-made `turn_id` and an increasing `seq`.
+
+- **Retry:** resending the same turn returns the stored answer, without creating a second turn.
+- **Late reply:** a reply from an older turn is ignored by the server and is never shown or played.
+- **Interrupt:** tapping the mic stops playback immediately.
+
+**Data:** stored as JSON documents in Supabase Storage (`gk/addresses/*`, `gk/orders/*`), with the rider session inside the order so a refresh restores it.
+
+- **Recordings:** sent to ElevenLabs (customer) or Groq (rider) and not stored by this app. Those providers keep their own copies according to their own policies.
+- **Delete:** "Delete saved directions" removes the draft and published route.
+- **Logs:** transcripts and addresses aren't written to the app logs.
 
 ## Logbooks
-- [docs/FEATURE_LOG.md](docs/FEATURE_LOG.md): what each feature does, how far it's built, and how fast it is
-- [docs/BUG_LOG.md](docs/BUG_LOG.md): every bug found and how it was fixed. **Read this before changing related code.**
+- [docs/FEATURE_LOG.md](docs/FEATURE_LOG.md): why each feature exists, how far it's built, how fast it is
+- [docs/BUG_LOG.md](docs/BUG_LOG.md): every bug found while testing and its fix. **Read before changing related code.**

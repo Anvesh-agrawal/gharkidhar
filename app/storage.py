@@ -32,13 +32,20 @@ class LocalStore:
     async def setup(self):
         return None
 
-    async def get_route(self, code: str) -> Optional[dict]:
-        p = self.root / "routes" / f"{code}.json"
+    async def get_doc(self, path: str) -> Optional[dict]:
+        p = self.root / f"{path}.json"
         return json.loads(p.read_text("utf-8")) if p.exists() else None
 
+    async def save_doc(self, path: str, doc: dict) -> None:
+        p = self.root / f"{path}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(doc, ensure_ascii=False, indent=2), "utf-8")
+
+    async def get_route(self, code: str) -> Optional[dict]:
+        return await self.get_doc(f"routes/{code}")
+
     async def save_route(self, route: dict) -> None:
-        p = self.root / "routes" / f"{route['code']}.json"
-        p.write_text(json.dumps(route, ensure_ascii=False, indent=2), "utf-8")
+        await self.save_doc(f"routes/{route['code']}", route)
 
     async def upload_photo(self, path: str, data: bytes, content_type: str) -> str:
         p = self.root / "photos" / path
@@ -70,24 +77,36 @@ class SupabaseStore:
                 if c.status_code not in (200, 201) and "already exists" not in c.text:
                     raise StorageError(f"Could not create bucket {bucket}: {c.status_code} {c.text[:200]}")
 
-    async def get_route(self, code: str) -> Optional[dict]:
-        r = await self.client.get(f"{self.url}/storage/v1/object/{self.data_bucket}/routes/{code}.json",
-                                  headers={"Cache-Control": "no-cache"})
+    async def get_doc(self, path: str) -> Optional[dict]:
+        try:
+            r = await self.client.get(f"{self.url}/storage/v1/object/{self.data_bucket}/{path}.json",
+                                      headers={"Cache-Control": "no-cache"})
+        except httpx.HTTPError as e:
+            raise StorageError(f"Supabase unreachable: {type(e).__name__}")
         if r.status_code == 200:
             return r.json()
         if r.status_code in (400, 404):
             return None
         raise StorageError(f"Supabase read failed: {r.status_code} {r.text[:200]}")
 
-    async def save_route(self, route: dict) -> None:
-        body = json.dumps(route, ensure_ascii=False).encode("utf-8")
-        r = await self.client.post(
-            f"{self.url}/storage/v1/object/{self.data_bucket}/routes/{route['code']}.json",
-            content=body,
-            headers={"Content-Type": "application/json", "x-upsert": "true", "Cache-Control": "no-cache"},
-        )
+    async def save_doc(self, path: str, doc: dict) -> None:
+        body = json.dumps(doc, ensure_ascii=False).encode("utf-8")
+        try:
+            r = await self.client.post(
+                f"{self.url}/storage/v1/object/{self.data_bucket}/{path}.json",
+                content=body,
+                headers={"Content-Type": "application/json", "x-upsert": "true", "Cache-Control": "no-cache"},
+            )
+        except httpx.HTTPError as e:
+            raise StorageError(f"Supabase unreachable: {type(e).__name__}")
         if r.status_code not in (200, 201):
             raise StorageError(f"Supabase save failed: {r.status_code} {r.text[:200]}")
+
+    async def get_route(self, code: str) -> Optional[dict]:
+        return await self.get_doc(f"routes/{code}")
+
+    async def save_route(self, route: dict) -> None:
+        await self.save_doc(f"routes/{route['code']}", route)
 
     async def upload_photo(self, path: str, data: bytes, content_type: str) -> str:
         r = await self.client.post(

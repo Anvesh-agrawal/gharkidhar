@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ai, config, geo, voice
+from . import ai, config, geo, gk_api, voice
 from .storage import LocalStore, StorageError, make_store
 
 log = logging.getLogger("gharkidr")
@@ -46,7 +46,9 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Gharkidr", lifespan=lifespan)
+app = FastAPI(title="GharKidhar", lifespan=lifespan)
+gk_api.init(lambda: store)
+app.include_router(gk_api.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 config.LOCAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=config.LOCAL_DATA_DIR), name="media")
@@ -124,6 +126,23 @@ def _float(v: Optional[str]) -> Optional[float]:
 
 @app.get("/", include_in_schema=False)
 async def page_home():
+    # GharKidhar demo host (fictional delivery app with customer + rider views)
+    return FileResponse(STATIC / "gk" / "host.html")
+
+
+@app.get("/embed/customer", include_in_schema=False)
+async def page_embed_customer():
+    return FileResponse(STATIC / "gk" / "customer.html")
+
+
+@app.get("/embed/rider", include_in_schema=False)
+async def page_embed_rider():
+    return FileResponse(STATIC / "gk" / "rider.html")
+
+
+@app.get("/classic", include_in_schema=False)
+async def page_classic():
+    # The first prototype (GPS steps + 6-digit code) is still available here.
     return FileResponse(STATIC / "index.html")
 
 

@@ -136,3 +136,81 @@ and what to watch for next time. The code has `BUG-00X` comments at each fix.
 - **Fix:** `Position.describe()` now states the action: "To reach step 1, the rider must **TRAVEL EAST** (पूर्व दिशा में जाना है) for about 300 m." Result: **9/9 correct** (3 sides × 3 runs, including one run with a misleading old answer in history).
 - **Test:** `tests/test_geo.py::test_description_says_which_way_to_travel`.
 - **Next time:** Any text that tells the AI about directions must say which way to **move**, never "X is to the east". After prompt changes, rerun the 3-sided live check (rider east, west and north of the step).
+
+---
+
+## GharKidhar upgrade (2026-11-30)
+
+### BUG-019 · Old prototype: one recording collapsed into one step; the East Gate part was lost
+- **Symptom (trace of the original app):** The 3-part demo script was saved as **one** step that started at West Gate. "East Gate pe ho toh flyover se west side aao" disappeared. The rider's reply was written freely by the model and left out which way to face.
+- **Fix:** New route model with landmarks, directed segments (start, move, next landmark) and the customer's source words. The model only proposes; `drafting.merge_extraction` checks every piece against the transcript. Rider replies are chosen by code (`resolver.py`) from confirmed segments.
+- **Next time:** Never let the model write a direction the rider hears. It may only say which saved step applies.
+
+### BUG-020 · Each rider turn spent about 2 s on Supabase round trips
+- **Symptom:** A typed turn took 2.9 s server-side. Language model 0.7 s, speech 0.3 s, and the rest was 4 Supabase calls.
+- **Fix:** Write-through in-memory cache in `gk_api.get_doc/save_doc` (this one process is the only writer). The save and the speech now run at the same time. Typed turn: **1.0 s** to first audio.
+- **Next time:** Running more than one server process needs shared storage, or the cache serves stale documents.
+
+### BUG-021 · A handoff reply put the blocked segment in `segment_id`
+- **Symptom:** In the live check, "Flyover band hai" correctly offered a handoff, but `segment_id` was `s1`. That field means "direction the rider was given".
+- **Fix:** The blocked segment is now `blocked_segment_id`. `segment_id` only ever means an approved direction.
+
+### BUG-022 · English translation reversed a step ("Come from the west side of the flyover")
+- **Symptom:** "Station Road flyover से west side आओ" was translated as "Come from the west side of Station Road flyover". The check passed because the direction (W) and the names were all present.
+- **Fix:** The translation prompt now has worked examples ("X se Y aao" means *take* X *to* Y). Result: "Take the Station Road flyover to the west side."
+- **Next time:** `same_meaning()` checks facts (left/right, compass, numbers, names), not grammar. Read the English and Marathi of new routes. Consider showing the translations to the owner.
+
+### BUG-023 · Groq repeated the facing phrase inside the step text
+- **Symptom (live, Scribe Devanagari transcript):** The step read "Amul ki taraf munh karke khade ho Amul ki taraf munh karke khade ho to left wali gali…", so the rider would hear it twice.
+- **Fix:** `_strip_facing()` removes a facing phrase from the text when it matches the saved facing. Test: `test_repeated_facing_phrase_is_said_once`.
+
+### BUG-024 · Run-on sentences and wrong "confirmed" place on the rider screen
+- **Symptom:** "…west side aao West Gate pahunch kar batana". The "Pakka: …" line showed the *previous* place.
+- **Fix:** `resolver._end()` closes each sentence with "." or "।". The rider page now updates the position **before** drawing the step, so the screen, sketch and voice agree.
+
+### BUG-025 · Switching order in the host left the old order on screen
+- **Symptom:** The host changed the iframe from `/embed/rider#oid=GK-1042…` to `#oid=GK-2077…`, but the view still showed GK-1042. A change that only touches the `#` part of the URL doesn't reload the page.
+- **Fix:** `gk.js` reloads on `hashchange`. Found during the visual review when GK-2077's rider saw order A's route; the server-side scope was correct.
+- **Next time:** Anything that puts credentials in the URL `#` must reload when it changes.
+
+### BUG-026 · Layout defects found in the screenshot review
+- **Sketch:**
+  - The flyover label sat on the rails. Fixed with a halo behind the text.
+  - Long names were cut off ("Station East G…"). They now wrap onto two lines.
+  - The landmark strip joined every place with a line, implying routes the customer never described (Shiv Mandir → Apollo Medical). Now only confirmed segments are drawn: one main path plus "other places" that join it.
+- **Phone layout:**
+  - The rider mic bar fell below the fold inside the host. The host is now a fixed-height column and its bar is compact on phones.
+  - The "Send" button text broke across two lines.
+  - The mic-denied message replaced the step's label. It now appears under the step.
+
+### BUG-027 · Map card labels were invisible
+- **Symptom:** The map card's labels were dark on dark.
+- **Cause:** The page CSS `svg text { fill: var(--ink) }` beats an SVG `fill="…"` attribute.
+- **Fix:** Map labels use inline `style="fill:…"`.
+- **Next time:** For SVG colours that must win over page CSS, use `style`, not attributes.
+
+### BUG-028 · Map route looked like it walked across the railway tracks
+- **Symptom:** The right-angle path from East Gate to the bridge point crossed the rail band below the bridge.
+- **Fix:** The crossing segment is drawn as straight lines through the bridge point, so the line meets the rails only at the bridge.
+- **Next time:** Any decoration of a route near tracks must cross only at the saved crossing.
+
+### BUG-029 · Map labels overlapped, and the alternate lane sat on top of the closed one
+- **Fix:**
+  - Each label takes the first free spot (above, below, right, left) that misses the other labels, the dots and the ETA chip.
+  - The layout may stretch up to 3× to fill the card.
+  - Side places sit up-left of where they join the route.
+  - An alternate way is drawn round the other side of the block.
+
+### BUG-030 · "Yahan do East Gate hain… Station ke ya Station ke?"
+- **Symptom (live, after redesign check):** "Station ke paas hoon" gave a question about two East Gates, with two identical buttons.
+- **Cause:**
+  1. Groq returned both East Gate **and** West Gate as candidates for "station". The resolver assumed several candidates always meant two shops with the same name.
+  2. Extraction had given both gates the meaningless feature "Station ke".
+- **Fix:**
+  - Candidates with different names now get a "which one: East Gate or West Gate?" question.
+  - Features made only of generic or filler words are dropped when the route is drafted.
+  - Tests: `test_candidates_with_different_names_get_which_one_question` and `test_generic_feature_is_dropped`.
+
+### BUG-031 · Map label placed on top of the Home pin
+- **Cause:** Each label also collided with its own dot, so every candidate spot failed and it fell back to the first one.
+- **Fix:** A label may touch its own dot; it may not touch other dots, labels or the chip.

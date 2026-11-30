@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Delivery directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/gk/gk.css">
+<style>
+  body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; padding-top: 14px; }
+  .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .who { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .who .avatar { background: var(--dark); color: var(--dark-ink); font-size: 13px; }
+  .top .ord { font-weight: 600; font-size: 17px; margin: 0; line-height: 1.25; }
+  .top .items { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .langs { display: inline-flex; background: var(--card); border-radius: 12px; padding: 3px; box-shadow: var(--shadow); flex: none; }
+  .langs button { min-height: 40px; min-width: 42px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .langs button[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); }
+
+  /* current step — the thing a rider reads at a glance */
+  .sheet { padding: 18px 18px 16px; }
+  .kindrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .confirmed { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .confirmed b { color: var(--ink); font-weight: 600; }
+  .pin { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .big { font-size: clamp(25px, 7vw, 32px); line-height: 1.25; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  .big:lang(hi), .big:lang(mr) { line-height: 1.5; letter-spacing: 0; }
+  .sub { font-size: 17px; color: var(--ink-2); margin: 8px 0 0; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
+  .opts button { min-height: 56px; border: 0; background: var(--card-2); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--ink);
+    border-radius: var(--radius); font-weight: 600; font-size: 17px; cursor: pointer; padding: 8px 12px; text-align: center; }
+  .recov { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .opts:empty, .recov:empty, .sub:empty { display: none; }
+  .handoff { margin-top: 14px; background: var(--card-2); border-radius: var(--radius); padding: 12px 14px; }
+  .notice, .handoff { scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom)); scroll-margin-top: 12px; }
+
+  /* route card: map + progress (like a tracking screen) */
+  figure.sketch { margin: 12px 0 0; padding: 8px; }
+  .mapcard { position: relative; border-radius: 16px; overflow: hidden; background: #ECECF0; }
+  .mapcard svg { display: block; width: 100%; height: auto; }
+  .mapcard svg text { font-family: var(--font); }
+  .mapchip { position: absolute; left: 10px; top: 10px; background: #fff; color: #17171A; font-size: 13px; font-weight: 600;
+    padding: 6px 11px; border-radius: 10px; display: flex; gap: 7px; align-items: center; box-shadow: 0 2px 10px rgba(23,23,26,.12); }
+  .mapchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .trip { padding: 14px 8px 4px; }
+  .trip .ends { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 15px; }
+  .trip .ends span:last-child { text-align: right; }
+  .trip .line { position: relative; height: 18px; margin: 4px 0; }
+  .trip .line::before { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 2px; background: var(--line-strong); border-radius: 2px; }
+  .trip .fill { position: absolute; left: 4px; top: 8px; height: 2px; background: var(--accent); border-radius: 2px; }
+  .trip .end { position: absolute; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .trip .knob { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft); }
+  .trip .subs { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); }
+  .mapnote { font-size: 12px; color: var(--ink-2); margin: 8px 8px 4px; }
+
+  /* earlier turns, like a history list with status tags */
+  .hist h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+  .hist ol { list-style: none; margin: 0; padding: 0; }
+  .hist li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .hist li:first-child { border-top: 0; }
+  .hist li b { font-weight: 600; display: block; }
+  .hist .empty { color: var(--ink-2); font-size: 14px; }
+
+  /* floating voice bar (dark pill) */
+  .bar { position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; padding: 0 12px; pointer-events: none; }
+  .bar .in { max-width: 496px; margin: 0 auto; display: flex; gap: 6px; align-items: center; background: #17171A; border-radius: 22px; padding: 6px;
+    box-shadow: 0 10px 30px rgba(23,23,26,.25); pointer-events: auto; }
+  .barbtn { width: 56px; height: 60px; border-radius: 17px; border: 0; background: #2A2A31; color: #fff; display: inline-flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-size: 11px; font-weight: 600; flex: none; }
+  .mic { flex: 1; min-height: 60px; border-radius: 17px; border: 0; background: #fff; color: #17171A; font-weight: 600; font-size: 17px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 8px 12px; min-width: 0; }
+  .mic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mic .icon { width: 24px; height: 24px; }
+  .mic[data-state="listening"] { background: var(--accent); color: #fff; }
+  .mic[data-state="thinking"] { background: #3A3A43; color: #fff; }
+  .mic[data-state="speaking"] { background: #fff; color: #17171A; }
+  .level { width: 40px; height: 6px; background: rgba(255,255,255,.35); border-radius: 3px; overflow: hidden; flex: none; }
+  .level i { display: block; height: 100%; width: 0; background: #fff; }
+  .typebox { position: fixed; left: 0; right: 0; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 9; padding: 0 12px; }
+  .typebox .in { max-width: 496px; margin: 0 auto; display: flex; gap: 8px; background: var(--card); border-radius: 18px; padding: 8px; box-shadow: var(--shadow); }
+  .typebox .btn { flex: none; white-space: nowrap; }
+  body.typing { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+  .offline { background: var(--dark); color: var(--dark-ink); padding: 8px 16px; text-align: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="offline" class="offline hidden" role="status">You're offline. Your last confirmed step is kept.</div>
+<main class="wrap" id="app" aria-busy="true">
+  <header class="top">
+    <div class="who">
+      <span class="avatar" aria-hidden="true">GK</span>
+      <div><p class="ord" id="ord">Loading order…</p><p class="items" id="items"></p></div>
+    </div>
+    <div class="langs" role="group" aria-label="Reply language">
+      <button type="button" data-lang="hi" lang="hi">हिं</button><button type="button" data-lang="mr" lang="mr">मरा</button><button type="button" data-lang="en" lang="en">EN</button>
+    </div>
+  </header>
+
+  <section class="card sheet now" aria-labelledby="bigText">
+    <div class="kindrow"><span id="kind"></span><span class="confirmed hidden" id="confirmed"><span class="pin" aria-hidden="true"></span><span id="confirmedText"></span></span></div>
+    <p class="big" id="bigText" aria-live="polite"></p>
+    <p class="sub" id="subText"></p>
+    <div class="opts" id="opts"></div>
+    <div class="recov" id="recov"></div>
+    <div class="handoff hidden" id="handoffBox" role="status"></div>
+    <p class="notice hidden" id="recoveryNote" role="alert"></p>
+    <p class="notice hidden" id="audioNote">Couldn't play the voice. Read the step above.</p>
+  </section>
+
+  <figure class="card sketch" id="sketchFig">
+    <figcaption class="sr-only">Route sketch</figcaption>
+    <div id="sketch" class="mapcard"></div>
+    <div class="trip" id="trip" aria-hidden="true"></div>
+    <p class="mapnote" id="mapNote"></p>
+    <p class="sr-only" id="sketchText"></p>
+  </figure>
+
+  <section class="card hist" id="hist" aria-labelledby="histH"><h2 id="histH">Earlier turns</h2><ol id="histList"></ol></section>
+  <p class="note" id="caps"></p>
+  <p class="note" id="dest"></p>
+</main>
+
+<div class="typebox hidden" id="typebox">
+  <form class="in" id="typeForm"><label for="typeText" class="sr-only">Type what you can see</label>
+    <input type="text" id="typeText" autocomplete="off" placeholder="Jo dikh raha hai, likhiye…"><button class="btn small" type="submit">Send</button></form>
+</div>
+<nav class="bar" aria-label="Voice controls">
+  <div class="in">
+    <button class="barbtn" id="replayBtn" type="button" aria-label="Repeat the last step"></button>
+    <button class="mic" id="mic" type="button" data-state="idle"></button>
+    <button class="barbtn" id="typeBtn" type="button" aria-label="Type instead" aria-expanded="false"></button>
+  </div>
+</nav>
+
+<script src="/static/gk/gk.js"></script>
+<script>
+"use strict";
+const S = scope();
+const H = { "x-rider-token": S.t || "" };
+const OID = S.oid;
+const rec = new Recorder(), player = new Player();
+let data = null, route = null, sess = null, lang = "hi", strings = {};
+let currentTurn = null, lastResult = null, lastSeq = 0, endOfSpeech = 0, lastAudio = null, wasOffline = false;
+const latencies = (window.__gkLatency = []);
+
+const UI = {
+  hi: { speak: "Jagah boliye", listening: "Sun raha hoon · Tap karke roko", thinking: "Agla step dhoondh raha hoon", speaking: "Bol raha hoon · Tap karke roko",
+        type: "Type", repeat: "Phir se", typeInstead: "Type kijiye", contact: "Customer se baat", confirmed: "Pakka: ", next: "Agla step", question: "Sawaal", arrived: "Pahunch gaye", help: "Madad", earlier: "Pichhle jawab", place: "Jo dikh raha hai, likhiye…" },
+  mr: { speak: "जागा सांगा", listening: "ऐकतोय · थांबवायला टॅप करा", thinking: "पुढची पायरी शोधतोय", speaking: "बोलतोय · थांबवायला टॅप करा",
+        type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", earlier: "आधीचे", place: "काय दिसतंय ते लिहा…" },
+  en: { speak: "Speak a landmark", listening: "Listening · Tap to finish", thinking: "Finding your next step", speaking: "Speaking · Tap to stop",
+        type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", earlier: "Earlier turns", place: "Type what you can see…" },
+};
+const T = k => (UI[lang] || UI.hi)[k];
+
+// ------------------------------------------------------------ load
+async function load() {
+  try { data = await api(`/api/gk/orders/${encodeURIComponent(OID)}`, { headers: H }); }
+  catch (e) { $("#bigText").textContent = e.status === 403 ? "This rider isn't assigned to that order." : e.message; return; }
+  route = data.route; strings = data.strings;
+  $("#ord").textContent = `Order ${data.order.id}`;
+  $("#items").textContent = `${data.order.items} · ${data.address.address_text.split(",")[0]}`;
+  $("#dest").textContent = `Deliver to: ${data.address.address_text}`;
+  sess = data.session;
+  if (!sess || sess.ended) sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: sess?.lang || "hi" }, headers: H })).session;
+  lang = sess.lang || "hi";
+  lastSeq = sess.last_seq || 0;
+  caps(data.capabilities);
+  $("#app").setAttribute("aria-busy", "false");
+  setLang(lang, false);
+  // After a refresh: show the last confirmed result again (no autoplay).
+  if (sess.last_result && !sess.ended) renderResult(sess.last_result, { restored: true });
+  else renderStart();
+  renderHistory(sess.turns || []);
+}
+
+function caps(c) {
+  const voiceIn = c.transcription.rider_ready, voiceOut = c.speech.ready;
+  $("#caps").textContent = `Voice in: ${voiceIn ? c.transcription.rider : "off — type instead"} · Understanding: ${c.language_model.ready ? "Groq + rules" : "rules only"} · Voice out: ${voiceOut ? "ElevenLabs" : "off (text only)"}`;
+  if (!voiceIn) { $("#mic").disabled = true; openType(); }
+}
+
+function renderStart() {
+  if (!route) {
+    $("#sketchFig").classList.add("hidden");
+    show({ kind: "q", label: T("help"), big: say("no_route")[1], sub: "", options: [], handoff: true, reason: "no_route" });
+    return;
+  }
+  const [sp, disp] = strings.ask_start[lang];
+  show({ kind: "q", label: T("question"), big: disp, sub: sp !== disp ? sp : "", options: [] });
+  drawSketch();
+}
+function say(k) { return (strings[k] || {})[lang] || ["", ""]; }
+
+// ------------------------------------------------------------ language
+$$(".langs button").forEach(b => b.onclick = async () => {
+  setLang(b.dataset.lang, true);
+});
+async function setLang(l, persist) {
+  lang = l;
+  document.documentElement.lang = l;
+  $$(".langs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+  $("#typeText").placeholder = T("place");
+  $("#replayBtn").innerHTML = `${ICON.play}<span>${esc(T("repeat"))}</span>`;
+  $("#typeBtn").innerHTML = `${ICON.keyboard}<span>${esc(T("type"))}</span>`;
+  $("#histH").textContent = T("earlier");
+  setMic($("#mic").dataset.state || "idle");
+  if (persist) {
+    try { sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: l }, headers: H })).session; } catch { }
+    if (!lastResult) renderStart();
+    else if (lastResult.lang !== l && lastResult.segment_id) { player.unlock(); submit({ text: "repeat" }); }  // same step, new language
+  }
+}
+
+// ------------------------------------------------------------ mic states (driven by real events)
+function setMic(state, level) {
+  const m = $("#mic"); m.dataset.state = state;
+  const label = { idle: T("speak"), listening: T("listening"), thinking: T("thinking"), speaking: T("speaking") }[state];
+  const icon = state === "listening" || state === "speaking" ? ICON.stop : ICON.mic;
+  m.innerHTML = `${icon}<span>${esc(label)}</span>${state === "listening" ? '<span class="level" aria-hidden="true"><i id="lvl"></i></span>' : ""}`;
+  m.setAttribute("aria-label", label);
+}
+rec.onlevel = v => { const el = $("#lvl"); if (el) el.style.width = Math.round(v * 100) + "%"; };
+player.onstate = (s, t) => {
+  if (s === "playing") {
+    setMic("speaking");
+    if (endOfSpeech) { const ms = Math.round(t - endOfSpeech); latencies.push(ms); $("#caps").dataset.latency = ms; console.info("[gk] end of speech -> first audio", ms, "ms"); endOfSpeech = 0; }
+  }
+  if (s === "ended" || s === "stopped") { if (!rec.active && $("#mic").dataset.state === "speaking") setMic("idle"); }
+  if (s === "failed") { $("#audioNote").classList.remove("hidden"); setMic("idle"); }
+};
+
+$("#mic").onclick = async () => {
+  player.unlock();
+  const st = $("#mic").dataset.state;
+  if (st === "listening") {
+    const r = await rec.stop();
+    endOfSpeech = r ? r.stoppedAt : 0;
+    if (!r || r.ms < 600) { setMic("idle"); toast(lang === "en" ? "Too short — hold on a moment and speak." : "Bahut chhota tha, phir se boliye"); return; }
+    submit({ audio: r });
+    return;
+  }
+  // Interrupt: stop any voice right away, and drop any reply still on its way.
+  if (player.stop() || st === "thinking") {
+    api(`/api/gk/orders/${OID}/interrupt`, { method: "POST", json: { turn_id: currentTurn || "" }, headers: H }).catch(() => { });
+  }
+  currentTurn = null;
+  try { await rec.start(); setMic("listening"); }
+  catch (e) {
+    setMic("idle");
+    const msg = e.kind === "denied" ? (lang === "en" ? "Microphone is blocked. Allow it in the browser, or type." : "Mic band hai. Browser mein allow kijiye, ya type kijiye.")
+      : e.kind === "nomic" ? (lang === "en" ? "No microphone found. Type instead." : "Mic nahi mila. Type kijiye.")
+      : (lang === "en" ? "This browser can't record here. Type instead." : "Yahan recording nahi ho sakti. Type kijiye.");
+    openType();
+    showRecovery(msg);
+  }
+};
+
+// Recovery messages sit UNDER the current step; the last confirmed step stays visible.
+function showRecovery(msg) {
+  const n = $("#recoveryNote"); n.textContent = msg; n.classList.toggle("hidden", !msg);
+  if (msg) setTimeout(() => n.scrollIntoView({ block: "nearest" }), 50);   // never left behind the bottom bars
+}
+
+// ------------------------------------------------------------ turns
+function nextSeq() { lastSeq = Math.max(lastSeq + 1, Date.now()); return lastSeq; }
+const isCurrent = id => id === currentTurn;
+
+async function submit({ text, audio, choice }) {
+  const turnId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+  const seq = nextSeq();
+  currentTurn = turnId;
+  player.stop();
+  setMic("thinking");
+  $("#audioNote").classList.add("hidden");
+  const fd = new FormData();
+  fd.append("turn_id", turnId); fd.append("seq", seq); fd.append("lang", lang);
+  if (text) fd.append("text", text);
+  if (choice) fd.append("choice", choice);
+  if (audio) { fd.append("audio", audio.blob, "q." + audioExt(audio.type)); fd.append("duration_ms", audio.ms); }
+  if (!audio) endOfSpeech = performance.now();
+  let r = null;
+  for (let attempt = 0; attempt < 2 && !r; attempt++) {
+    try { r = await api(`/api/gk/orders/${OID}/turn`, { method: "POST", form: fd, headers: H, timeout: 25000 }); }
+    catch (e) {
+      if (e.status === 0 && attempt === 0) { await new Promise(res => setTimeout(res, 900)); continue; }  // same turn id: the server won't run it twice
+      if (!isCurrent(turnId)) return;
+      setMic("idle");
+      if (e.status === 0) { wasOffline = true; showRecovery(lang === "en" ? "No connection. Your last step is kept — try again when you're back online." : "Network nahi hai. Aapka pichhla step save hai — network aane par phir boliye."); }
+      else showRecovery(e.message);
+      if (e.status === 415 || e.status === 422) openType();
+      return;
+    }
+  }
+  if (!isCurrent(turnId)) return;           // a newer turn started: never show or speak this one
+  if (r.action === "stale") { setMic("idle"); return; }
+  if (r.action === "stt_failed") {
+    setMic("idle"); showRecovery(r.display); openType();
+    return;
+  }
+  wasOffline = false;
+  renderResult(r);
+  renderHistory(null, r);
+  if (r.audio_b64) { lastAudio = { id: turnId, b64: r.audio_b64 }; player.play(b64bytes(r.audio_b64), turnId, isCurrent); }
+  else { setMic("idle"); if (r.speak && r.tts_ok === false) $("#audioNote").classList.remove("hidden"); }
+}
+
+function renderResult(r, { restored = false } = {}) {
+  lastResult = r;
+  const kindMap = { instruct: ["", T("next")], ack: ["", T("next")], repeat: ["", T("next")], clarify: ["q", T("question")],
+                    offer_choices: ["q", T("help")], handoff_offer: ["q", T("help")], arrived: ["ok", T("arrived")] };
+  const [k, label] = kindMap[r.action] || ["q", T("question")];
+  const sub = r.lang === "hi" && r.speak !== r.display ? r.speak : "";
+  // Update the confirmed position FIRST, so the screen, sketch and voice agree.
+  if (r.position !== undefined) sess.position = r.position;
+  if (r.active_segment !== undefined) sess.active_segment = r.active_segment;
+  if (r.action === "arrived") { sess.position = null; sess.active_segment = null; }
+  if (r.blocked) sess.blocked = r.blocked;
+  show({ kind: k, label, big: r.display, sub, options: r.options || [], typing: r.offer_typing, handoff: r.offer_handoff, reason: r.reason, langOf: r.lang });
+  drawSketch();
+}
+
+function show({ kind, label, big, sub, options, typing, handoff, reason, langOf }) {
+  $("#kind").className = "tag" + (kind === "q" ? " accent" : kind === "ok" ? " ok" : "");
+  $("#kind").textContent = label;
+  const bt = $("#bigText"); bt.textContent = big || ""; bt.lang = langOf || lang;
+  $("#subText").textContent = sub || ""; $("#subText").lang = "hi";
+  $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${esc(o.label)}</button>`).join("");
+  const rv = [];
+  if (typing) rv.push(`<button class="btn quiet small" type="button" data-act="type">${ICON.keyboard} ${esc(T("typeInstead"))}</button>`);
+  if (handoff) rv.push(`<button class="btn accent small" type="button" data-act="handoff" data-reason="${esc(reason || "")}">${ICON.phone} ${esc(T("contact"))}</button>`);
+  $("#recov").innerHTML = rv.join("");
+  $("#handoffBox").classList.add("hidden");
+  showRecovery("");
+  const pos = sess && sess.position && route ? route.landmarks.find(l => l.id === sess.position) : null;
+  $("#confirmed").classList.toggle("hidden", !pos);
+  if (pos) $("#confirmedText").innerHTML = `${esc(T("confirmed"))}<b>${esc(pos.name)}</b>`;
+}
+
+$("#opts").onclick = e => { const b = e.target.closest("[data-choice]"); if (!b) return; player.unlock(); submit({ choice: b.dataset.choice, text: b.textContent }); };
+$("#recov").onclick = async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "type") return openType();
+  if (b.dataset.act === "handoff") {
+    player.stop();
+    try {
+      const h = await api(`/api/gk/orders/${OID}/handoff`, { method: "POST", json: { reason: b.dataset.reason || "rider_request" }, headers: H });
+      const box = $("#handoffBox"); box.classList.remove("hidden");
+      box.innerHTML = `<b>${ICON.phone} ${esc(T("contact"))}</b><p style="margin:6px 0 0">${esc(h.message)}</p><p class="small muted" style="margin:4px 0 0">Reason sent to the host: ${esc(h.reason)}</p>`;
+    } catch (err) { toast(err.message); }
+  }
+};
+
+// ------------------------------------------------------------ typing, replay
+function openType() { $("#typebox").classList.remove("hidden"); document.body.classList.add("typing"); $("#typeBtn").setAttribute("aria-expanded", "true"); $("#typeText").focus(); }
+$("#typeBtn").onclick = () => {
+  const open = !$("#typebox").classList.contains("hidden");
+  if (open) { $("#typebox").classList.add("hidden"); document.body.classList.remove("typing"); $("#typeBtn").setAttribute("aria-expanded", "false"); }
+  else openType();
+};
+$("#typeForm").onsubmit = e => {
+  e.preventDefault(); player.unlock();
+  const t = $("#typeText").value.trim(); if (!t) return;
+  $("#typeText").value = ""; submit({ text: t });
+};
+$("#replayBtn").onclick = () => {
+  player.unlock();
+  if (lastAudio && lastResult && lastAudio.id === lastResult.turn_id) { currentTurn = lastAudio.id; player.play(b64bytes(lastAudio.b64), lastAudio.id, isCurrent); return; }
+  if (lastResult && lastResult.turn_id) {
+    fetch(`/api/gk/orders/${OID}/audio?turn_id=${encodeURIComponent(lastResult.turn_id)}`, { headers: H })
+      .then(r => r.status === 200 ? r.arrayBuffer() : null)
+      .then(b => { if (b) { currentTurn = lastResult.turn_id; player.play(b, lastResult.turn_id, isCurrent); } else $("#audioNote").classList.remove("hidden"); })
+      .catch(() => $("#audioNote").classList.remove("hidden"));
+  }
+};
+
+// ------------------------------------------------------------ network
+addEventListener("offline", () => { $("#offline").classList.remove("hidden"); wasOffline = true; });
+addEventListener("online", () => {
+  $("#offline").classList.add("hidden");
+  if (wasOffline) {
+    // Don't replay old advice after a gap: ask what they see now.
+    const [sp, disp] = say("reconnect");
+    show({ kind: "q", label: T("question"), big: disp, sub: sp !== disp ? sp : "", options: [] });
+    wasOffline = false;
+  }
+});
+
+// ------------------------------------------------------------ history
+const TAGS = { instruct: ["", "Step"], ack: ["soft", "OK"], repeat: ["soft", "Repeat"], clarify: ["accent", "Question"],
+               offer_choices: ["accent", "Help"], handoff_offer: ["bad", "Contact"], arrived: ["ok", "Arrived"] };
+function histRow(t) {
+  const [cls, txt] = TAGS[t.action] || ["soft", t.action || ""];
+  return `<li><div><b>“${esc(t.transcript || "")}”</b><span class="muted">${esc(t.display || "")}</span></div><span class="tag ${cls}">${esc(txt)}</span></li>`;
+}
+function renderHistory(turns, add) {
+  const ol = $("#histList");
+  if (turns) ol.innerHTML = turns.slice().reverse().map(histRow).join("");
+  if (add) ol.insertAdjacentHTML("afterbegin", histRow(add));
+  $("#hist").classList.toggle("hidden", !ol.children.length);
+}
+
+// ------------------------------------------------------------ route map card
+// Drawn here (no map tiles), in the style of a delivery-app map. Key points sit at
+// their approximate real positions when the route has them; otherwise a tidy
+// automatic layout. Display only: directions never come from this picture.
+const DARKMODE = matchMedia("(prefers-color-scheme: dark)").matches;
+const MC = DARKMODE
+  ? { bg: "#1d1d22", street: "#2a2a31", major: "#33333b", rail: "#3a3a43", route: "#f2f2f5", dim: "#55555f", other: "#4a4a53",
+      text: "#e6e6ea", muted: "#8b8b96", closed: "#e2504a", home: "#e0862f", ring: "rgba(242,242,245,.18)" }
+  : { bg: "#ECECF0", street: "#ffffff", major: "#ffffff", rail: "#D7D7DF", route: "#17171A", dim: "#B7B7C0", other: "#C4C4CC",
+      text: "#17171A", muted: "#8B8B96", closed: "#e2504a", home: "#e0862f", ring: "rgba(23,23,26,.12)" };
+function hav(a, b) { const R = 6371000, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
+  const x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+
+function drawSketch() {
+  const box = $("#sketch");
+  if (!route) { box.innerHTML = ""; $("#sketchFig").classList.add("hidden"); return; }
+  $("#sketchFig").classList.remove("hidden");
+  const W = 360, H = 232, P = 36;
+  const lms = Object.fromEntries(route.landmarks.map(l => [l.id, l]));
+  const here = sess?.position, active = sess?.active_segment, blocked = new Set(sess?.blocked || []);
+  const segs = route.segments, prim = segs.filter(s => !s.alternate_for);
+  const pick = from => segs.find(s => s.from === from && !s.alternate_for && !blocked.has(s.id)) || segs.find(s => s.from === from && !blocked.has(s.id)) || segs.find(s => s.from === from);
+  const chainFrom = id => { const out = []; let cur = id, s; while (cur && cur !== "home" && (s = pick(cur)) && !out.includes(s)) { out.push(s); cur = s.to; } return out; };
+  const roots = route.landmarks.filter(l => !l.off_route && prim.some(s => s.from === l.id) && !prim.some(s => s.to === l.id)).map(l => l.id);
+  const main = roots.map(chainFrom).sort((a, b) => b.length - a.length)[0] || [];
+  const startId = here && segs.some(s => s.from === here) ? here : (main[0]?.from || null);
+  const ahead = startId ? chainFrom(startId) : [];
+  const aheadIds = new Set(ahead.map(s => s.id));
+  const idx = main.findIndex(s => s.from === startId);
+  const behind = idx > 0 ? main.slice(0, idx) : [];
+  const behindIds = new Set(behind.map(s => s.id));
+  const nodes = route.landmarks.filter(l => !l.off_route || l.id === here).map(l => l.id);
+  const dest = route.destination || {};
+
+  // ---- positions
+  const pos = {};
+  const placed = id => id === "home" ? dest.lat != null : lms[id]?.lat != null;
+  const keyNodes = new Set([...main.flatMap(s => [s.from, s.to]), ...ahead.flatMap(s => [s.from, s.to])]);
+  const coordMode = dest.lat != null && [...keyNodes].every(placed) && keyNodes.size > 1;
+  const viaPos = {};
+  if (coordMode) {
+    const pts = [];
+    const ll = id => id === "home" ? [dest.lat, dest.lng] : [lms[id].lat, lms[id].lng];
+    nodes.filter(placed).forEach(id => pts.push([id, ll(id)])); pts.push(["home", ll("home")]);
+    segs.filter(s => s.via_point).forEach(s => pts.push(["via:" + s.id, s.via_point]));
+    const lat0 = pts.reduce((a, p) => a + p[1][0], 0) / pts.length, k = Math.cos(lat0 * Math.PI / 180);
+    const xy = pts.map(([id, [la, ln]]) => [id, ln * k * 111320, -la * 110540]);
+    const xs = xy.map(p => p[1]), ys = xy.map(p => p[2]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    // Fill the card: stretch up to 3x in one direction ("real enough": order and
+    // rough direction of the key places are kept, exact proportions aren't).
+    let sx = (W - 2 * P) / Math.max(maxX - minX, 40), sy = (H - 2 * P - 18) / Math.max(maxY - minY, 40);
+    if (sx > sy * 3) sx = sy * 3; if (sy > sx * 3) sy = sx * 3;
+    const ox = (W - (maxX - minX) * sx) / 2, oy = 18 + (H - 18 - (maxY - minY) * sy) / 2;
+    xy.forEach(([id, x, y]) => { const p = [ox + (x - minX) * sx, oy + (y - minY) * sy]; if (id.startsWith("via:")) viaPos[id.slice(4)] = p; else pos[id] = p; });
+  } else {
+    // Automatic layout: the main path climbs from bottom-left to Home at top-right;
+    // for the railway route, east-side places sit right of the tracks, west-side left.
+    const order = main.length ? [main[0].from, ...main.map(s => s.to)] : [...nodes, "home"];
+    const n = order.length;
+    if (route.sketch.type === "railway") {
+      const east = new Set(route.sketch.east);
+      let ei = 0, wi = 0;
+      order.forEach(id => {
+        if (east.has(id)) pos[id] = [W - P - 20 - ei * 40, H - P - ei++ * 30];
+        else if (id !== "home") pos[id] = [W / 2 - 60 - wi * 48, H / 2 + 10 - wi++ * 34 * (wi % 2 ? -1 : 1)];
+      });
+      pos.home = [P + 10, P + 24];
+    } else {
+      order.forEach((id, i) => { pos[id] = [P + i * (W - 2 * P) / Math.max(n - 1, 1), H - P - i * (H - 2 * P - 24) / Math.max(n - 1, 1) + (i % 2 ? 14 : -6)]; });
+    }
+    // Side places (other starting points) go up-left of where they join, clear of the
+    // main path, which climbs from bottom-left to top-right.
+    nodes.filter(id => !pos[id]).forEach((id, i) => {
+      const join = pick(id)?.to; const j = pos[join] || [W / 2, H / 2];
+      pos[id] = [Math.max(P, Math.min(W - P, j[0] - 50 - i * 70)), Math.max(P + 26, Math.min(H - P, j[1] - 62 + i * 18))];
+    });
+  }
+  segs.forEach(s => { if (!viaPos[s.id] && s.via && pos[s.from] && pos[s.to] && s.id === route.sketch.crossing) viaPos[s.id] = [(pos[s.from][0] + pos[s.to][0]) / 2, (pos[s.from][1] + pos[s.to][1]) / 2]; });
+
+  // ---- drawing helpers
+  const f = n => n.toFixed(1);
+  const elbow = (pts, flip = false) => { let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]];
+      const hFirst = (Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1])) !== flip;
+      d += hFirst ? ` L${f(b[0])},${f(a[1])} L${f(b[0])},${f(b[1])}` : ` L${f(a[0])},${f(b[1])} L${f(b[0])},${f(b[1])}`; }
+    return d; };
+  const segPts = s => [pos[s.from], viaPos[s.id], pos[s.to]].filter(Boolean);
+  // The track crossing is drawn straight through the bridge point, so the line meets
+  // the rails ONLY at the bridge (an elbow could look like walking across the tracks).
+  const line = pts => "M" + pts.map(p => `${f(p[0])},${f(p[1])}`).join(" L");
+  // An alternate way runs round the other side of the block, so it doesn't sit on
+  // top of the road it replaces.
+  const pathOf = s => s.id === route.sketch.crossing ? line(segPts(s)) : elbow(segPts(s), !!s.alternate_for && !viaPos[s.id]);
+  let g = "";
+  const labels = [], taken = [[6, 6, 150, 34]];   // label boxes; starts with the ETA chip area
+  // street grid (decorative), deterministic per order
+  let seed = [...(data?.order?.id || "x")].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let x = 18 + rnd() * 20; x < W; x += 46 + rnd() * 18) g += `<line x1="${f(x)}" y1="0" x2="${f(x)}" y2="${H}" stroke="${MC.street}" stroke-width="${rnd() > .7 ? 9 : 5}"/>`;
+  for (let y = 16 + rnd() * 20; y < H; y += 40 + rnd() * 16) g += `<line x1="0" y1="${f(y)}" x2="${W}" y2="${f(y)}" stroke="${MC.street}" stroke-width="${rnd() > .7 ? 9 : 5}"/>`;
+  // railway band across the crossing point
+  const cross = segs.find(s => s.id === route.sketch.crossing);
+  if (route.sketch.type === "railway" && cross && pos[cross.from] && pos[cross.to]) {
+    const m = viaPos[cross.id] || [(pos[cross.from][0] + pos[cross.to][0]) / 2, (pos[cross.from][1] + pos[cross.to][1]) / 2];
+    let dx = pos[cross.to][0] - pos[cross.from][0], dy = pos[cross.to][1] - pos[cross.from][1];
+    const L = Math.hypot(dx, dy) || 1; let px = -dy / L, py = dx / L;
+    if (!coordMode) { px = 0; py = 1; }
+    const a = [m[0] - px * 400, m[1] - py * 400], b = [m[0] + px * 400, m[1] + py * 400];
+    g += `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${MC.rail}" stroke-width="20"/>`;
+    g += `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${MC.muted}" stroke-width="1.2" stroke-dasharray="2 6"/>`;
+    // Label the band near the bottom edge, away from the place labels.
+    const t = Math.abs(py) > 0.2 ? (H - 14 - m[1]) / py : 0, lx = m[0] + px * t + 14;
+    g += `<text x="${f(Math.min(W - 8, lx))}" y="${H - 12}" font-size="10.5" style="fill:${MC.muted};stroke:${MC.bg};stroke-width:3px;paint-order:stroke" text-anchor="${lx > W * .6 ? "end" : "start"}">railway · ${esc(cross.via || "crossing")}</text>`;
+  }
+  // other confirmed segments (faint), then the part behind, then the part ahead
+  segs.forEach(s => { if (aheadIds.has(s.id) || behindIds.has(s.id) || segPts(s).length < 2) return;
+    const off = blocked.has(s.id);
+    g += `<path d="${pathOf(s)}" fill="none" stroke="${off ? MC.closed : MC.other}" stroke-width="3" stroke-dasharray="${off ? "6 5" : "2 6"}" stroke-linecap="round"/>`;
+    if (off) { const pts = segPts(s), a = pts[0], b = pts[pts.length - 1];
+      const p = pts.length > 2 ? pts[1] : (Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [(a[0] + b[0]) / 2, a[1]] : [a[0], (a[1] + b[1]) / 2]);
+      labels.push({ x: p[0], y: p[1], txt: "closed", bold: true, color: MC.closed }); } });
+  behind.forEach(s => { if (segPts(s).length > 1) g += `<path d="${pathOf(s)}" fill="none" stroke="${MC.dim}" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>`; });
+  ahead.forEach(s => { if (segPts(s).length > 1) g += `<path d="${pathOf(s)}" fill="none" stroke="${MC.route}" stroke-width="${s.id === active ? 4 : 3.2}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  // landmark dots + labels
+  // Labels are placed last, each in the first spot (above / below / right / left)
+  // that doesn't overlap another label, a dot, or the ETA chip.
+  const label = (id, txt, bold, color, below) => { labels.push({ id, x: pos[id][0], y: pos[id][1], txt, bold, color, below }); return ""; };
+  const placeLabels = () => labels.map(L => {
+    const w = L.txt.length * (L.bold ? 7.2 : 6.3) + 4, h = 14;
+    const cands = (L.below ? [[0, 24], [0, -13]] : [[0, -13], [0, 24]]).map(([dx, dy]) => [L.x - w / 2 + dx, L.y + dy - 11])
+      .concat([[L.x + 11, L.y - 7], [L.x - 11 - w, L.y - 7]]);
+    const fits = ([bx, by]) => bx >= 4 && by >= 4 && bx + w <= W - 4 && by + h <= H - 4 &&
+      !taken.some(([tx, ty, tw, th, owner]) => owner !== L.id && bx < tx + tw && bx + w > tx && by < ty + th && by + h > ty);
+    let [bx, by] = cands.find(fits) || cands[0];
+    bx = Math.max(4, Math.min(W - 4 - w, bx)); by = Math.max(4, Math.min(H - 4 - h, by));
+    taken.push([bx, by, w, h]);
+    return `<text x="${f(bx + w / 2)}" y="${f(by + 11)}" font-size="${L.bold ? 12.5 : 11.5}" font-weight="${L.bold ? 700 : 400}" text-anchor="middle" paint-order="stroke" style="fill:${L.color};stroke:${MC.bg};stroke-width:4px;stroke-linejoin:round">${esc(L.txt)}</text>`;
+  }).join("");
+  nodes.forEach(id => { if (!pos[id] || id === here) return; const on = keyNodes.has(id);
+    const lm = lms[id], dup = route.landmarks.filter(l => l.name === lm.name).length > 1 && lm.feature;
+    g += `<circle cx="${f(pos[id][0])}" cy="${f(pos[id][1])}" r="4.5" fill="${on ? MC.text : MC.muted}"/>` + label(id, lm.name + (dup ? ` (${lm.feature.split(" ")[0]})` : ""), false, on ? MC.text : MC.muted); });
+  // Home: orange rounded square with a house, like a destination pin
+  if (pos.home) { const [hx, hy] = pos.home;
+    g += `<rect x="${f(hx - 12)}" y="${f(hy - 12)}" width="24" height="24" rx="7" fill="${MC.home}" stroke="${MC.bg}" stroke-width="2.5"/>` +
+      `<path transform="translate(${f(hx - 7)},${f(hy - 7.5)}) scale(.58)" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="#fff"/>` + label("home", "Home", true, MC.text); }
+  Object.entries(pos).forEach(([id, [x, y]]) => taken.push([x - 12, y - 12, 24, 24, id]));   // a label may touch its own dot
+  // Rider: ring dot (start-point style)
+  if (here && pos[here]) g += `<circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="15" fill="${MC.ring}"/><circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="7.5" fill="${MC.bg}" stroke="${MC.route}" stroke-width="3.5"/>` + label(here, `You · ${lms[here].name}`, true, MC.text, true);
+
+  // ---- chip: what's left (approximate)
+  let chip = "", meters = null;
+  if (coordMode && ahead.length) {
+    meters = 0;
+    ahead.forEach(s => { const pts = [s.from === "home" ? [dest.lat, dest.lng] : [lms[s.from].lat, lms[s.from].lng], s.via_point, s.to === "home" ? [dest.lat, dest.lng] : [lms[s.to].lat, lms[s.to].lng]].filter(Boolean);
+      for (let i = 1; i < pts.length; i++) meters += hav(pts[i - 1], pts[i]); });
+    meters = Math.round(meters * 1.25 / 10) * 10;   // streets aren't straight lines
+  }
+  const stepsLeft = ahead.length;
+  if (meters != null) chip = `~${Math.max(1, Math.round(meters / 200))} min · ${meters} m`;
+  else if (stepsLeft) chip = `${stepsLeft} step${stepsLeft > 1 ? "s" : ""} to Home`;
+  // place the person-facing labels first (You, Home), then the rest
+  labels.sort((a, b) => (b.color === MC.route) - (a.color === MC.route) || (b.txt === "Home") - (a.txt === "Home"));
+  g += placeLabels();
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="sketchText"><rect width="${W}" height="${H}" fill="${MC.bg}"/>${g}</svg>` +
+    (chip ? `<div class="mapchip"><i aria-hidden="true"></i>${esc(chip)}</div>` : "");
+  // Progress row under the map: first place —•— Home
+  const chain = main.length ? [main[0].from, ...main.map(s => s.to)] : [];
+  const at = here ? chain.indexOf(here) : -1;
+  const frac = chain.length > 1 && at >= 0 ? at / (chain.length - 1) : 0;
+  const nm = id => id === "home" ? "Home" : (lms[id]?.name || "");
+  $("#trip").innerHTML = chain.length > 1 ? `<div class="ends"><span>${esc(nm(chain[0]))}</span><span>Home</span></div>
+    <div class="line"><span class="end" style="left:0"></span><span class="end" style="right:0"></span><span class="fill" style="width:calc(${(frac * 100).toFixed(1)}% - 4px)"></span>${at >= 0 ? `<span class="knob" style="left:${(frac * 100).toFixed(1)}%"></span>` : ""}</div>
+    <div class="subs"><span>${at >= 0 ? `You: ${esc(nm(here))}` : "Position not confirmed"}</span><span>${chip ? esc(chip) : ""}</span></div>` : "";
+  $("#mapNote").textContent = coordMode ? "Approximate: key places are where the customer's route says; streets are illustrative." : "Layout only: the customer hasn't placed these on a map.";
+  const names = (startId ? [startId] : []).concat(ahead.map(s => s.to)).map(id => id === "home" ? "Home" : lms[id]?.name);
+  $("#sketchText").textContent = `Route sketch: ${names.join(" → ")}.` + (here && lms[here] ? ` You are at ${lms[here].name}.` : " Your position isn't confirmed yet.") + (chip ? ` About ${chip} left.` : "");
+}
+
+setMic("idle");
+load();
+</script>
+</body>
+</html>
