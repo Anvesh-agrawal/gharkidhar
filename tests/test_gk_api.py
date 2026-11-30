@@ -432,3 +432,12 @@ def test_unknown_names_get_no_position():
     route = {"landmarks": [{"id": "l1", "name": "Big Bazaar"}], "segments": [], "destination": {}}
     out = gk_api.suggest_positions({"places": {"amul": [1, 2]}, "pin": None}, route)
     assert "lat" not in out["landmarks"][0] and "lat" not in out["destination"]
+
+
+def test_demo_passcode_gate(c, monkeypatch):
+    monkeypatch.setattr(config, "DEMO_PASSCODE", "chai123")
+    assert c.get("/", follow_redirects=False).status_code == 303
+    assert c.get("/api/gk/demo").status_code == 401
+    assert "Open demo" in c.post("/gate", data={"passcode": "wrong"}).text
+    c.post("/gate", data={"passcode": "chai123"})
+    assert c.get("/api/gk/demo").status_code == 200

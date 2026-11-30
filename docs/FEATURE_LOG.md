@@ -277,3 +277,14 @@ Same app, same providers (Scribe, Whisper, Groq `gpt-oss-120b`, ElevenLabs flash
     - dark "Save for riders".
   - **Host:** white top bar, segmented controls, and on desktop the rider pane inside a phone-style frame.
 - **Checked:** 390×844 light and dark, 1440×900.
+
+## F-31 · Hosting on Vercel + demo passcode (2026-11-30)
+- **Why:** The user wants their friend to try the app from a link, using the user's API keys.
+- **Level:**
+  - `api/index.py` + `vercel.json` (everything goes to the FastAPI app, max 60 s per request) + `.vercelignore`.
+  - Serverless mode (detected through `VERCEL`):
+    - writes only to `/tmp`;
+    - turns the in-memory document cache off (`GK_DOC_CACHE`), because several copies of the app run at once (BUG-020 note);
+    - limits recordings to 4 MB (Vercel's request limit is 4.5 MB).
+  - `DEMO_PASSCODE`: a gate page sets an httpOnly cookie, and without it pages redirect and the API returns 401. This stops strangers spending the Groq and ElevenLabs credits.
+- **Efficiency:** about 1 s slower per turn on Vercel, because reads go to Supabase every time.

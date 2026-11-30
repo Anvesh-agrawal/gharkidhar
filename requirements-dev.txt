@@ -1,2 +1,3 @@
 -r requirements.txt
 qrcode[pil]>=7.4   # scripts/phone_test.sh prints a QR code for the phone link
+pytest>=8.0

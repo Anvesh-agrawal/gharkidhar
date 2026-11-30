@@ -29,7 +29,7 @@ router = APIRouter(prefix="/api/gk")
 _get_store: Callable = lambda: None
 _locks: dict[str, asyncio.Lock] = {}
 STATUS = {"language_model": "", "transcription": "", "speech": ""}  # last error per capability
-MAX_AUDIO = 5 * 1024 * 1024
+MAX_AUDIO = 4 * 1024 * 1024   # Vercel's request limit is 4.5 MB
 MAX_TURNS_KEPT = 30
 
 
@@ -58,6 +58,8 @@ _cache: dict[str, dict] = {}
 
 
 async def get_doc(path: str) -> Optional[dict]:
+    if not config.GK_DOC_CACHE:
+        return await store().get_doc(path)
     if path not in _cache:
         doc = await store().get_doc(path)
         if doc is None:
@@ -68,7 +70,8 @@ async def get_doc(path: str) -> Optional[dict]:
 
 async def save_doc(path: str, doc: dict) -> None:
     await store().save_doc(path, doc)
-    _cache[path] = copy.deepcopy(doc)
+    if config.GK_DOC_CACHE:
+        _cache[path] = copy.deepcopy(doc)
 
 
 async def _address(aid: str) -> dict:

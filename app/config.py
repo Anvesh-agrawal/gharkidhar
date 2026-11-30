@@ -60,11 +60,21 @@ SUPABASE_DATA_BUCKET = _get("SUPABASE_DATA_BUCKET", default="route-data")
 
 # "supabase" or "local" (local = files in ./data, works offline / for tests)
 STORAGE_BACKEND = _get("STORAGE_BACKEND", default="supabase" if SUPABASE_URL and SUPABASE_SERVICE_KEY else "local").lower()
-LOCAL_DATA_DIR = Path(_get("LOCAL_DATA_DIR", default=str(ROOT / "data")))
+# Serverless hosts (Vercel) have a read-only disk except /tmp, and run several
+# copies of the app at once.
+SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+_WRITABLE = Path("/tmp") if SERVERLESS else ROOT
+LOCAL_DATA_DIR = Path(_get("LOCAL_DATA_DIR", default=str(_WRITABLE / "data")))
 
 # --- App ---
 # Leave empty to build share links from whatever address the app was opened on.
 APP_URL = _get("APP_URL").rstrip("/")
 ROUTE_CODE_EXPIRY_HOURS = int(_get("ROUTE_CODE_EXPIRY_HOURS", default="24"))
 ENABLE_FAKE_GPS = _get("ENABLE_FAKE_GPS", "NEXT_PUBLIC_ENABLE_FAKE_GPS", default="true").lower() == "true"
-CACHE_DIR = ROOT / ".cache"
+CACHE_DIR = Path(_get("CACHE_DIR", default=str(_WRITABLE / ".cache")))
+# In-memory document cache (BUG-020). Only safe with ONE server process, so it is
+# off by default on serverless hosts, where copies can't see each other's memory.
+GK_DOC_CACHE = _get("GK_DOC_CACHE", default="off" if SERVERLESS else "on").lower() == "on"
+# Optional: require this passcode before anyone can use the hosted demo (protects
+# your Groq / ElevenLabs credits). Empty = open.
+DEMO_PASSCODE = _get("DEMO_PASSCODE")

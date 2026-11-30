@@ -4,6 +4,8 @@ Run:  .venv/bin/uvicorn app.main:app --reload --port 8000
 """
 import asyncio
 import base64
+import hashlib
+import html
 import json
 import logging
 import random
@@ -16,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -50,6 +52,62 @@ app = FastAPI(title="GharKidhar", lifespan=lifespan)
 gk_api.init(lambda: store)
 app.include_router(gk_api.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+# ------------------------------------------------------------------ demo passcode
+# Hosted demos run on your Groq / ElevenLabs credits. With DEMO_PASSCODE set, only
+# people you give the passcode to can use the app.
+
+def _pass_token() -> str:
+    return hashlib.sha256(f"gharkidhar:{config.DEMO_PASSCODE}".encode()).hexdigest()
+
+
+_OPEN = ("/gate", "/api/health", "/static/gk/gk.css", "/favicon.ico")
+
+
+@app.middleware("http")
+async def passcode_gate(request: Request, call_next):
+    path = request.url.path
+    if not config.DEMO_PASSCODE or path in _OPEN:
+        return await call_next(request)
+    if secrets.compare_digest(request.cookies.get("gk_pass", ""), _pass_token()):
+        return await call_next(request)
+    if path.startswith(("/api/", "/media/", "/docs", "/openapi")):
+        return JSONResponse({"detail": "Passcode needed. Open the home page first."}, status_code=401)
+    return RedirectResponse("/gate", status_code=303)
+
+
+def _gate_page(error: str = "") -> HTMLResponse:
+    err = f'<p class="notice" role="alert">{html.escape(error)}</p>' if error else ""
+    return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>GharKidhar demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/static/gk/gk.css"></head>
+<body><main class="wrap" style="max-width:420px;padding-top:12vh">
+<form class="card" method="post" action="/gate">
+<h1 style="font-size:22px;margin:0 0 6px">GharKidhar demo</h1>
+<p class="muted" style="margin:0 0 16px">Enter the passcode you were given.</p>{err}
+<label for="p" class="sr-only">Passcode</label>
+<input type="text" id="p" name="passcode" autocomplete="off" autocapitalize="off" required autofocus>
+<button class="btn block" type="submit" style="margin-top:12px">Open demo</button>
+</form></main></body></html>""")
+
+
+@app.get("/gate", include_in_schema=False)
+async def gate_form():
+    return _gate_page()
+
+
+@app.post("/gate", include_in_schema=False)
+async def gate_submit(request: Request, passcode: str = Form("")):
+    if not config.DEMO_PASSCODE:
+        return RedirectResponse("/", status_code=303)
+    if not secrets.compare_digest(passcode.strip(), config.DEMO_PASSCODE):
+        return _gate_page("That passcode isn't right.")
+    r = RedirectResponse("/", status_code=303)
+    r.set_cookie("gk_pass", _pass_token(), max_age=30 * 24 * 3600, httponly=True, samesite="lax",
+                 secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    return r
 config.LOCAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=config.LOCAL_DATA_DIR), name="media")
 

@@ -37,6 +37,28 @@ The rest are optional and documented in `.env.example`: models, voice, `STT_PROV
 
 **Microphone on a phone** needs `https://`. Run `./scripts/phone_test.sh`, which opens a temporary HTTPS tunnel and prints a QR code.
 
+## Host it on Vercel
+
+The repo deploys as-is: `vercel.json` routes every request to `api/index.py`.
+
+1. On vercel.com, choose **Add New → Project** and import this GitHub repo. Leave the build settings as they are.
+2. Under **Environment Variables**, add:
+   - `GROQ_API_KEY`
+   - `ELEVENLABS_API_KEY`
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `DEMO_PASSCODE`: any word you share with testers.
+3. Deploy. Open the link, enter the passcode, and you're on the demo host.
+
+**On Vercel, the app:**
+- writes only to `/tmp`;
+- turns off its in-memory document cache, because several copies run at once;
+- limits recordings to 4 MB.
+
+Each voice turn is about 1 s slower than locally, because every read goes to Supabase.
+
+The hosted app and your local server share the same Supabase data. Click **Reset demo** if they get out of step.
+
 ## Try to confuse it
 
 1. **Customer, order GK-1042:** tap **Record directions** and describe any route. Tap **Turn into steps**, check them, then tap **Say a fix**, for example "teesra nahi, chautha ghar", "left nahi, right". Confirm the change, then tap **Save for riders**.
@@ -46,7 +68,7 @@ The rest are optional and documented in `.env.example`: models, voice, `STT_PROV
 ## Test it
 
 ```bash
-.venv/bin/python -m pytest -q                 # 77 offline tests, no keys or credits
+.venv/bin/python -m pytest -q                 # 78 offline tests, no keys or credits
 .venv/bin/python scripts/live_check.py        # live check against the running server (uses Groq + ElevenLabs credit)
 ```
 
