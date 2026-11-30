@@ -189,10 +189,11 @@ function caps(c) {
   if (!c) return;
   const sttReady = c.transcription.ready, ttsReady = c.speech.ready;
   $("#caps").textContent = `Speech to text: ${sttReady ? c.transcription.customer : "not set up"} · Understanding: ${c.language_model.ready ? "Groq " + c.language_model.model : "manual steps"} · Read-back voice: ${ttsReady ? "ElevenLabs " + c.speech.model : "off"} · Storage: ${c.storage.backend}`;
+  if (!sttReady) { ["#recBtn", "#fixRec"].forEach(id => { $(id).disabled = true; $(id).title = "ELEVENLABS_API_KEY is not set"; }); }
   if (!sttReady || !ttsReady) {
     const v = $("#voiceNotice"); v.classList.remove("hidden");
-    v.textContent = !sttReady ? "Voice recording isn't set up on this server (no speech-to-text key). You can type your directions instead." :
-      "Read-back voice is off (no ElevenLabs key). Steps are shown as text.";
+    v.textContent = !sttReady ? "Voice recording is off: ELEVENLABS_API_KEY is not set. You can type your directions instead." :
+      "Read-back voice is off: ELEVENLABS_API_KEY is not set. Steps are shown as text.";
   }
 }
 

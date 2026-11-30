@@ -357,8 +357,10 @@ async def make_draft(aid: str, body: DraftIn, request: Request):
             STATUS["language_model"] = ""
         except ai.AIError as e:
             STATUS["language_model"] = str(e)[:120]
-            return {"ok": False, "manual": True,
-                    "error": "Couldn't read the directions automatically right now. Add the steps by typing them below.",
+            msg = ("Automatic reading is off: GROQ_API_KEY is not set. Add the steps by typing them below."
+                   if not config.GROQ_API_KEY else
+                   "Couldn't read the directions automatically right now. Add the steps by typing them below.")
+            return {"ok": False, "manual": True, "error": msg,
                     "address": address_view(addr)}
         route = suggest_positions(addr, route)
         if body.gap_id:

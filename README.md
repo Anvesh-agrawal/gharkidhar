@@ -25,6 +25,20 @@ Open **http://localhost:8000**. This is a fictional host app ("Dabba Express") w
 
 API docs are at http://localhost:8000/docs. The first prototype (GPS steps and a 6-digit code) is still available at http://localhost:8000/classic.
 
+### Or with Docker (no keys needed)
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:3000**. Without keys:
+- data is stored inside the container;
+- rider sentences are read by the offline rules;
+- customers add steps by typing;
+- voice features say the key is not set.
+
+To use your keys, put them in a `.env` file next to `docker-compose.yml` (copy `.env.example`).
+
 ### Keys (in `.env.local`, server only)
 
 | Variable | Needed for | Without it |

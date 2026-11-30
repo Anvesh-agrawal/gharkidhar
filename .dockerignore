@@ -1,0 +1,14 @@
+.env
+.env.local
+.env.*.local
+.venv
+.git
+.cache
+.pytest_cache
+data
+docs
+tests
+scripts
+api
+**/__pycache__
+.DS_Store

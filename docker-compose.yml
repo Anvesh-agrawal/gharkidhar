@@ -1,0 +1,20 @@
+# Start the app:  docker compose up --build   ->  open http://localhost:3000
+services:
+  gharkidhar:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # All optional. Leave empty to run without keys (offline rules, local storage,
+      # voice features show "not set up"). Or put real values in a .env file next to
+      # this one (see .env.example) and Compose fills them in.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DEMO_PASSCODE: ${DEMO_PASSCODE:-}
+    volumes:
+      - gharkidhar-data:/app/data
+    restart: unless-stopped
+volumes:
+  gharkidhar-data:

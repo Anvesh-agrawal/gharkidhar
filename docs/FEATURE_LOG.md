@@ -288,3 +288,15 @@ Same app, same providers (Scribe, Whisper, Groq `gpt-oss-120b`, ElevenLabs flash
     - limits recordings to 4 MB (Vercel's request limit is 4.5 MB).
   - `DEMO_PASSCODE`: a gate page sets an httpOnly cookie, and without it pages redirect and the API returns 401. This stops strangers spending the Groq and ElevenLabs credits.
 - **Efficiency:** about 1 s slower per turn on Vercel, because reads go to Supabase every time.
+
+## F-32 · Docker submission setup (2026-11-30)
+- **Why:** The hackathon requires `docker compose up` to start the app on a port, with no keys and no `.env` file.
+- **Level:**
+  - `Dockerfile` (python:3.12-slim, uvicorn on port 3000).
+  - `docker-compose.yml` maps `3000:3000`. Keys are optional and come from the environment or a `.env` file.
+  - Data goes in a named volume.
+  - `.dockerignore` keeps `.env.local` and other secrets out of the image.
+- **Checked:** built and run with no keys. The main screen loads at :3000.
+  - Rider turns work through the offline rules.
+  - The customer adds steps by typing, then publishes.
+  - Missing keys show "ELEVENLABS_API_KEY / GROQ_API_KEY is not set", and the record buttons are disabled.
