@@ -78,6 +78,11 @@
   .revhead { display: flex; align-items: center; gap: 10px; }
   .revhead h2 { margin: 0; font-size: 20px; flex: 1; }
   #revNote { margin: 2px 0 0; }
+  .cover { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 14px; line-height: 1.45; }
+  .cover b { font-weight: 800; }
+  .cover .miss { color: var(--brand-text); font-weight: 700; }
+  .doorq { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+  .doorq b { color: var(--ink); }
   .route { list-style: none; margin: 16px 0 0; padding: 0; }
   .rrow { position: relative; padding: 0 0 22px 66px; min-height: 52px; }
   .rrow::before { content: ""; position: absolute; left: 25px; top: 56px; bottom: 4px; width: 2px; background: var(--line-strong); border-radius: 2px; }
@@ -151,7 +156,8 @@
   .publish { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
   .publish .btn { min-height: 54px; }
   /* Save bar: one compact row like a food app's cart bar: [Discard]  [Save for riders ——] */
-  #publishBar { flex-wrap: nowrap; padding: 10px 12px; }
+  #publishBar { flex-wrap: wrap; padding: 10px 12px; }
+  #publishBar .consent { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); }
   #publishBar #publishNote:empty { display: none; }
   #publishBar #publishNote:not(:empty) { flex-basis: 100%; }
   #publishBar:has(#publishNote:not(:empty)) { flex-wrap: wrap; }
@@ -194,7 +200,7 @@
     <p class="lead">Explain it once, the way you would on the phone. We turn it into steps you can check.</p>
     <button class="btn recbtn" id="recBtn" type="button"></button>
     <p id="recHint" class="small" aria-live="polite" style="margin:10px 0 0"></p>
-    <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span>Your recording is turned into text by ElevenLabs and isn't kept. Only the text is saved.</span></p>
+    <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span>Your recording is turned into text and isn't kept; only the text is saved. Only the rider on your order gets these directions, and only until it's delivered.</span></p>
     <div class="askalt"><button class="linkbtn" id="typeInstead" type="button">Type instead</button></div>
     <details class="script hidden" id="demoScript">
       <summary>Sample words for this demo</summary>
@@ -233,6 +239,7 @@
       <div class="card">
         <div class="revhead"><h2 id="revH">Your route</h2><button class="iconbtn" id="readAll" type="button"></button></div>
         <p class="note" id="revNote"></p>
+        <p class="cover hidden" id="cover" aria-live="polite"></p>
         <div id="issues" class="notice warn hidden"></div>
         <ol class="route" id="route" aria-label="Route steps"></ol>
       </div>
@@ -256,6 +263,7 @@
 
     <div class="card publish" id="publishBar">
       <span class="muted small grow" id="publishNote"></span>
+      <p class="consent" id="consentNote">Only the rider on your order sees these, until it's delivered. Delete any time.</p>
       <button class="linkbtn" id="discardBtn" type="button">Discard changes</button>
       <button class="btn" id="publishBtn" type="button">Save for riders</button>
     </div>
@@ -340,6 +348,21 @@ function order(route) {
   return out;
 }
 
+const DOOR_WORDS = /\b(?:tower|wing|floor|manzil|maala|mala|flat|room|building|bldg|block|lift|staircase|seedhi|ghar|house|darwaza|door|gate\s*(?:no|number|\d)|apartment|society|chawl|bungalow|shop|dukaan)\b|मजल|मंज़िल|मंजिल|विंग|टॉवर|फ्लॅट|फ्लैट|रूम|बिल्डिंग|इमारत|घर|दरवाज|सोसायटी/i;
+
+// One line: where riders can be guided from, and where not yet (the missing steps).
+function renderCover(route) {
+  const lms = Object.fromEntries((route.landmarks || []).map(l => [l.id, l]));
+  const ok = (route.landmarks || []).filter(l => !l.off_route && !l.gone_at &&
+    (route.segments || []).some(s => s.from === l.id && !s.alternate_for && !s.unsafe));
+  const label = l => esc(l.name) + (l.feature && (route.landmarks || []).filter(x => x.name === l.name).length > 1 ? ` <span class="muted">(${esc(l.feature)})</span>` : "");
+  const miss = (route.gaps || []).map(g => `${esc(lms[g.from]?.name || "?")} → ${g.to === "home" ? "Home" : esc(lms[g.to]?.name || "?")}`);
+  const el = $("#cover");
+  el.classList.toggle("hidden", !ok.length && !miss.length);
+  el.innerHTML = (ok.length ? `Riders can be guided from <b>${ok.map(label).join("</b>, <b>")}</b>.` : "No place riders can start from yet.") +
+    (miss.length ? ` <span class="miss">Not yet: ${miss.join(", ")}.</span>` : "");
+}
+
 function renderRoute(route, editable) {
   const lms = Object.fromEntries((route.landmarks || []).map(l => [l.id, l]));
   const dup = n => (route.landmarks || []).filter(l => l.name.toLowerCase() === n.toLowerCase()).length > 1;
@@ -403,8 +426,16 @@ function renderRoute(route, editable) {
       </li>`);
     });
   }
+  // The last 20 metres: in a building, the gate isn't the door. Nudge only if no step to
+  // home says which tower, wing, floor, flat or house.
+  const toHome = (route.segments || []).filter(s => s.to === "home" && !s.unsafe);
+  const doorSaid = toHome.some(s => DOOR_WORDS.test([s.text?.hi_latn, s.text?.mr, s.text?.en, s.source].join(" ")));
+  const lastHome = toHome.find(s => !s.alternate_for) || toHome[0];
+  const doorq = toHome.length && !doorSaid ? `<p class="doorq"><b>Gate ke andar?</b> Tower, wing, floor or flat number — riders call most about the last few metres.
+      ${editable && lastHome ? `<button class="linkbtn" type="button" data-door="${esc(lastHome.id)}">Add it to the last step</button>` : "Tap <b>Edit directions</b> to add it."}</p>` : "";
   rows.push(`<li class="rrow home"><span class="homepin" aria-hidden="true">${ICON.home}</span><span class="lm" style="cursor:default">Home</span>
-    <p class="instr muted">${esc(addr.address_text)}</p></li>`);
+    <p class="instr muted">${esc(addr.address_text)}</p>${doorq}</li>`);
+  renderCover(route);
   $("#route").innerHTML = rows.join("");
   $$("#route img[data-thumb]").forEach(img => thumb(img.dataset.thumb, editable ? "draft" : "published").then(u => {
     if (u) { img.src = u; return; }
@@ -422,6 +453,7 @@ function renderRoute(route, editable) {
     (route.segments || []).some(s => s.unsafe) ? "Change or delete the step marked in red first." :
     (route.segments || []).some(s => !s.confirmed) ? "Check the highlighted step first." : "";
   $("#publishBtn").disabled = !!blockers || !(route.segments || []).length;
+  $("#consentNote").classList.toggle("hidden", !!addr.consent);      // shown until the first save
   const gapsLeft = (route.gaps || []).length;
   $("#publishNote").textContent = blockers || (addr.published ? `Riders keep version ${addr.published.rev} until you save.` : "") +
     (gapsLeft ? ` ${gapsLeft} missing step${gapsLeft > 1 ? "s" : ""} — you can still save what you have.` : "");
@@ -453,6 +485,17 @@ $("#route").addEventListener("click", async e => {
   if (d.listen) { player.unlock(); playUrl(`/api/gk/addresses/${AID}/audio?which=${addr.draft ? "draft" : "published"}&sid=${d.listen}`); return; }
   if (d.listenp) { player.unlock(); playUrl(`/api/gk/addresses/${AID}/audio?which=pending&pid=${d.listenp}`); return; }
   if (d.edit) { $(`#edit-${d.edit}`).classList.toggle("hidden"); $(`#ei-${d.edit}`).focus(); return; }
+  if (d.door) {
+    const box = $(`#edit-${d.door}`), inp = $(`#ei-${d.door}`); if (!box || !inp) return;
+    box.classList.remove("hidden");
+    if (!/gate ke andar/i.test(inp.value)) {
+      const base = inp.value.replace(/[.\s]*$/, "");
+      inp.value = base + (!base ? "" : /[?!।]$/.test(base) ? " " : ". ") + "Gate ke andar: ";
+    }
+    inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+    box.scrollIntoView({ block: "nearest" });
+    return;
+  }
   if (d.editsave) {
     const v = $(`#ei-${d.editsave}`).value.trim(); if (!v) return;
     await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.editsave}`, { method: "PATCH", json: { text_hi_latn: v, version: ver() }, headers: H }));

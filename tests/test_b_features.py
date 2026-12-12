@@ -833,3 +833,44 @@ def test_a_place_whose_name_shares_a_road_word_can_still_close(text, gone, at):
 ])
 def test_closing_hours_third_review(closed, said, ok):
     assert hours.said_in(closed, said) is ok
+
+
+def _llm(intent, at=(), blocked=None):
+    return {"intent": intent, "at": [list(at)] if at else [], "denied": [], "going_to": [], "passed": [], "unknown_places": [],
+            "fragments": [], "blocked": blocked, "gone": [], "source": "groq"}
+
+
+def test_a_closed_way_the_rules_heard_is_kept_when_the_model_only_hears_the_place():
+    """BUG-050 (Groq eval m03): the model read "मार्केट गली बंद है, बस डिपो पे हूँ" as a plain
+    location at the depot, the merge dropped the rules' closed lane, and the rider was sent
+    down the closed Market gali (s1). The closed way is kept and the alternate (s5) is given."""
+    from app.interpret import merge
+    t = "मार्केट गली बंद है, बस डिपो पे हूँ"
+    rules = interpret_rules(t, R2["landmarks"], R2["segments"])
+    out = merge(_llm("location", ["l1"]), rules)
+    assert out["intent"] == "blocked" and out["blocked"]["segment_ids"] == ["s1"]
+    r, _ = resolve(R2, new_session(1, "hi", "2026-12-12T00:00:00+00:00", "test"), out, t)
+    assert r["action"] == "instruct" and r["segment_id"] == "s5"
+
+
+def test_the_resolver_never_sends_a_rider_down_a_way_they_said_is_closed():
+    """Defence in depth: whatever the intent, a known closed segment is never the answer."""
+    for intent in ("location", "passed", "unclear", "destination"):
+        it = _llm(intent, ["l1"], {"mention": "Market gali band", "segment_ids": ["s1"]})
+        r, s = resolve(R2, new_session(1, "hi", "2026-12-12T00:00:00+00:00", "test"), it, "Market gali band hai, depot pe hoon")
+        assert r.get("segment_id") != "s1", intent
+        assert "s1" in s["blocked"], intent
+
+
+def test_model_and_rules_closed_ways_are_combined():
+    from app.interpret import merge
+    rules = interpret_rules("Market gali band hai", R2["landmarks"], R2["segments"])
+    out = merge(_llm("blocked", [], {"mention": "service road", "segment_ids": ["s5"]}), rules)
+    assert set(out["blocked"]["segment_ids"]) == {"s1", "s5"}
+
+
+def test_an_open_way_is_not_read_as_closed():
+    for t in ("Market gali band nahi hai, Bus Depot pe hoon", "Market gali khuli hai, depot pe hoon",
+              "मार्केट गली बंद नहीं है", "Market gali isn't closed", "the market lane is not blocked"):
+        it = interpret_rules(t, R2["landmarks"], R2["segments"])
+        assert not (it.get("blocked") or {}).get("segment_ids"), t

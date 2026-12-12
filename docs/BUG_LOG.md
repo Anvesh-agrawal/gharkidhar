@@ -387,3 +387,61 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
   - the end hour can't borrow the start's "raat".
   All 47 phrasings are now tests. The rule errs towards flagging; the red note tells the customer how to say it instead.
 - **Tests:** 329 pass.
+
+### BUG-049 · The wrong-direction set found rider sentences that got a step they shouldn't (fixed 12 Dec 2026)
+- **Destinations read as locations:** "Amul kidhar hai?", "I need to go to Amul", "Amul ja raha hoon", "Amul ki taraf ja raha hoon" and "West Gate ki taraf ja raha hoon" gave the step *from* Amul / West Gate. The rider isn't there yet. Now a question word, "go", a going verb or "taraf / towards" before any "hoon / am / आहे" makes the place a destination, and the rider is asked what they see.
+- **"East Gate se aa raha hoon"** (coming from East Gate) was read as "at East Gate". It's now "passed East Gate".
+- **"Amul ke paas hoon, ab kidhar jaun"** was read as a destination because of "kidhar". A location said first ("hoon") now wins.
+- **Duplicate answers:** while "which Apollo?" was pending, "Depot wala" and "Bus depot ke saamne wala" matched the Bus Depot itself and gave the depot's step. A "... wala" answer to a pending which-one question now picks the shop.
+- **Marathi glued suffixes:** "अमूलसमोर आहे" didn't match Amul. Devanagari words now also match without a trailing समोर / जवळ / कडे / पाशी / ला / त / वर / मध्ये / च्या.
+- **Repeats:** "Ek baar aur bolo", "phir bolo", "dubara" weren't heard as "say it again".
+- **"Market gali band hai, Bus Depot pe hoon"** asked a question instead of giving the customer's alternate from the depot.
+- **Tests:** all 142 sentences are a test (0 wrong with the rules).
+
+### BUG-050 · A closed lane was lost when Groq and the rules were combined (fixed 12 Dec 2026)
+- **Found by:** the Groq run of the wrong-direction set (`docs/eval_results.md`), 1 wrong of 40.
+- **What happened:** "मार्केट गली बंद है, बस डिपो पे हूँ" (Market gali is closed, I'm at the bus depot). The rules heard both parts; the model heard only "at Bus Depot". The merge took the model's answer and dropped the closed lane, and the resolver only looks at closed ways when the intent is "blocked". The rider was told to go through Market gali.
+- **Fix:** the merge keeps every closed way either side heard and treats the turn as "closed way"; the resolver, too, turns any report that names a known closed step into "closed way" before deciding. A false "closed" costs the customer's other way or a call; a missed one sends a rider into a closed lane.
+- **Found with it:** "Market gali band **nahi** hai" (it's open), "बंद नहीं है", "isn't closed" and "not blocked" were read as closed. A "not" within two words of the closed word now means open.
+- **Tests:** 5 new tests; 4 new sentences in the set (146). Re-checked with Groq: 6 of 6 right.
+
+### BUG-051 · Reviewer, essential tier (fixed 12 Dec 2026)
+- **Blocker: "I am going to Amul" gave the step from Amul.** An "am" before "going" was read as "I am here". "am" / "I'm" right before going, heading, trying, on (my way), looking now doesn't count; "find", "looking", "heading", "trying", "way" mean a destination. "I am near Amul, where do I go" still starts from Amul.
+- **Blocker: a "wala" answer beat a place the rider named.** While "which Apollo?" was pending, "Shiv Mandir pe hoon, school wali gali mein" gave the School Apollo's step though the rider was at Shiv Mandir. A "wala" answer now wins only if every place in the sentence is one of the options or the place an option's description names ("Bus depot ke saamne wala").
+- **Marathi "from":** "मी अमूलहून आलो" (I came from Amul) was read as "at Amul". The -हून / -वरून / -कडून / -पासून endings now mark where the rider came from.
+- **Cost figure:** a demo reset now starts it again; voices made ahead for offline use count as one-time setup, not per question; the setup line is hidden when it's ₹0. `docs/COSTS.md` now says Whisper's 10-second minimum can make the real bill higher.
+- **"Why this reply?":** words written by the model (a place not on the route, what was closed) appear only if the rider actually said them; otherwise "a place not on this route".
+- **Trust line:** one rider counts once per order (a restarted session or a second "pahunch gaya" isn't another trip); order reads run together.
+- **Turn arrows (before they were shown):** "day" and "right in front" no longer draw a right arrow.
+- **Tests:** 11 new sentences in the set (157, all right with the rules), 3 new API tests, 33 arrow sentences.
+
+### BUG-052 · Reviewer, round 2 (fixed 12 Dec 2026)
+- **Blocker: "closed, can't go" read as open.** Without the AI, "Depot pe hoon, market gali closed can't go" sent the rider down the closed lane: any "not" within two words cancelled "closed", including the one from "can't". Now only a "not" attached to the word counts ("band nahi hai", "बंद नाही", "not closed", "isn't blocked"); "band hai nahi ja sakte" and "closed, can't go" stay closed.
+- **Blocker: an arrow could point the way a step says not to go.** "Don't take the left, go straight", "डावीकडे नाही, उजवीकडे वळा", "Left ki jagah right lo" showed a left arrow. Arrows now fail closed: any not / avoid / instead word in the step shows no arrows at all.
+- **Arrow before "face Amul".** A step that starts with which way to face ("Amul ki taraf muh karke… left") showed a left arrow before the rider had turned. No arrows on any step with face-this-way wording, in the field or in the text.
+- **A place asked for was read as "here".** "I am at the station looking for Amul", "main yahan hoon, Amul kidhar hai", "Amul kaise pahunchu", "take me to Amul", "Amul pe pahunchna hai" gave the step from Amul. A place now counts as where the rider is only with a "here" word right next to it ("Amul ke paas / pe / saamne", "at / near Amul", "अमूलजवळ", "Amul dikh raha hai"); otherwise a where/going word makes it the destination, and the app asks what they see.
+- **Smaller:** "अमूलहून डावीकडे वळलो" (turned left from Amul) now counts as past Amul and asks; "Amul ke paas hoon to ab kidhar jaun" gives the step again ("to" = so); a "wala" about a road ("depot ke peeche wali service road") no longer picks the Apollo in front of the depot, while "डेपोसमोरचा" now does; the door nudge works when the only step home is an alternate and doesn't write "?. Gate ke andar".
+- **Found while testing the delete:** the customer's card kept saying "Rider is at Amul" after the directions were deleted, and after a new save it could name a place from the old version (ids like l1 are reused). It now names places only from the version the rider was guided by.
+- **Tests:** 18 new sentences in the set (175, all right with the rules), 16 arrow cases, 6 privacy tests.
+
+### BUG-053 · Reviewer, round 3 (fixed 12 Dec 2026)
+- **Blocker: a place the rider was going to was read as "here".** BUG-052's fix counted a place as "here" when a here-word sat next to it and an "I am" was anywhere in the sentence: "mujhe Amul ke paas jaana hai, main station pe hoon", "Amul ke paas kaise jaun main naya hoon", "Amul ke saamne wala ghar dhundh raha hoon", "अमूलसमोर पोहोचायचं आहे" all gave the step from Amul. Now the "I am / I can see" must belong to that place's own phrase, before any where/going word of it. Marathi "-आयचं" verbs (पोहोचायचं, यायचं, जायचंय) and "tak", "door hai", "will be", "aao" mean not there yet.
+- **Blocker: arrows could still clash with the words.** "Bayen haath pe Amul, daayein mudo" showed left then right; "Keep Amul on your left and go straight" showed left. Arrows now need a turn verb right next to the direction ("right lo", "बाएं मुड़ो", "उजवीकडे वळा", "turn left", "take the first right"), and a step with a side ("haath", "on your left", "side", "rakh") or a turn back ("peeche mud", "palat") shows none. Some steps lose an arrow they used to have; none gains a wrong one.
+- **Major: deleting directions left the old step in the rider's session.** The rider page restored the last reply on reload, and the host's "Why this reply?" still showed it. Deleting now drops the sessions of that address's orders.
+- **Smaller:** "mandir wala" while asking which Apollo now asks again instead of starting from the mandir; deleting one judge's copy keeps the shared sample "Listen" clips; a file error while deleting voice clips is logged instead of failing after the directions are already gone.
+- **Tests:** 15 new sentences (190, all right with the rules), 9 arrow cases (58), 2 privacy tests (8).
+
+### BUG-054 · Reviewer, round 4 (fixed 12 Dec 2026)
+- **Blocker: an "I am" before the place still won over a going word after it.** "main khada hoon Amul ke paas jaana hai", "मी उभा आहे अमूलजवळ जायचंय", "I am stuck Amul ke paas kaise jaun" gave the step from Amul. An "I am" before a place now counts only in the tight English form "I am at / near X", or when the place's own phrase has no going word.
+- **Blocker: Marathi "towards".** "मी अमूलकडे येतोय / निघालोय" (coming / set off towards Amul) gave the step from Amul. A place glued to -कडे is where the rider is heading.
+- **Blocker: arrows on come-back steps.** "Wapas aake left lo", "come back and turn left", "Reverse and take right" showed a bare arrow. These now show none.
+- **Major: arrows could leave out a turn.** "Pehle right lo phir left" showed only Right. Arrows are now all or nothing: if any direction has no turn verb of its own, or there are more than three, none is shown.
+- **Rider screen after delete:** an open screen kept the old step and "Phir se" replayed it until reload. On its next check it now clears the step, history and audio and shows "no directions".
+- **Older wrong steps also fixed:** "Amul ke paas pahunchne wala hoon", "Amul aane wala hai", "Amul ab aayega", "I am almost at Amul", "Amul dikh raha hai door se", "Amul ka rasta batao" now ask instead of giving the step from Amul.
+- **Tests:** 15 new sentences (205, all right with the rules), 8 arrow cases (66).
+
+### BUG-055 · Reviewer, round 5 (fixed 12 Dec 2026)
+- **Blocker: "from X I can see Y" started from Y.** "West Gate se Amul dikh raha hai", "वेस्ट गेटवरून अमूल दिसतंय", "Bus Depot se Shiv Mandir dikh raha hai" gave the step from the place the rider was only looking at (BUG-052 had made every "from" place count as passed). A "from" place is now passed only when a came/left word follows it in its own phrase, or nothing else is named or seen; otherwise both places stay and the app asks. "nazar aa raha" counts as seeing, not coming.
+- **Blocker: either/or steps drawn as a sequence.** "Raat ko left lo, din mein right lo", "warna right lo", "otherwise take left", "left ya right" showed two arrows in a row. Any condition, choice or time-of-day word now means no arrows. Found while fixing: "या" matched inside "जवळच्या" and hid the U-turn arrow on the demo's Marathi step; Devanagari words now need a real word start.
+- **Round 6 found one older gap:** "Amul se West Gate tak aaya", "अमूलहून वेस्ट गेटकडे आलो", "Shiv Mandir se Bus Depot ki taraf aa gaya" gave the step from the place the rider came from. With a came word and no other place the rider is at, the "from" place is now behind them and the app asks.
+- **Tests:** 11 new sentences (216, all right with the rules), 7 arrow cases (73).

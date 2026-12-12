@@ -92,6 +92,14 @@ def merge(llm: dict, rules: dict) -> dict:
     if rules["intent"] == "gone" and llm["intent"] == "blocked" and rules.get("gone_phrase"):
         return dict(rules, source="rules (closed place)")
     out = dict(llm)
+    # A closed way either side heard is kept (BUG-050): a false "closed" only costs the
+    # customer's other way or a call; a missed one sends the rider into a closed lane.
+    rb, lb = rules.get("blocked") or {}, llm.get("blocked") or {}
+    ids = list(dict.fromkeys((lb.get("segment_ids") or []) + (rb.get("segment_ids") or [])))
+    if ids:
+        out["blocked"] = {"mention": lb.get("mention") or rb.get("mention") or "", "segment_ids": ids}
+        if out["intent"] != "arrived":
+            out["intent"] = "blocked"
     out["gone"] = list(dict.fromkeys((llm.get("gone") or []) + ((rules.get("gone") or []) if rules.get("gone_phrase") else [])))
     if out["gone"] and out["intent"] in ("unclear", "vague") and not out["at"]:
         out["intent"] = "gone"

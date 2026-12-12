@@ -84,11 +84,17 @@ The hosted app and your local server share the same Supabase data. Click **Reset
 ## Test it
 
 ```bash
-.venv/bin/python -m pytest -q                 # 78 offline tests, no keys or credits
+.venv/bin/python -m pytest -q                 # all offline tests, no keys or credits
+for f in tests/js/*.js; do node "$f"; done    # phone-side logic: offline steps, hands-free, turn arrows
+.venv/bin/python scripts/eval_turns.py        # the wrong-direction set with the built-in rules (free)
+.venv/bin/python scripts/eval_turns.py --llm 20 --max-tokens 25000   # a paced Groq sample (uses Groq credit)
 .venv/bin/python scripts/live_check.py        # live check against the running server (uses Groq + ElevenLabs credit)
 ```
 
-The live check speaks every test sentence with ElevenLabs and sends it as audio through the real pipeline, then writes [docs/live_results.md](docs/live_results.md). What was verified and how: [docs/VERIFICATION.md](docs/VERIFICATION.md). Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- **Wrong-direction set:** `tests/eval/rider_set.json`, rider sentences in Hindi, Marathi, English and mixed, each with the right step or "no step allowed". Results: [docs/eval_results.md](docs/eval_results.md).
+- **Live check:** speaks every test sentence with ElevenLabs and sends it as audio through the real pipeline, then writes [docs/live_results.md](docs/live_results.md).
+- What was verified and how: [docs/VERIFICATION.md](docs/VERIFICATION.md). Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- For a platform: [docs/INTEGRATION.md](docs/INTEGRATION.md) (the four calls), [docs/COSTS.md](docs/COSTS.md) (cost per question), [docs/ROADMAP.md](docs/ROADMAP.md) (what's next, data and consent).
 
 ## How it works
 

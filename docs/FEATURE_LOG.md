@@ -414,3 +414,44 @@ Plan with pros, cons and abuse cases for every feature: `round2/PLAN.md` (local 
 - **Why:** Station subways and foot over-bridges often have no signal, exactly where riders get lost.
 - **What:** while there is signal, the rider's phone fetches this order's saved steps (in the rider's language) and their voice clips. With no signal, tapping a place picks the step on the phone the same way the server would (`pickOfflineStep` in `gk.js`, tested against the same cases), including the night-time detour and closed roads the rider reported. Two shops with the same name get "which one? / call the customer", never a guess. The mic says "No signal: tap your place". When the signal returns, the app asks what the rider sees now instead of repeating old advice.
 - **Cost:** step voices are cached by their words on the server, so a step is paid for once per route and language, not once per trip.
+
+## F-48 · "Why this reply?" (2026-12-12)
+- **Why:** Judges and support teams need to see that the AI only interprets and code decides. A black box asks for trust; this shows its working.
+- **What:** every rider reply carries `why`: **Heard** (the words), **Understood** (chips for the saved places it matched: at, not, going to, passed, closed road, shop closed; built only from validated landmark ids, so a made-up place never appears as a match), **By** (built-in rules / Groq checked by rules / tapped), and **Decided** (the rule in one sentence, e.g. "There are 2 places called Apollo Medical; this one was picked by 'School ke bagal wala'. Then it gave the customer's saved step Apollo Medical → Shiv Mandir.").
+- **Where:** under each reply in the rider's **Earlier turns**, and a live card on the host page (from the rider frame, same-origin and same-frame only, plus `GET /api/gk/demo/last-turn` for the visitor's own demo). Server time is split into hearing / understanding + deciding / voice.
+
+## F-49 · Trust line for riders (2026-12-12)
+- **Why:** A rider weighs advice by where it came from. "Customer's own directions · 4 riders reached · 3 days ago" is the cue a rider needs, and it's honest.
+- **What:** `trust.published_at` and `trust.reached` (riders who said they arrived while this exact version was live, across the address's last 20 orders). Re-publishing resets the count. Hindi, Marathi and English.
+
+## F-50 · Cost per rider question (2026-12-12)
+- **Why:** "What does it cost per delivery?" is the first business question.
+- **What:** spend is metered per demo and per side (customer setup vs rider questions) and shown in rupees at list prices in "This demo, so far". Prices are in `app/config.py`, checked 12 Dec 2026, using the higher figure where sources disagreed. See `docs/COSTS.md`.
+
+## F-51 · Wrong-direction test set (2026-12-12)
+- **Why:** The claim that matters is "it would rather ask than guess". That needs a number.
+- **What:** `tests/eval/rider_set.json`, 216 rider sentences across both demo routes: locations, negations, destinations ("Amul jaana hai", "Amul ki taraf ja raha hoon"), passed places, closed roads and shops, night hours, duplicates, unknown places, repeats, arrivals, Marathi glued suffixes ("अमूलसमोर"), typos and probes. Each says which step is right, or that no step may be given. A wrong step is a failure; a question counts separately.
+- **Result:** built-in rules 216 right, 0 wrong, 0 asked (`tests/test_eval_set.py` keeps it at 0 wrong). Groq + rules on 40 sentences: 39 right, 1 wrong, which found BUG-050 (fixed, re-checked 6 of 6). `scripts/eval_turns.py --llm N` runs a paced Groq sample under a token cap and writes `docs/eval_results.md`.
+
+## F-52 · Platform docs (2026-12-12)
+- `docs/INTEGRATION.md`: the four calls a delivery app needs (attach directions to an address, assign a rider, end access, events), marking which are demo-only today.
+- `docs/COSTS.md`: prices used, sources, and what's not measured.
+- Customer privacy line: "Your recording is turned into text and isn't kept; only the text is saved. Only the rider on your order gets these directions, and only until it's delivered."
+
+## F-53 · Turn arrows on the rider's step (2026-12-12)
+- **Why:** Readable in half a second on a phone mount, and for riders who read slowly.
+- **What:** above the instruction, pills like "↱ Right", "↶ Ulta mudo", in the rider's language. Read only from the words of the customer's saved step (`turnArrows` in `gk.js`), in the order they're said, at most three. Never shown for a "don't" ("left mat mudna", "don't turn left", "left ला वळू नका"), a place that will be on one side ("Shiv Mandir left mein aayega", "will be on your left"), or English "right" meaning "exactly" ("right in front", "that's right"). Nothing is shown when the step has no direction word. 33 test sentences, including every demo step in all three languages.
+
+## F-54 · Slower when asked twice; slow-network hint (2026-12-12)
+- **Phir se, twice:** the second "Phir se" (button or spoken) for the same step plays at 0.85× speed; the captions follow the slower timing. Costs nothing: the same audio, played slower on the phone.
+- **Slow network:** if a reply takes over 4 s, the rider sees "Network slow hai. Jawab aa raha hai — upar apni jagah tap karke bhi bata sakte hain." It disappears when the reply arrives, and only shows for the turn still being waited for.
+
+## F-55 · Customer: coverage line and the last few metres (2026-12-12)
+- **Coverage:** one line above the route: "Riders can be guided from East Gate, West Gate, Amul. Not yet: Bus Depot → Amul."
+- **Gate to door:** if no step to Home says which tower, wing, floor, flat or house, the Home row asks "Gate ke andar? Tower, wing, floor or flat number — riders call most about the last few metres." **Add it to the last step** opens that step's edit box with "Gate ke andar: " ready to type; the usual propose → confirm → save flow follows, so nothing reaches riders unchecked.
+
+## F-56 · Consent and "Delete my directions" (2026-12-12)
+- **Why:** India's DPDP Act asks for clear consent and a way to erase personal data. Directions to someone's door are personal data.
+- **Consent:** above "Save for riders": "Only the rider on your order sees these, until it's delivered. Delete any time." Each save records which notice was shown and when (`consent: {notice, at}`); the line is shown until the first save.
+- **Delete:** "Delete saved directions" now removes the saved and draft directions, the photos, the rider questions in the inbox (they quote the old places), and the voice clips made from this address's steps. Clips that are also in the shared sample routes stay, so one judge's delete never removes another's. The rider who had the page open gets "no directions, talk to the customer", the offline pack is empty, the riders' sessions for that address are dropped (no old step, transcript or "why" note is shown again), and the customer's "Rider is at…" card stops naming places from the deleted directions.
+- **Tests:** `tests/test_privacy.py` (8).

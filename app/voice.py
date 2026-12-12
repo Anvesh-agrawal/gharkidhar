@@ -152,6 +152,19 @@ def _cache_path(voice: str, text: str, lang_code: str = "hi"):
 _blocked_voices: set[str] = set()
 
 
+def forget(texts: list[tuple[str, str]]) -> int:
+    """Delete cached voice clips for these (text, language) pairs, for every voice that
+    may have spoken them. Used when a customer deletes their directions."""
+    n = 0
+    for voice in {v for v in (config.ELEVENLABS_VOICE_ID, config.ELEVENLABS_FALLBACK_VOICE_ID) if v}:
+        for text, lang in texts:
+            for code in {TTS_LANG.get(lang, "hi"), "hi"}:
+                p = _cache_path(voice, (text or "").strip(), code)
+                if p.exists():
+                    p.unlink(missing_ok=True); n += 1
+    return n
+
+
 # eleven_flash_v2_5 has no Marathi language code; read as "hi" it pronounces Marathi
 # Devanagari correctly (checked: Scribe transcribed it back word for word).
 TTS_LANG = {"hi": "hi", "mr": "hi", "en": "en"}

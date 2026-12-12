@@ -47,6 +47,12 @@
   .confirmed b { color: var(--ink); font-weight: 700; }
   .pin { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; box-shadow: 0 0 0 3px var(--brand-soft); }
   .big { font: 750 clamp(26px, 7.4vw, 33px)/1.22 var(--font-display); margin: 0; letter-spacing: -.02em; }
+  /* Turn arrows, read only from the step's own words (gk.js turnArrows). */
+  .arrows { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; padding: 0; list-style: none; }
+  .arrows li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 12px;
+               background: var(--ink); color: var(--paper); font: 800 16px/1 var(--font); }
+  .arrows svg { width: 26px; height: 26px; flex: none; }
+  .slow { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); display: flex; gap: 6px; align-items: flex-start; }
   .big:lang(hi), .big:lang(mr) { line-height: 1.42; letter-spacing: -.01em; }
   .sub { font-size: 16.5px; color: var(--ink-2); margin: 10px 0 0; }
   .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
@@ -123,6 +129,17 @@
   .tw .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--ink-2); }
   .tw .av .icon { width: 18px; height: 18px; }
   .tw .av.app { background: var(--brand-fill); color: #fff; font: 800 15px/1 var(--font-display); }
+  /* "Why this reply?": heard -> understood -> decided, from the server's own reason */
+  details.why { margin-top: 8px; border-radius: 12px; background: var(--card-2); }
+  details.why summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+  details.why dl { margin: 0; padding: 0 12px 12px; font-size: 14px; line-height: 1.4; }
+  details.why dt { font: 700 11px/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-top: 8px; }
+  details.why dt:first-child { margin-top: 0; }
+  details.why dd { margin: 3px 0 0; min-width: 0; overflow-wrap: anywhere; }
+  details.why small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 3px; }
+  .wc { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line-strong); font-size: 12.5px; font-weight: 600; }
+  .wc.not, .wc.blocked, .wc.closed { border-color: var(--bad); }
+  .wc.at { border-color: var(--ok); }
   .tw .col { display: flex; flex-direction: column; align-items: center; }
   .tw .thread { flex: 1; width: 2px; background: var(--line-strong); margin: 4px 0 4px; border-radius: 2px; min-height: 8px; }
   .tw .who2 { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -182,6 +199,9 @@
   .clockchip { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 10px; padding: 4px 10px; border-radius: 999px;
                background: var(--dark); color: var(--dark-ink); font-size: 12.5px; font-weight: 700; }
   .clockchip.hidden { display: none; }
+  .trust { display: flex; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+  .trust .icon { width: 16px; height: 16px; color: var(--ok); flex: none; }
+  .trust.hidden { display: none; }
   /* order delivered / given to another rider (B2): nothing of the route stays on screen */
   body.closed .wrap > :not(header):not(#closedCard), body.closed .bar, body.closed .typebox { display: none !important; }
   #closedCard { text-align: center; padding: 28px 20px; }
@@ -205,6 +225,7 @@
   </header>
 
   <p class="clockchip hidden" id="clockChip" role="status"></p>
+  <p class="trust hidden" id="trust"></p>
   <nav class="places" id="places" aria-labelledby="placesH"></nav>
   <section class="card hidden" id="closedCard" role="alert" aria-labelledby="closedH">
     <span class="done-ic" aria-hidden="true" id="closedIc"></span>
@@ -214,12 +235,14 @@
   <section class="card sheet now" aria-labelledby="bigText">
     <span class="done-ic" aria-hidden="true" id="doneIc"></span>
     <div class="kindrow"><span><span id="kind"></span><span class="stepof" id="stepOf"></span></span><span class="confirmed hidden" id="confirmed"><span class="pin" aria-hidden="true"></span><span id="confirmedText"></span></span></div>
+    <ol class="arrows hidden" id="arrows" role="img"></ol>
     <p class="big" id="bigText" aria-live="polite"></p>
     <p class="sub" id="subText"></p>
     <div class="opts" id="opts"></div>
     <div class="recov" id="recov"></div>
     <div class="handoff hidden" id="handoffBox" role="status"></div>
     <p class="notice hidden" id="recoveryNote" role="alert"></p>
+    <p class="slow hidden" id="slowNote" role="status"></p>
     <p class="notice hidden" id="audioNote">Couldn't play the voice. Read the step above.</p>
     <figure class="lmphoto hidden" id="lmPhoto"><img id="lmImg" alt=""><figcaption id="lmCap"></figcaption></figure>
     <div class="try" id="try"></div>
@@ -283,7 +306,11 @@ const UI = {
         hfOn: "Hands-free on", hfOff: { idle: "2 minute kuch nahi suna, hands-free band", noisy: "Bahut shor hai, hands-free band. Mic tap kijiye.", hidden: "Hands-free band (app peeche chala gaya)",
           arrived: "Pahunch gaye, hands-free band", mic: "Mic ruk gaya, hands-free band", useless: "Samajh nahi aa raha, hands-free band. Type kijiye.", ended: "Hands-free band" },
         hfInfo: ["Mic tab tak on rahega jab tak ye switch on hai.", "Boliye, ek second ruk jaiye — apne aap bhej dega.", "Jawab ke beech mein zor se boliye toh ruk jayega.", "2 minute chup rahe toh apne aap band."],
-        hfGo: "Shuru karo", hfCancel: "Rehne do", arrivedSub: "Directions khatam. Apne app mein delivered mark kijiye.", stepsLeft: n => n === 1 ? "Aakhri step" : `${n} step baaki` },
+        hfGo: "Shuru karo", hfCancel: "Rehne do", arrivedSub: "Directions khatam. Apne app mein delivered mark kijiye.", stepsLeft: n => n === 1 ? "Aakhri step" : `${n} step baaki`,
+        turn: { left: "Left", right: "Right", straight: "Seedha", uturn: "Ulta mudo" }, turnThen: "phir",
+        slowNet: "Network slow hai. Jawab aa raha hai — upar apni jagah tap karke bhi bata sakte hain.",
+        trust: (w, n) => `Customer ki apni batayi directions · ${w} save ki` + (n ? ` · ${n} baar ghar tak pahunche` : ""),
+        ago: { now: "abhi", m: n => `${n} min pehle`, h: n => `${n} ghante pehle`, d: n => n === 1 ? "kal" : `${n} din pehle` } },
   mr: { speak: "जागा सांगा", listening: "पाठवा", thinking: "शोधतोय…", speaking: "थांबवा",
         type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", earlier: "आधीचं बोलणं", place: "काय दिसतंय ते लिहा…", places: "तुम्ही कुठे आहात? जागा निवडा", you: "तुम्ही", here: "तुम्ही इथे", voiceOff: "आवाज बंद आहे: काय दिसतंय ते टाइप करा", sayOff: "बोलणं बंद आहे: पायरी वाचा",
         offBanner: "नेटवर्क नाही. खाली तुमची जागा निवडा — सेव्ह केलेल्या पायऱ्या चालू राहतील.", offLbl: "नेटवर्कशिवाय",
@@ -295,7 +322,11 @@ const UI = {
         hfOn: "हँड्स-फ्री चालू", hfOff: { idle: "२ मिनिटं काही ऐकू आलं नाही, हँड्स-फ्री बंद", noisy: "खूप आवाज आहे, हँड्स-फ्री बंद. माइक टॅप करा.", hidden: "हँड्स-फ्री बंद (अ‍ॅप मागे गेलं)",
           arrived: "पोहोचलात, हँड्स-फ्री बंद", mic: "माइक थांबला, हँड्स-फ्री बंद", useless: "समजत नाहीये, हँड्स-फ्री बंद. टाइप करा.", ended: "हँड्स-फ्री बंद" },
         hfInfo: ["हा स्विच चालू असेपर्यंत माइक चालू राहील.", "बोला, एक सेकंद थांबा — आपोआप पाठवेल.", "उत्तर चालू असताना मोठ्याने बोललात तर ते थांबेल.", "२ मिनिटं शांत राहिलात तर आपोआप बंद."],
-        hfGo: "सुरू करा", hfCancel: "राहू द्या", arrivedSub: "दिशा संपल्या. तुमच्या अ‍ॅपमध्ये डिलिव्हर्ड मार्क करा.", stepsLeft: n => n === 1 ? "शेवटची पायरी" : `${n} पायऱ्या बाकी` },
+        hfGo: "सुरू करा", hfCancel: "राहू द्या", arrivedSub: "दिशा संपल्या. तुमच्या अ‍ॅपमध्ये डिलिव्हर्ड मार्क करा.", stepsLeft: n => n === 1 ? "शेवटची पायरी" : `${n} पायऱ्या बाकी`,
+        turn: { left: "डावीकडे", right: "उजवीकडे", straight: "सरळ", uturn: "मागे वळा" }, turnThen: "मग",
+        slowNet: "नेटवर्क हळू आहे. उत्तर येत आहे — वर तुमची जागा टॅप करूनही सांगू शकता.",
+        trust: (w, n) => `ग्राहकाने स्वतः सांगितलेल्या दिशा · ${w} सेव्ह केल्या` + (n ? ` · ${n} वेळा घरापर्यंत पोहोचले` : ""),
+        ago: { now: "आत्ताच", m: n => `${n} मिनिटांपूर्वी`, h: n => `${n} तासांपूर्वी`, d: n => n === 1 ? "काल" : `${n} दिवसांपूर्वी` } },
   en: { speak: "Say a landmark", listening: "Tap to send", thinking: "Finding step…", speaking: "Stop",
         type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", earlier: "Conversation", place: "Type what you can see…", places: "Where are you? Tap a place", you: "You", here: "You're here", voiceOff: "Voice input is off: type what you can see", sayOff: "Voice replies are off: read the step",
         offBanner: "No signal. Tap your place below — saved steps still work.", offLbl: "Offline",
@@ -307,9 +338,25 @@ const UI = {
         hfOn: "Hands-free on", hfOff: { idle: "Nothing heard for 2 minutes, hands-free off", noisy: "Too noisy, hands-free off. Tap the mic instead.", hidden: "Hands-free off (app went to the background)",
           arrived: "Arrived, hands-free off", mic: "The mic stopped, hands-free off", useless: "I can't make it out, hands-free off. Try typing.", ended: "Hands-free off" },
         hfInfo: ["The mic stays on while this switch is on.", "Speak, then pause for a second: it sends by itself.", "Speak up during a reply to interrupt it.", "It switches itself off after 2 quiet minutes."],
-        hfGo: "Turn on", hfCancel: "Not now", arrivedSub: "Directions ended. Mark it delivered in your app.", stepsLeft: n => n === 1 ? "Last step" : `${n} steps left` },
+        hfGo: "Turn on", hfCancel: "Not now", arrivedSub: "Directions ended. Mark it delivered in your app.", stepsLeft: n => n === 1 ? "Last step" : `${n} steps left`,
+        turn: { left: "Left", right: "Right", straight: "Straight", uturn: "U-turn" }, turnThen: "then",
+        slowNet: "Slow network. The reply is on its way — you can also tap your place at the top.",
+        trust: (w, n) => `Confirmed by the customer · saved ${w}` + (n ? ` · reached the door ${n}×` : ""),
+        ago: { now: "just now", m: n => `${n} min ago`, h: n => `${n} h ago`, d: n => n === 1 ? "yesterday" : `${n} days ago` } },
 };
 const T = k => (UI[lang] || UI.hi)[k];
+
+// Why a rider can believe a stranger's directions: the customer confirmed them, when,
+// and how many trips reached the door with this version (counts only).
+function renderTrust() {
+  const t = data && data.trust, el = $("#trust");
+  const at = t && t.published_at ? Date.parse(t.published_at) : NaN;
+  if (!route || isNaN(at)) { el.classList.add("hidden"); return; }
+  const A = T("ago"), mins = Math.max(0, Math.round((Date.now() - at) / 60000));
+  const w = mins < 2 ? A.now : mins < 60 ? A.m(mins) : mins < 24 * 60 ? A.h(Math.round(mins / 60)) : A.d(Math.round(mins / 1440));
+  el.innerHTML = `${ICON.check}<span>${esc(T("trust")(w, t.reached || 0))}</span>`;
+  el.lang = lang; el.classList.remove("hidden");
+}
 
 // ------------------------------------------------------------ load
 async function load() {
@@ -333,7 +380,7 @@ async function load() {
   if (sess.last_result && !sess.ended) renderResult(sess.last_result, { restored: true });
   else renderStart();
   renderHistory(sess.turns || []);
-  renderClock();
+  renderClock(); renderTrust();
   loadPack();
   clearInterval(statusTimer);
   statusTimer = setInterval(checkStatus, 20000);
@@ -354,8 +401,17 @@ async function checkStatus() {
 async function refreshRoute() {
   try {
     const d = await api(`/api/gk/orders/${encodeURIComponent(OID)}`, { headers: H });
+    const hadSteps = !!(route && (route.segments || []).length);
     data = d; route = d.route; routeKey = d.route_key || "";
-    renderPlaces(); drawSketch(); loadPack();
+    if (hadSteps && !(route && (route.segments || []).length)) {
+      // The customer deleted their directions: nothing of them stays on screen or in
+      // "Phir se" (reviewer, round 4).
+      try { player.stop(); } catch { }
+      route = null; pack = null; packAudio = new Map(); lastAudio = null; lastResult = null; sess = null;
+      $("#histList").innerHTML = ""; showArrows([]);
+      renderStart();
+    }
+    renderPlaces(); drawSketch(); loadPack(); renderTrust();
   } catch (e) { if (e.status === 410) showClosed(e.message); }
 }
 function showClosed(msg) {
@@ -364,7 +420,7 @@ function showClosed(msg) {
   // Nothing of the customer's route, name or address stays on this phone.
   route = null; pack = null; packAudio = new Map(); lastAudio = null; data = null; sess = null; lastResult = null; routeKey = "";
   $("#places").innerHTML = ""; $("#sketch").innerHTML = ""; $("#histList").innerHTML = ""; $("#bigText").textContent = "";
-  $("#ord").textContent = "GharKidhar"; $("#items").textContent = ""; $("#dest").textContent = "";
+  $("#ord").textContent = "GharKidhar"; $("#items").textContent = ""; $("#dest").textContent = ""; $("#trust").classList.add("hidden");
   $("#closedIc").innerHTML = ICON.check;
   $("#closedH").textContent = T("closedH");
   $("#closedMsg").textContent = /another rider/i.test(msg || "") ? T("closedRe") : /delivered/i.test(msg || "") ? T("closedDel") : (msg || "");
@@ -412,7 +468,7 @@ function offlineTap(lids) {
   player.stop(); captions.stop();
   if (r.kind === "step") {
     sess.position = r.step.from; sess.active_segment = r.step.id;
-    show({ kind: "", label: T("offLbl"), big: r.step.display, sub: r.closedStep ? T("offAlt") : (lang === "hi" && r.step.speak !== r.step.display ? r.step.speak : ""), options: [] });
+    show({ kind: "", label: T("offLbl"), big: r.step.display, sub: r.closedStep ? T("offAlt") : (lang === "hi" && r.step.speak !== r.step.display ? r.step.speak : ""), options: [], step: r.step.id });
     const a = packAudio.get(r.step.id), tid = "offline-" + Date.now();
     currentTurn = tid;
     if (a) player.play(a.slice(0), tid, isCurrent); else if (capsNow?.speech?.ready) $("#audioNote").classList.remove("hidden");
@@ -468,7 +524,7 @@ async function setLang(l, persist) {
   if (lastTurns) renderHistory(lastTurns);
   setMic($("#mic").dataset.state || "idle");
   if (!lastResult || ["clarify", "offer_choices"].includes(lastResult.action)) renderTry(!lastResult);
-  renderClock();
+  renderClock(); renderTrust();
   if (persist) loadPack();
   if (persist) {
     try { sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: l }, headers: H })).session; } catch { }
@@ -600,6 +656,19 @@ function micError(e) {
 }
 
 // Recovery messages sit UNDER the current step; the last confirmed step stays visible.
+// A reply that takes over 4 s: say so, and point at the place rings (taps work on a weak
+// signal and offline). Shown only while that turn is still the one being waited for.
+let slowTimer = null;
+function slowWatch(turnId) {
+  clearTimeout(slowTimer); $("#slowNote").classList.add("hidden");
+  if (turnId) slowTimer = setTimeout(() => {
+    if (isCurrent(turnId) && $("#mic").dataset.state === "thinking") { $("#slowNote").textContent = T("slowNet"); $("#slowNote").lang = lang; $("#slowNote").classList.remove("hidden"); }
+  }, 4000);
+}
+// "Phir se" twice for the same step plays it a little slower, like a person would.
+let again = { seg: null, n: 0 };
+function replayRate() { return again.n >= 2 ? 0.85 : 1; }
+
 function showRecovery(msg) {
   const n = $("#recoveryNote"); n.textContent = msg; n.classList.toggle("hidden", !msg);
   if (msg) setTimeout(() => n.scrollIntoView({ block: "nearest" }), 50);   // never left behind the bottom bars
@@ -616,6 +685,7 @@ async function submit({ text, audio, choice, handsfree, resynced, lids }) {
   if (!hf.on && rec.active) { clearTimeout(tapTimer); rec.discard(); rec.release(); }   // a chip/typed turn during a tap-to-talk recording
   player.stop();
   setMic("thinking");
+  slowWatch(turnId);
   $("#audioNote").classList.add("hidden");
   $("#try").innerHTML = "";
   const fd = new FormData();
@@ -631,6 +701,7 @@ async function submit({ text, audio, choice, handsfree, resynced, lids }) {
     catch (e) {
       if (e.status === 0 && attempt === 0) { await new Promise(res => setTimeout(res, 900)); continue; }  // same turn id: the server won't run it twice
       if (!isCurrent(turnId)) return;
+      slowWatch(null);
       setMic("idle"); hf.replyArrived();
       if (e.status === 410) return showClosed(e.message);
       if (e.status === 0 && lids && pack) { wasOffline = true; return offlineTap(lids.split(",")); }
@@ -654,6 +725,7 @@ async function submit({ text, audio, choice, handsfree, resynced, lids }) {
 
 function deliver(r, turnId, handsfree) {
   hf.replyArrived();
+  slowWatch(null);
   if (r.action === "stale") { setMic(hf.on ? "armed" : "idle"); return; }
   if (r.action === "stt_failed") {
     setMic(hf.on ? "armed" : "idle"); showRecovery(r.display);
@@ -667,7 +739,11 @@ function deliver(r, turnId, handsfree) {
   wasOffline = false;
   renderResult(r);
   renderHistory(null, r);
-  if (r.audio_b64) { lastAudio = { id: turnId, b64: r.audio_b64 }; player.play(b64bytes(r.audio_b64), turnId, isCurrent); }
+  // The host page shows the same "Why this reply?" next to the phone frames (same origin only).
+  if (parent !== window) try { parent.postMessage({ type: "gk-turn", oid: OID, turn_id: turnId, action: r.action, display: r.display, why: r.why || null, timing_ms: r.timing_ms || null }, location.origin); } catch { }
+  if (r.action === "repeat" && r.segment_id && r.segment_id === again.seg) again.n++;
+  else if (r.segment_id && ["instruct", "repeat"].includes(r.action)) again = { seg: r.segment_id, n: r.action === "repeat" ? 1 : 0 };
+  if (r.audio_b64) { lastAudio = { id: turnId, b64: r.audio_b64 }; player.play(b64bytes(r.audio_b64), turnId, isCurrent, r.action === "repeat" ? replayRate() : 1); }
   else { setMic(hf.on ? "armed" : "idle"); if (r.speak && r.tts_ok === false) $("#audioNote").classList.remove("hidden"); }
 }
 
@@ -683,7 +759,8 @@ function renderResult(r, { restored = false } = {}) {
   if (r.active_segment !== undefined) sess.active_segment = r.active_segment;
   if (r.action === "arrived") { sess.position = null; sess.active_segment = null; }
   if (r.blocked) sess.blocked = r.blocked;
-  show({ kind: k, label, big: r.display, sub, options: r.options || [], typing: r.offer_typing, handoff: r.offer_handoff, reason: r.reason, langOf: r.lang });
+  show({ kind: k, label, big: r.display, sub, options: r.options || [], typing: r.offer_typing, handoff: r.offer_handoff, reason: r.reason, langOf: r.lang,
+         step: ["instruct", "repeat"].includes(r.action) && r.segment_id ? r.segment_id : "" });
   if (["clarify", "offer_choices"].includes(r.action) && !(r.options || []).length) renderTry(false);
   // Steps left from here to the door (several starting points can meet, so count forward, not "x of y").
   setStepsLeft(r.segment_id);
@@ -704,10 +781,29 @@ function setStepsLeft(segId) {
   $("#stepOf").textContent = sg && left ? T("stepsLeft")(left) : "";
 }
 
-function show({ kind, label, big, sub, options, typing, handoff, reason, langOf }) {
+const TURN_SVG = {
+  left: '<path d="M10 6 4 12l6 6M4 12h11a5 5 0 0 1 5 5v2"/>',
+  right: '<path d="m14 6 6 6-6 6M20 12H9a5 5 0 0 0-5 5v2"/>',
+  straight: '<path d="m6 10 6-6 6 6M12 4v16"/>',
+  uturn: '<path d="M9 14 4 9l5-5M4 9h9a6 6 0 0 1 0 12h-2"/>',
+};
+function showArrows(kinds) {
+  const ol = $("#arrows"), t = T("turn");
+  ol.classList.toggle("hidden", !kinds.length);
+  ol.setAttribute("aria-label", kinds.map(k => t[k]).join(`, ${T("turnThen")} `));
+  ol.innerHTML = kinds.map(k => `<li aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${TURN_SVG[k]}</svg>${esc(t[k])}</li>`).join("");
+}
+
+function show({ kind, label, big, sub, options, typing, handoff, reason, langOf, step }) {
   $("#kind").className = "tag" + (kind === "q" ? " accent" : kind === "ok" ? " ok" : " solid");
   $("#kind").textContent = label;
   const bt = $("#bigText"); captions.stop(); bt.lang = langOf || lang;
+  // Arrows only for a known step of this route that doesn't start with "face X": on
+  // "Amul ki taraf muh karke khade ho. Left wali gali…" an arrow would say "left" before
+  // the rider has turned to face Amul (reviewer, round 2).
+  const seg = step && route ? (route.segments || []).find(s => s.id === step) : null;
+  const faces = seg && seg.facing && (typeof seg.facing === "string" ? seg.facing.trim() : Object.values(seg.facing).some(v => v && String(v).trim()));
+  showArrows(seg && !faces ? turnArrows(big) : []);
   bt.innerHTML = (big || "").split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w).join("");
   $("#subText").textContent = sub || ""; $("#subText").lang = "hi";
   $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${hasPhoto(o.id) ? `<img alt="" data-photo="${esc(o.id)}">` : ""}${esc(o.label)}</button>`).join("");
@@ -818,11 +914,13 @@ $("#typeForm").onsubmit = e => {
 $("#replayBtn").onclick = () => {
   player.unlock();
   if ($("#mic").dataset.state === "thinking" || hf.waiting) return;   // a new step is on its way; don't drop it
-  if (lastAudio && lastResult && lastAudio.id === lastResult.turn_id) { currentTurn = lastAudio.id; player.play(b64bytes(lastAudio.b64), lastAudio.id, isCurrent); return; }
+  if (lastResult && lastResult.segment_id === again.seg) again.n++;
+  const rate = replayRate();
+  if (lastAudio && lastResult && lastAudio.id === lastResult.turn_id) { currentTurn = lastAudio.id; player.play(b64bytes(lastAudio.b64), lastAudio.id, isCurrent, rate); return; }
   if (lastResult && lastResult.turn_id) {
     fetch(`/api/gk/orders/${OID}/audio?turn_id=${encodeURIComponent(lastResult.turn_id)}`, { headers: H })
       .then(r => r.status === 200 ? r.arrayBuffer() : null)
-      .then(b => { if (b) { currentTurn = lastResult.turn_id; player.play(b, lastResult.turn_id, isCurrent); } else $("#audioNote").classList.remove("hidden"); })
+      .then(b => { if (b) { currentTurn = lastResult.turn_id; player.play(b, lastResult.turn_id, isCurrent, rate); } else $("#audioNote").classList.remove("hidden"); })
       .catch(() => $("#audioNote").classList.remove("hidden"));
   }
 };
@@ -850,7 +948,14 @@ const RIDER_AV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path
 function histRow(t) {
   const [cls, txt] = TAGS[t.action] || ["soft", t.action || ""];
   return `<li class="tw"><span class="col" aria-hidden="true"><span class="av">${RIDER_AV}</span><span class="thread"></span></span><div><div class="who2"><b>${esc(T("you"))}</b></div><p class="said">${t.transcript === "repeat" ? `↻ ${esc(T("repeat"))}` : `“${esc(t.transcript || "")}”`}</p></div>
-    <span class="av app" aria-hidden="true">D</span><div><div class="who2"><b>GharKidhar</b><span class="tag ${cls}">${esc(txt)}</span></div><p>${esc(t.display || "")}</p></div></li>`;
+    <span class="av app" aria-hidden="true">D</span><div><div class="who2"><b>GharKidhar</b><span class="tag ${cls}">${esc(txt)}</span></div><p>${esc(t.display || "")}</p>${whyHtml(t.why)}</div></li>`;
+}
+const WK = { at: "At ", not: "Not ", to: "Going to ", passed: "Passed ", blocked: "Blocked: ", closed: "Closed? ", unknown: "Not on route: ", intent: "" };
+function whyHtml(w) {
+  if (!w) return "";
+  const chips = (w.understood || []).map(c => `<span class="wc ${esc(c.k)}">${esc((WK[c.k] || "") + c.t)}</span>`).join("");
+  return `<details class="why" lang="en"><summary>Why this reply?</summary><dl><dt>Heard</dt><dd>“${esc(w.heard || "")}”</dd>
+    <dt>Understood</dt><dd>${chips || "—"}<small>${esc(w.by || "")}</small></dd><dt>Decided</dt><dd>${esc(w.decided || "")}</dd></dl></details>`;
 }
 let lastTurns = null;
 function renderHistory(turns, add) {

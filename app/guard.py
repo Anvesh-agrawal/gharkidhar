@@ -155,6 +155,7 @@ RULES = [
     ("GET", r"^/api/gk/demo$", "demo", 0, 30),
     ("POST", r"^/api/gk/demo/(reset|stage)$", "reset", 0, 6),
     ("GET", r"^/api/gk/demo/qr$", "qr", 0, 20),
+    ("GET", r"^/api/gk/demo/last-turn$", "poll", 0, 120),
     # the first prototype (/classic) spends the same keys
     ("POST", r"^/api/ask$", "turn", 0, 20),
     ("POST", r"^/api/routes$", "classic", 0, 10),
@@ -224,10 +225,14 @@ payer: contextvars.ContextVar = contextvars.ContextVar("gk_payer", default=("", 
 # visitor's spend is ALSO capped across all their demos (security review, finding 4).
 payer_ip: contextvars.ContextVar = contextvars.ContextVar("gk_payer_ip", default="")
 stage_ids: set = set()
+# Which side of a demo spent it ("customer" or "rider"), for the host's cost-per-question
+# figure. Set with the payer when a credential is checked.
+side: contextvars.ContextVar = contextvars.ContextVar("gk_side", default="")
 
 
-def set_payer(sandbox: str) -> None:
+def set_payer(sandbox: str, who: str = "") -> None:
     payer.set((sandbox or "", bool(sandbox) and sandbox in stage_ids))
+    side.set(who)
 
 
 class Budget:
@@ -245,6 +250,7 @@ class Budget:
         self.public = {k: 0.0 for k in self.KINDS}    # spent by everyone but the stage demo
         self.by: dict[str, dict] = {}                  # per sandbox (memory only)
         self.by_ip: dict[str, dict] = {}               # per real visitor IP (memory only)
+        self.spend: dict[tuple, dict] = {}             # (sandbox, side) -> units, for the cost figure (memory only)
         self._saved = 0.0
 
     def limits(self) -> dict:
@@ -297,6 +303,10 @@ class Budget:
         with self.lock:
             self._roll()
             self.used[kind] += float(n)
+            sp = self.spend.setdefault((sb, side.get()), {k: 0.0 for k in self.KINDS})
+            sp[kind] += float(n)
+            if len(self.spend) > 5000:
+                self.spend.pop(next(iter(self.spend)))
             if not stage:
                 self.public[kind] += float(n)
                 d = self.by.setdefault(sb, {k: 0.0 for k in self.KINDS})
@@ -317,6 +327,12 @@ class Budget:
                 except Exception:
                     pass
 
+    def forget_spend(self, sandbox: str) -> None:
+        """A demo reset starts the cost figure again (its daily caps are NOT reset)."""
+        with self.lock:
+            for k in [k for k in self.spend if k[0] == sandbox]:
+                self.spend.pop(k, None)
+
     def reset(self):
         with self.lock:
             self.day = ""
@@ -324,6 +340,7 @@ class Budget:
             self.public = {k: 0.0 for k in self.KINDS}
             self.by = {}
             self.by_ip = {}
+            self.spend = {}
 
     def status(self) -> dict:
         """For the caller's own demo: what is left for THEM today."""

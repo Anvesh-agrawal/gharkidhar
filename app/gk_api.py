@@ -8,6 +8,7 @@ Storage: one JSON document per address and per order (same Supabase bucket as
 the original prototype, under gk/). The rider session lives inside the order
 document so a refresh restores it.
 """
+import logging
 import asyncio
 import base64
 import copy
@@ -22,10 +23,11 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from . import ai, config, demo_data, drafting, guard, hours, interpret, phrases, photos, safety, voice
+from . import ai, config, demo_data, drafting, explain, guard, hours, interpret, phrases, photos, safety, voice
 from .resolver import closed_now, instruction, lm_by_id, new_session, outgoing, resolve, unusable
 from .lang import DEVANAGARI
 
+log = logging.getLogger("gharkidr")
 router = APIRouter(prefix="/api/gk")
 _get_store: Callable = lambda: None
 _locks: dict[str, asyncio.Lock] = {}
@@ -103,7 +105,7 @@ def _owner(addr: dict, request: Request):
     if not _same(request.headers.get("x-owner-token") or "", addr.get("owner_token", "")):
         raise HTTPException(403, "This link can't edit this address")
     guard.remember(guard.tag(addr["owner_token"]))
-    guard.set_payer(addr.get("sandbox", ""))     # paid calls in this request are billed to this demo
+    guard.set_payer(addr.get("sandbox", ""), "customer")     # paid calls in this request are billed to this demo
 
 
 ENDED_MSG = {"delivered": "This order was delivered. Its directions are closed to protect the customer's home.",
@@ -123,7 +125,7 @@ def _rider(order: dict, request: Request):
     if order.get("status") == "delivered":
         raise HTTPException(410, ENDED_MSG["delivered"])
     guard.remember(guard.tag(order["rider_token"]))
-    guard.set_payer(order.get("sandbox", ""))
+    guard.set_payer(order.get("sandbox", ""), "rider")
 
 
 def _check_version(addr: dict, version: Optional[int]):
@@ -209,11 +211,17 @@ def session_view(s: Optional[dict]) -> Optional[dict]:
     return {k: s.get(k) for k in ("id", "rev", "lang", "position", "active_segment", "blocked", "pending",
                                   "last_seq", "last_result", "ended", "ended_reason", "started_at")} | {
         "turns": [{k: t.get(k) for k in ("turn_id", "at", "transcript", "action", "display", "segment_id")}
-                  for t in s.get("turns", [])[-12:]]}
+                  | {"why": (t.get("result") or {}).get("why")} for t in s.get("turns", [])[-12:]]}
+
+
+# The notice the customer agrees to by saving (shown above "Save for riders"). Its id is
+# stored with the time on every save, so it's clear which wording they saw.
+CONSENT_NOTICE = "privacy-v1 (12 Dec 2026)"
 
 
 def address_view(addr: dict) -> dict:
-    out = {k: addr.get(k) for k in ("id", "label", "customer_name", "address_text", "partner", "rev", "updated_at", "demo")}
+    out = {k: addr.get(k) for k in ("id", "label", "customer_name", "address_text", "partner", "rev", "updated_at", "demo",
+                                    "consent")}
     out["demo_script"] = addr.get("demo_script") if addr.get("demo") else ""
     out["published"] = copy.deepcopy(addr.get("published"))
     out["draft"] = copy.deepcopy(addr.get("draft"))
@@ -579,6 +587,7 @@ async def demo_reset(request: Request, response: Response):
         sb = await _new_sandbox(guard.client_ip(request))
     else:
         await _seed_sandbox(sb, reset=True)
+        guard.budget.forget_spend(sb["id"])     # the cost figure starts again with the questions
         if sb.get("clock"):
             async with _sb_lock:
                 sb = await get_doc(f"gk/sandboxes/{sb['id']}") or sb
@@ -687,7 +696,40 @@ async def demo_metrics(request: Request):
         tot["questions_answered"] += sum(1 for q in a.get("inbox", []) if q.get("status") == "answered")
     g.sort()
     tot["median_guidance_s"] = round(g[len(g) // 2] / 1000) if g else None
+    rider = _cost_inr(guard.budget.spend.get((sb["id"], "rider")), "rider")
+    cust = (_cost_inr(guard.budget.spend.get((sb["id"], "customer")), "customer")
+            + _cost_inr(guard.budget.spend.get((sb["id"], "setup")), "customer"))
+    tot["cost"] = {"rider_inr": round(rider, 4), "customer_inr": round(cust, 4),
+                   "per_question_inr": round(rider / tot["turns"], 4) if tot["turns"] else None,
+                   "prices_checked": config.PRICES_CHECKED, "usd_inr": config.USD_INR}
     return tot
+
+
+def _cost_inr(units: Optional[dict], side: str) -> float:
+    """What this demo's paid calls would cost at list prices (config.PRICE_*), in rupees.
+    Cached voice replies cost nothing, so repeat trips get cheaper."""
+    u = units or {}
+    stt = config.PRICE_STT_PER_HOUR.get(config.ASK_STT_PROVIDER if side == "rider" else config.STT_PROVIDER, 0.22)
+    usd = (u.get("groq_tokens", 0) * config.PRICE_GROQ_PER_M_TOKENS / 1e6
+           + u.get("tts_chars", 0) * config.PRICE_TTS_PER_1K_CHARS / 1e3
+           + u.get("stt_seconds", 0) * stt / 3600)
+    return usd * config.USD_INR
+
+
+@router.get("/demo/last-turn")
+async def demo_last_turn(request: Request, order: str):
+    """The latest rider turn of one order in the caller's OWN sandbox, for the host
+    page's "Why this reply?" card (a rider on a phone isn't in the page's iframe)."""
+    sb = await _my_sandbox(request)
+    if not sb or order not in sb["orders"]:
+        raise HTTPException(404, "Open the demo first")
+    o = await get_doc(f"gk/orders/{sb['orders'][order]}") or {}
+    turns = (o.get("session") or {}).get("turns") or []
+    if not turns:
+        return {"turn": None}
+    t, r = turns[-1], turns[-1].get("result") or {}
+    return {"turn": {"turn_id": t.get("turn_id"), "at": t.get("at"), "action": t.get("action"), "display": t.get("display"),
+                     "why": r.get("why"), "timing_ms": r.get("timing_ms")}}
 
 
 @router.get("/demo/qr")
@@ -1042,6 +1084,7 @@ async def publish(aid: str, body: Ver, request: Request):
         route.update({"rev": rev, "published_at": _now(), "translation_issues": issues})
         addr["rev"], addr["published"], addr["draft"] = rev, route, None
         addr.setdefault("history", []).append({"rev": rev, "published_at": route["published_at"]})
+        addr["consent"] = {"notice": CONSENT_NOTICE, "at": route["published_at"]}
         addr["updated_at"] = _now()
         gone = _gc_photos(addr)
         await save_doc(f"gk/addresses/{aid}", addr)
@@ -1081,13 +1124,50 @@ async def delete_directions(aid: str, request: Request):
     async with _lock(aid):
         addr = await _address(aid)
         _owner(addr, request)
+        voices = _spoken_texts(addr)
         addr["draft"], addr["published"] = None, None
         addr["history"].append({"rev": None, "deleted_at": _now()})
+        addr["inbox"] = []                 # rider questions quote the old directions' places
         gone = addr.get("photo_keys", [])
         addr["photo_keys"] = []
         await save_doc(f"gk/addresses/{aid}", addr)
+    # The riders' sessions held the old steps (last reply, turn history, "why" notes): drop
+    # them, so an open rider screen starts fresh and nothing from the deleted directions is
+    # shown again (reviewer, round 3). Taken after the address lock, never inside it.
+    for oid in addr.get("order_ids", []):
+        async with _lock(oid):
+            o = await get_doc(f"gk/orders/{oid}")
+            if o and o.get("session"):
+                o["session"] = None
+                await save_doc(f"gk/orders/{oid}", o)
     await _delete_blobs(gone)     # photos go with the directions
+    try:
+        voice.forget(voices)      # and so do the voice clips made from them
+    except OSError as e:          # the directions are already gone; a stuck file is only logged
+        log.warning("voice clips not deleted: %s", type(e).__name__)
     return {"ok": True, "address": address_view(addr)}
+
+
+def _spoken_texts(addr: dict) -> list[tuple[str, str]]:
+    """Every (text, language) this address's steps were spoken as: the rider's step in
+    each language and the customer's read-back. Lines that are also in the shared sample
+    routes stay, so deleting one judge's copy never removes another judge's voices."""
+    out = set()
+    for route in (addr.get("published"), addr.get("draft")):
+        for seg in (route or {}).get("segments", []):
+            for lang in ("hi", "mr", "en"):
+                try:
+                    out.add((instruction(route, seg, lang)[0], lang))
+                except Exception:   # noqa: BLE001  a half-edited draft step: skip it
+                    pass
+            out.add((" ".join(x for x in [(seg.get("facing") or {}).get("hi", ""), (seg.get("text") or {}).get("hi", "")] if x), "hi"))
+    shared = set()
+    for route in (demo_data.RAILWAY_ROUTE, demo_data.SECOND_ROUTE):
+        for seg in route["segments"]:
+            for lang in ("hi", "mr", "en"):
+                shared.add((instruction(route, seg, lang)[0], lang))
+            shared.add((" ".join(x for x in [(seg.get("facing") or {}).get("hi", ""), (seg.get("text") or {}).get("hi", "")] if x), "hi"))
+    return sorted(t for t in out - shared if t[0])
 
 
 @router.get("/addresses/{aid}/audio")
@@ -1375,9 +1455,14 @@ async def live_status(aid: str, request: Request):
         arrived = s.get("ended_reason") == "arrived"
         if age > LIVE_STALE_S or (s.get("ended") and not arrived) or (arrived and age > ARRIVED_SHOW_S):
             continue
-        seg = segs.get(s.get("active_segment") or "")
+        if not route.get("segments") and not arrived:
+            continue            # directions deleted: no place names from them (optional tier)
+        # Place names only from the directions the rider was guided by: a re-recording can
+        # reuse ids like l1 for a different place.
+        cur = s.get("rev") == route.get("rev")
+        seg = segs.get(s.get("active_segment") or "") if cur else None
         out.append({"order": o.get("display_id") or oid, "state": "arrived" if arrived else "guiding",
-                    "at": lms.get(s.get("position") or "", {}).get("name") if s.get("position") else None,
+                    "at": lms.get(s.get("position") or "", {}).get("name") if cur and s.get("position") else None,
                     "step": (seg or {}).get("text", {}).get("hi_latn") if seg else None,
                     "step_en": (seg or {}).get("text", {}).get("en") if seg else None,
                     "next": lms.get((seg or {}).get("to") or "", {}).get("name") if seg and seg.get("to") != "home" else ("Home" if seg else None),
@@ -1494,9 +1579,25 @@ async def get_order(oid: str, request: Request):
             "address": {k: addr.get(k) for k in ("label", "address_text", "customer_name")},
             "route": rider_route_view(addr.get("published")),
             "route_key": _route_key(addr.get("published")),
+            "trust": await _trust(addr),
             "demo_clock": await _clock(order),
             "session": session_view(order.get("session")),
             "strings": phrases.client_strings(), "capabilities": capabilities()}
+
+
+async def _trust(addr: dict) -> Optional[dict]:
+    """For the rider's trust line: when the customer confirmed these directions, and how
+    many trips reached the door with THIS version (all orders to the address). Counts
+    only; no other rider's or order's details."""
+    pub = addr.get("published")
+    if not pub:
+        return None
+    oids = (addr.get("order_ids") or [])[-20:]
+    docs = await asyncio.gather(*(get_doc(f"gk/orders/{oid}") for oid in oids))
+    # One per rider per order: a restarted session or a second "pahunch gaya" isn't another trip.
+    seen = {(oid, a.get("rider") or a.get("at")) for oid, d in zip(oids, docs)
+            for a in ((d or {}).get("metrics") or {}).get("arrivals") or [] if a.get("rev") == pub.get("rev")}
+    return {"published_at": pub.get("published_at"), "reached": len(seen)}
 
 
 class SessionIn(BaseModel):
@@ -1663,6 +1764,8 @@ async def rider_turn(
                        "position": s.get("position"), "active_segment": s.get("active_segment"),
                        "blocked": s.get("blocked", []),
                        "route_rev": (route or {}).get("rev")})
+        result["why"] = explain.explain(result, it, route, transcript or choice or "", engine)
+        result["timing_ms"] = {"stt": stt_ms, "interpret_and_decide": interp_ms}
         s["last_seq"] = seq
         prev = s.get("last_result") or {}
         if result["action"] not in ("ack", "repeat"):
@@ -1680,6 +1783,8 @@ async def rider_turn(
         if result["action"] == "arrived" and s.get("id") not in m.setdefault("arrived_sessions", []):
             m["completed"] += 1                        # once per rider session (finding 9)
             m["arrived_sessions"].append(s.get("id"))
+            m["arrivals"] = (m.get("arrivals") or [])[-49:] + [{"rev": (route or {}).get("rev"), "at": _now(),
+                                                                "rider": guard.tag(order["rider_token"])[:16]}]
             m["arrived_sessions"] = m["arrived_sessions"][-50:]
             try:
                 m["guidance_ms"].append(int((datetime.now(timezone.utc) - datetime.fromisoformat(s["started_at"])).total_seconds() * 1000))
@@ -1830,6 +1935,7 @@ async def offline_step_audio(oid: str, sid: str, request: Request, lang: str = "
     seg = next((x for x in route.get("segments", []) if x["id"] == sid), None)
     if not seg or not seg.get("confirmed", True) or sid in unusable(route):
         raise HTTPException(404, "No such step")
+    guard.side.set("setup")       # made once per route and language, not per question (cost figure)
     mp3 = await voice.speak(instruction(route, seg, lang)[0], lang)
     if not mp3:
         return Response(status_code=204)

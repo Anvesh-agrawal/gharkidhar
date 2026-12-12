@@ -77,6 +77,14 @@
   .stat { background: var(--card-2); border-radius: 14px; padding: 12px; }
   .stat b { display: block; font: 800 24px/1.1 var(--font-display); letter-spacing: -.02em; }
   .stat span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; display: block; margin-top: 4px; }
+  .why3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .why3 li { background: var(--card-2); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+  .why3 li > b { display: block; font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 3px; }
+  .why3 li small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+  .why3 .q { font-weight: 700; }
+  .wc { display: inline-block; margin: 0 4px 4px 0; padding: 2px 9px; border-radius: 10px; background: var(--card); border: 1.5px solid var(--line-strong); font-size: 13px; font-weight: 700; }
+  .wc.not, .wc.blocked, .wc.closed { border-color: var(--bad); }
+  .wc.at { border-color: var(--ok); }
   .steps { list-style: none; margin: 0; padding: 0; font-size: 14px; counter-reset: t; }
   .steps li { counter-increment: t; position: relative; padding: 0 0 10px 32px; }
   .steps li::before { content: counter(t); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
@@ -163,6 +171,15 @@
         <ol class="track" id="track"></ol>
       </div>
     </section>
+    <section class="card" aria-labelledby="whyH">
+      <h2 id="whyH">Why this reply?</h2>
+      <p class="note" id="whyEmpty" style="margin:0">Ask the rider app something. The AI only reads the words; code picks a step the customer confirmed, or asks.</p>
+      <ol class="why3 hidden" id="whyFlow" aria-live="polite">
+        <li><b>Heard</b><span class="q" id="whyHeard"></span></li>
+        <li><b>Understood</b><span id="whyUnd"></span><small id="whyBy"></small></li>
+        <li><b>Decided</b><span id="whyDec"></span><small id="whyTime"></small></li>
+      </ol>
+    </section>
     <section class="card" aria-labelledby="numH">
       <h2 id="numH">This demo, so far</h2>
       <div class="stats" id="stats"></div>
@@ -235,6 +252,7 @@ function urls(o) {
   };
 }
 function show(o) {
+  if (cur && cur.order_id !== o.order_id) resetWhy();
   cur = o;
   const u = urls(o);
   if ($("#fCustomer").getAttribute("src") !== u.customer) $("#fCustomer").src = u.customer;
@@ -244,6 +262,31 @@ function show(o) {
   $("#ordItems").textContent = `${o.items} · ${o.customer_name}`;
   renderTrack(null); renderTry(); renderPlat(); poll();
 }
+// ---------------------------------------------------------------- "Why this reply?"
+// From the rider iframe right away (postMessage, same origin), or from the server for a
+// rider on a phone (poll). Built by the server from validated ids and its own reason.
+const WK = { at: "At ", not: "Not ", to: "Going to ", passed: "Passed ", blocked: "Blocked: ", closed: "Closed? ", unknown: "Not on route: ", intent: "" };
+let lastWhy = null;
+function resetWhy() { lastWhy = null; $("#whyFlow").classList.add("hidden"); $("#whyEmpty").classList.remove("hidden"); }
+function renderWhy(t) {
+  if (!t || !t.why || t.turn_id === lastWhy) return;
+  lastWhy = t.turn_id;
+  const w = t.why, tm = t.timing_ms || {};
+  $("#whyHeard").textContent = `“${w.heard || ""}”`;
+  $("#whyUnd").innerHTML = (w.understood || []).map(c => `<span class="wc ${esc(c.k)}">${esc((WK[c.k] || "") + c.t)}</span>`).join("") || "—";
+  $("#whyBy").textContent = w.by ? `By: ${w.by}` : "";
+  $("#whyDec").textContent = w.decided || "";
+  const sec = ms => (ms / 1000).toFixed(2) + " s";
+  const parts = [tm.stt ? `hearing ${sec(tm.stt)}` : "", tm.interpret_and_decide != null ? `understanding + deciding ${sec(tm.interpret_and_decide)}` : "", tm.tts > 5 ? `voice ${sec(tm.tts)}` : ""].filter(Boolean);
+  $("#whyTime").textContent = parts.length ? "Server time: " + parts.join(" · ") : "";
+  $("#whyEmpty").classList.add("hidden"); $("#whyFlow").classList.remove("hidden");
+}
+addEventListener("message", e => {
+  if (e.origin !== location.origin || e.source !== $("#fRider").contentWindow) return;
+  const d = e.data;
+  if (!d || d.type !== "gk-turn" || !cur || d.oid !== cur.order_id) return;
+  renderWhy(d);
+});
 function renderPlat() {
   const delivered = cur && cur.status === "delivered";
   $("#deliverBtn").classList.toggle("hidden", delivered);
@@ -282,7 +325,7 @@ async function load(reset = false) {
   if (keep && demo.orders.some(o => o.display_id === keep)) pick.value = keep;
   $("#stageTag").classList.toggle("hidden", !demo.stage);
   const o = demo.orders.find(x => x.display_id === pick.value) || demo.orders[0];
-  if (reset) { $("#fCustomer").removeAttribute("src"); $("#fRider").removeAttribute("src"); }
+  if (reset) { $("#fCustomer").removeAttribute("src"); $("#fRider").removeAttribute("src"); resetWhy(); }
   show(o);
 }
 pick.onchange = () => show(demo.orders.find(o => o.display_id === pick.value));
@@ -345,10 +388,17 @@ async function poll() {
     renderTrack(live.orders.filter(x => x.order === cur.display_id));
   } catch { }
   try {
+    const lt = await api(`/api/gk/demo/last-turn?order=${encodeURIComponent(cur.display_id)}`);
+    if (lt.turn) renderWhy(lt.turn);
+  } catch { }
+  try {
     const m = await api("/api/gk/demo/metrics");
     const med = m.median_guidance_s == null ? "–" : m.median_guidance_s < 90 ? `${Math.round(m.median_guidance_s)} s` : `${Math.round(m.median_guidance_s / 60)} min`;
     const st = [[m.arrived_without_call, "riders reached the door without a call"], [med, "median time from first question to the door"],
                 [m.interruptions, "corrections mid-reply handled"], [m.questions_answered + "/" + (m.questions_open + m.questions_answered), "rider questions answered by the customer"]];
+    const rs = v => v == null ? "–" : `₹${v < 0.1 ? v.toFixed(3) : v.toFixed(2)}`, co = m.cost || {};
+    if (co.per_question_inr != null) st.push([rs(co.per_question_inr), `AI + voice per rider question, at list prices (${co.prices_checked || ""})`]);
+    if (co.customer_inr > 0) st.push([rs(co.customer_inr), "one-time per address: recording, steps, translations, step voices"]);
     const why = Object.entries(m.handoff_reasons || {}).sort((a, b) => b[1] - a[1])[0];
     $("#stats").innerHTML = st.map(([n, t]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("") +
       (why ? `<div class="stat" style="grid-column:1/-1"><span>Most common reason a rider needed the customer</span><b style="font-size:16px">${esc(why[0].replace(/_/g, " "))} · ${esc(why[1])}×</b></div>` : "");

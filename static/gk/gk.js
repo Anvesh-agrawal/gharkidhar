@@ -309,7 +309,7 @@ class Player {
     if (was) this.onstate?.("stopped");
     return was;
   }
-  async play(bytes, turnId, isCurrent) {
+  async play(bytes, turnId, isCurrent, rate = 1) {
     this.stop();
     const gen = this.gen;
     if (!bytes) return false;
@@ -320,14 +320,77 @@ class Player {
       if (gen !== this.gen || (isCurrent && !isCurrent(turnId))) return false;     // superseded while decoding
       const src = this.ctx.createBufferSource();
       src.buffer = buf; src.connect(this.ctx.destination);
+      if (rate !== 1) src.playbackRate.value = rate;     // "phir se bolo" twice: a little slower
       src.onended = () => { if (this.src === src) { this.src = null; this.turn = null; this.onstate?.("ended"); } };
       src.start(0);
       this.src = src; this.turn = turnId;
-      this.onstate?.("playing", performance.now(), buf.duration);
+      this.onstate?.("playing", performance.now(), buf.duration / rate);
       return true;
     } catch { this.onstate?.("failed"); return false; }
   }
 }
+// ---------------------------------------------------------------- turn arrows
+// Arrows next to a step, read only from the customer's own words in the step (never
+// guessed): in the order they're said, at most three. FAILS CLOSED: if the step has any
+// "not / don't / avoid / instead" word anywhere, no arrows are shown at all, so an arrow
+// can never point the way a step says not to go (BUG-018 class, reviewer). Also left out:
+// a place that will be on one side ("Shiv Mandir left mein aayega", "will be on your
+// left") and English "right" meaning "exactly" ("right in front", "that's right").
+const _E = "(?=$|[\\s,.!?;:])";               // a word end that also works after Devanagari
+const TURN_WORDS = [
+  ["uturn", new RegExp("\\b(?:ulta|ulte|ultaa|wapas|vapas)\\s+(?:mudna|mudke|mudo|mud|ghumo|ghoom)|\\bu[\\s-]?turn\\b|\\bturn\\s+(?:around|back)\\b|(?:उल्टा|उलटा|वापस)\\s*मुड़|मागे\\s*वळ|यू[\\s-]?टर्न", "giu")],
+  ["left", new RegExp("\\bleft\\b|\\bbaa?(?:yein|yen|ein|ye|yi)\\b|(?:डावीकडे|डावीकडं|डाव्या|डावी|बाएं|बायें|बाईं|बाएँ|लेफ्ट)" + _E, "giu")],
+  ["right", new RegExp("\\bright\\b|\\bdaa?(?:yein|yen|ein|ye|yi)\\b|(?:उजवीकडे|उजवीकडं|उजव्या|उजवी|दाएं|दायें|दाईं|दाएँ|दाहिने|राइट)" + _E, "giu")],
+  ["straight", new RegExp("\\b(?:seedha|seedhe|sidha|sidhe|straight|aage\\s+chalo|aage\\s+jao|aage\\s+badho)\\b|(?:सीधा|सीधे|सरळ)" + _E, "giu")],
+];
+// Any of these anywhere in the step: show no arrows.
+const TURN_BLOCK = new RegExp("\\b(?:mat|nahi|nahin|nai|nhi|na|don't|dont|do\\s+not|not|never|no|avoid|instead|ignore|skip|wrong|galat|jagah|bajaye|except|unless"
+  // either/or and time-dependent steps ("raat ko left lo, din mein right lo", "warna right"): arrows
+  // in a row would read as a sequence (reviewer, round 5)
+  + "|agar|warna|varna|otherwise|else|or|if|ya|yaa|chahe|raat|din|night|daytime|morning|evening)\\b"
+  + "|(?<![\\u0900-\\u097F])(?:ना|नाही|नको|नका|नहीं|नही|मत|बजाय|ऐवजी|जागी|चुकीच|गलत|अगर|वरना|नाहीतर|किंवा|जर|रात|रात्री|दिन|दिवसा|सकाळी|संध्याकाळी)" + _E
+  + "|(?<![\\u0900-\\u097F])या(?=\\s+\\S)", "iu");   // Hindi "या" = or; a Marathi "सरळ या." (come straight) at the end still counts
+// "Face X first" wording anywhere in the step: the turn depends on which way the rider
+// faces, so an arrow before they've turned would mislead (reviewer, round 2).
+const TURN_FACE = /\b(?:mu+n?h|mooh|peeth|pith)\s*kar|\b(?:facing|face\s+(?:the|towards?|it)|with\s+your\s+back|back\s+to)\b|मुँह\s*कर|मुंह\s*कर|पीठ\s*कर|तोंड\s*करून|पाठ\s*करून/iu;
+const SIDE_AFTER = new RegExp("^\\s*(?:side\\s+|hand\\s+side\\s+|haath\\s+)?(?:mein|me|main|pe|par|ko|par\\s+hi)?\\s*(?:aayega|aayegi|aaega|aaegi|milega|milegi|dikhega|dikhegi|hoga|hogi|hai|padega|padegi)\\b|^\\s*(?:ला|च्या\\s+बाजूला|बाजूला|कडे|हाताला)?\\s*(?:येईल|आहे|दिसेल|लागेल)" + _E, "iu");
+// English "right" that isn't a direction: "right in front", "right there", "that's right", "Right?"
+const RIGHT_ADV_AFTER = /^\s*(?:\?|in\b|there\b|here\b|next\b|after\b|before\b|behind\b|opposite\b|outside\b|beside\b|by\b|across\b|now\b|away\b|ahead\b|near\b|under\b|over\b|at\s+the\s+(?:end|corner|gate|start)\b)/i;
+const RIGHT_TURN_BEFORE = /\b(?:turn|take|go|keep|bear|head|first|second|third|next|the|your|to)\s+$/i;
+const RIGHT_ADV_BEFORE = /\b(?:all|that's|thats|is\s+it|you're|you\s+are|it's)\s+$/i;
+const SIDE_BEFORE = /(?:will\s+be|'ll\s+be|is|are|it's|you'll\s+see\s+it|see\s+it)\s+on\s+(?:your|the)\s+$/i;
+// Also no arrows when the step places something on a side ("Amul bayen haath pe", "on
+// your left", "keep Amul on your left", "Right side mein Amul") or turns back without
+// saying U-turn ("peeche mud ke left"): the arrow could point the wrong way (reviewer, round 3).
+const TURN_SIDE = /\b(?:haath|hath|haat|rakh|rakho|rakhna|keep|side|on\s+your|on\s+the\s+(?:left|right))\b|हाथ|हाताला|हाताच्या|हातावर|बाजूला|बाजू|साइड|रख/iu;
+const TURN_BACK = /\b(?:peeche|pichhe|piche|peechhe)\s+mu?d|\bpalat|\bgh(?:oo|u)m\s*ke|\b(?:wapas|vapas|waapas)\s+(?:aa|aake|aao|aana|ja|jao|jaake|jake|chalo|jana|jaana)\b|\b(?:laut|lout)\w*|\b(?:come|go|walk|head)\s+back\b|\bback\s+(?:out|up)\b|\breverse|पीछे\s*मुड़|पीछे\s*मुड|पलट|घूम\s*के|मागे\s*फिर|वापस\s*(?:आ|जा)|लौट|परत\s*(?:या|जा|ये|फिर)/iu;
+// A direction counts only right next to a turn verb: "right lo", "left mudo", "seedha
+// chalo", "उजवीकडे वळा", "बाएं मुड़ें", "turn left", "take the first right", "go straight".
+const TURN_VERB_AFTER = /^\s*(?:(?:wali|wala|wale|taraf|side|ki|ke|को|की|वाली|वाले|कडे|च्या)\s+){0,1}(?:lo|le|lena|lijiye|lein|mudo|mud|mudna|mudiye|mudke|mudo|ghumo|ghoomo|jao|jaiye|jaana|jana|chalo|chaliye|chalte|aao|aaiye|aana|ghuso|nikalo|badho|लो|लें|लीजिए|मुड़ो|मुड़ें|मुड़|मुडो|मुडें|मुड|घूमो|जाओ|जाएं|जाइए|जाएँ|चलो|चलें|चलिए|आओ|आइए|वळा|वळ|वळून|घ्या|जा|या|चला|जावा)(?=$|[\s,.!?;:।])/iu;
+const TURN_VERB_BEFORE = /\b(?:turn|take|go|head|bear|veer)\s+(?:(?:the|a|your|first|second|third|next|1st|2nd|3rd)\s+){0,2}$/i;
+function turnArrows(text) {
+  const t = String(text || ""), hits = [];
+  if (TURN_BLOCK.test(t) || TURN_FACE.test(t) || TURN_SIDE.test(t) || TURN_BACK.test(t)) return [];
+  for (const [kind, re] of TURN_WORDS) {
+    re.lastIndex = 0;
+    for (let m; (m = re.exec(t));) {
+      const after = t.slice(m.index + m[0].length, m.index + m[0].length + 30), before = t.slice(Math.max(0, m.index - 30), m.index);
+      let k = kind;
+      if (k === "straight" && /^\s*haath/i.test(after)) k = "right";     // "seedhe haath" = right hand
+      if ((k === "left" || k === "right") && (SIDE_AFTER.test(after) || SIDE_BEFORE.test(before))) continue;
+      if (k === "right" && /^right$/i.test(m[0]) && !RIGHT_TURN_BEFORE.test(before) && (RIGHT_ADV_AFTER.test(after) || RIGHT_ADV_BEFORE.test(before))) continue;
+      // All or nothing: a direction without its own turn verb ("pehle right lo phir left")
+      // means the arrows would leave a turn out, so show none (reviewer, round 4).
+      if (k !== "uturn" && !TURN_VERB_AFTER.test(after) && !TURN_VERB_BEFORE.test(before)) return [];
+      hits.push({ kind: k, at: m.index });
+    }
+  }
+  hits.sort((a, b) => a.at - b.at);
+  const out = [];
+  for (const h of hits) if (!out.length || out[out.length - 1].kind !== h.kind) out.push(h);
+  return out.length > 3 ? [] : out.map(h => h.kind);
+}
+
 function b64bytes(b64) {
   const bin = atob(b64); const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);

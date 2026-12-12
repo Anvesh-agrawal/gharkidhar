@@ -63,6 +63,10 @@
 - On the customer view: "Riders asked you" shows the question. Type "Big Bazaar se seedha aao, signal ke baad right, Shiv Mandir dikhega" and tap **Add as a draft step**.
 - Point at the orange "New · from a rider's question" rows: "Nothing reaches riders until I check and Save." Tap **Save for riders**.
 
+**Why this reply? (15 s, right after any rider turn):** point at the host's **Why this reply?** card: *Heard* (the rider's words), *Understood* (the saved place it matched, or "not East Gate"), *Decided* (which rule picked the customer's step). "The AI fills in fields. Code picks a step the customer confirmed, and it can show its working." The same panel is under every reply in the rider's **Earlier turns**.
+
+**Cost (5 s, in "This demo, so far"):** "AI + voice per rider question" in rupees at list prices, and the customer's one-time setup. Voice for a saved step is cached, so the second rider to the same door costs less.
+
 **Photo + live status (15 s):** tap **Add photo** on Shiv Mandir. On the rider view, the photo appears under the next step. The customer card shows "Rider is at Apollo Medical · Next: Shiv Mandir": landmark only, never GPS.
 
 **Pick one or two of these if a judge asks "what about…?" (each about 15 s, order GK-2077):**
@@ -71,5 +75,12 @@
 - *No signal:* open the rider page, wait for it to load, then turn on airplane mode on the phone. Tap a place: the step still shows and plays. Turn signal back on: "Network wapas aa gaya. Abhi aapko kya dikh raha hai?"
 - *Access ends:* tap **Mark delivered**. Within 20 s the rider phone shows "Directions closed", and the route is gone from the phone.
 - *Unsafe step:* in the customer view, type a step "Mandir ke peeche patri cross karke aao". It turns red, and Save is refused: "Riders won't be told to cross or walk on railway tracks."
+
+**Numbers you can say (all measured; say which):**
+- **Wrong directions: 0.** 216 rider sentences (Hindi, Marathi, English, Hinglish, Devanagari, typos, negations, destinations, closures, "closed, can't go", "where is Amul") with the built-in rules: 216 right, 0 wrong.
+- **With the Groq model:** 39 of 40 right on the first run. The one wrong step (a closed lane lost when combining the model and rules) was traced, fixed in code and re-checked: 6 of 6. Say it this way; it shows the test set doing its job. Details in `docs/eval_results.md`.
+- **Speed:** about **2 s** from the end of the rider's speech to the first sound: median 2.15 s in the demo video, 1.6 s in an earlier browser test (5 turns). The server's own part is about 1.25 s. Don't quote 1.25 s as "end to end": a judge timing it with a phone will get the bigger number.
+- **Tests:** the full offline suite (`pytest -q`) and the browser tests pass; the count is in `docs/VERIFICATION.md`.
+- **Not measured yet:** real riders, real streets, real phones in a station crowd. Say so if asked.
 
 **If something fails on stage:** the instruction is always on screen, typing always works, and the status line says what's off. Keep going in text.

@@ -166,6 +166,13 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
 
     lms = lm_by_id(route)
     intent = it.get("intent", "unclear")
+    # A rider who says a way is closed is never sent down it, whatever else the sentence
+    # says ("मार्केट गली बंद है, बस डिपो पे हूँ" read as a plain location gave the closed
+    # lane, BUG-050). A known closed segment turns a location report into "blocked", whose
+    # branch starts from the place they named and takes the customer's other way.
+    bsegs = {x["id"] for x in route["segments"]} & set((it.get("blocked") or {}).get("segment_ids") or [])
+    if bsegs and intent in ("location", "passed", "not_seen", "unclear", "vague", "destination"):
+        intent = "blocked"
     pend = s.get("pending") or None
     denied = [i for i in it.get("denied", []) if i in lms]
     never = unusable(route)
@@ -251,10 +258,26 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
         return ask("conflict", "conflict", ids), s
 
     # --- answers to an open question by feature ("School wala") ---
-    if pend and pend.get("options") and intent not in ("arrived", "repeat", "blocked", "ack") and not it.get("at"):
+    # "Depot wala" answering "which Apollo?" names the Bus Depot only as the shop's
+    # feature: with a "wala" answer to that question, the feature wins (eval set s12).
+    if pend and pend.get("options") and intent not in ("arrived", "repeat", "blocked", "ack") and (
+            not it.get("at") or (pend.get("kind") == "dup" and _feature_answer(transcript, route, pend["options"])
+                                 and _only_option_words(route, pend["options"], it.get("at")))):
         hit = _feature_match(route, pend["options"], transcript, it.get("denied"))
         if hit:
             return at(hit), s
+    # "Mandir wala" to "which Apollo?": a "wala" about a place that is neither option nor
+    # in their descriptions. Ask the same question again, don't start from the mandir
+    # (reviewer, round 3).
+    if pend and pend.get("kind") == "dup" and pend.get("options") and _wala_on_other_place(route, transcript, pend["options"]):
+        g = [i for i in pend["options"] if i in lms]
+        if len(g) > 1 and all(lms[i].get("feature") for i in g):
+            name, attempts = lms[g[0]]["name"], pend.get("attempts", 0) + 1
+            if attempts >= 2:
+                return ask("dup", "which_dup", g, name=name), s
+            s["pending"] = {"kind": "dup", "options": g, "attempts": attempts}
+            return _result("clarify", lang, phrases.say("which_dup", lang, name=name, opts=[lms[i]["feature"] for i in g]),
+                           options=[{"id": i, "label": lms[i]["feature"]} for i in g], question_kind="dup", landmark_ids=g), s
 
     if intent == "arrived":
         s["ended"], s["ended_reason"], s["pending"] = True, "arrived", None
@@ -302,6 +325,15 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
                 s["blocked"].append(x)
         bseg = next(y for y in route["segments"] if y["id"] == segs[0])
         via = bseg.get("via") or lm_name(route, bseg.get("to"))
+        here = list(dict.fromkeys(g[0] for g in it.get("at") or [] if len(g) == 1 and g[0] in lms and g[0] not in denied))
+        if len(here) == 1:
+            # The rider said where they are in the same breath (eval set s19): start there,
+            # avoiding the blocked way.
+            lid = here[0]
+            r = at(lid, prefix=phrases.say("blocked_alt", lang, via=via) if lid == bseg["from"] else None)
+            if r["action"] == "instruct" and lid == bseg["from"]:
+                r["reason"] = "alternate_after_block"
+            return r, s
         pos = s.get("position") or (bseg["from"] if s.get("active_segment") == bseg["id"] else None)
         alt = next((y for y in route["segments"] if y["id"] not in s["blocked"] and pos and y["from"] == pos
                     and y["id"] not in never and y["id"] not in shut and y.get("confirmed", True)
@@ -407,6 +439,73 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
     return ask("locate", "unclear", starts()), s
 
 
+_WALA = {"wala", "wali", "wale", "vala", "vali", "vale", "waala", "waali", "walla", "one", "वाला", "वाली", "वाले", "वाल्या"}
+
+
+_WALA_GLUED = ("वाला", "वाली", "वाले", "चा", "ची")
+_WALA_LINK = {"ke", "ki", "ka", "के", "की", "का", "the"}
+
+
+def _feature_answer(transcript: str, route: dict | None = None, options: list[str] | None = None) -> bool:
+    """'Depot wala', 'the school one', 'डेपोसमोरचा': picking one of two same-named places.
+    The "wala" must sit right after a word of an option's own feature: in "depot ke peeche
+    wali service road" the "wali" is about the road, not the shop (reviewer, round 2)."""
+    ws = [w.lower() for w in words(transcript)]
+    lms = lm_by_id(route or {})
+    keys = set()
+    for i in options or []:
+        fw = [x for x in words(lms.get(i, {}).get("feature", "")) if x.lower() not in _WALA]
+        keys |= {skeleton(x) for x in fw} - STOP - _FEATURE_NOISE
+        if fw:
+            keys.add(skeleton(fw[-1]))          # "... ke saamne wala": its own last word counts
+    for i, w in enumerate(ws):
+        if w in _WALA:
+            j = i - 1
+            while j >= 0 and ws[j] in _WALA_LINK:
+                j -= 1
+            if j >= 0 and (not route or skeleton(ws[j]) in keys):
+                return True
+        elif w.endswith(_WALA_GLUED):        # one glued Marathi word ("डेपोसमोरचा") can't describe a road
+            return True
+    return False
+
+
+def _wala_on_other_place(route: dict, transcript: str, options: list[str]) -> bool:
+    """A place named right before "wala" that is neither one of the options nor a place
+    their descriptions name: "mandir wala" while asking which Apollo."""
+    from .rider_rules import find_mentions
+    ws = [w.lower() for w in words(transcript)]
+    ms, _ = find_mentions(transcript, route.get("landmarks", []))
+    lms = lm_by_id(route)
+    allowed = set(options)
+    for i in options:
+        fm, _ = find_mentions(lms.get(i, {}).get("feature", ""), route.get("landmarks", []))
+        allowed |= {x for m in fm for x in m["ids"]}
+    for m in ms:
+        if set(m["ids"]) <= allowed:
+            continue
+        j = m["end"]
+        while j < len(ws) and ws[j] in _WALA_LINK:
+            j += 1
+        if j < len(ws) and ws[j] in _WALA:
+            return True
+    return False
+
+
+def _only_option_words(route: dict, options: list[str], at_groups) -> bool:
+    """A "wala" answer may override a place only if that place IS one of the options or
+    the place an option's feature names ("Bus Depot ke saamne wala"). "Shiv Mandir pe
+    hoon, school wali gali mein" names Shiv Mandir itself: that's where the rider is
+    (reviewer, essential tier)."""
+    from .rider_rules import find_mentions
+    allowed = set(options)
+    lms = lm_by_id(route)
+    for i in options:
+        ms, _ = find_mentions(lms.get(i, {}).get("feature", ""), route.get("landmarks", []))
+        allowed |= {x for m in ms for x in m["ids"]}
+    return all(x in allowed for g in (at_groups or []) for x in g)
+
+
 def _affirmed_words(transcript: str) -> list[str]:
     """Words the rider did NOT negate: "Bus Depot nahi, Apollo ke saamne" keeps only
     the second clause. A feature must never be matched on something the rider denied."""
@@ -434,5 +533,20 @@ def _feature_match(route: dict, ids: list[str], transcript: str, denied: list[st
             hits.append(i)
     if len(hits) == 1:
         return hits[0]
+    if not hits:
+        # "डेपोसमोरचा" (the one in front of the depot): the depot is named only through its
+        # Marathi spelling, glued to the ending. Match the PLACE the rider named against the
+        # place each option's description names (Bus Depot ke saamne wala -> Bus Depot).
+        from .rider_rules import find_mentions
+        ms, _ = find_mentions(" ".join(_affirmed_words(transcript)), route.get("landmarks", []))
+        named = {x for m in ms for x in m["ids"]} - set(denied or []) - set(ids)
+        if named:
+            by_place = []
+            for i in ids:
+                fm, _ = find_mentions(lms.get(i, {}).get("feature", ""), route.get("landmarks", []))
+                if named & {x for m in fm for x in m["ids"]}:
+                    by_place.append(i)
+            if len(by_place) == 1:
+                return by_place[0]
     # A single-option question answered with that option's name ("Amul" to "Can you see Amul?")
     return None

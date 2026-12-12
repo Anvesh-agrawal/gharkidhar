@@ -92,6 +92,16 @@ DAILY_GROQ_TOKENS = int(_get("DAILY_GROQ_TOKENS", default="400000"))
 DAILY_TTS_CHARS = int(_get("DAILY_TTS_CHARS", default="15000"))
 DAILY_STT_SECONDS = int(_get("DAILY_STT_SECONDS", default="3600"))
 
+# List prices in US dollars, for the host's cost figure only (nothing is charged by the
+# app). Checked 12 Dec 2026; where sources disagreed the HIGHER figure is used, and every
+# Groq token is priced as an output token. See docs/COSTS.md.
+PRICE_GROQ_PER_M_TOKENS = float(_get("PRICE_GROQ_PER_M_TOKENS", default="0.71"))
+PRICE_TTS_PER_1K_CHARS = float(_get("PRICE_TTS_PER_1K_CHARS", default="0.05"))
+PRICE_STT_PER_HOUR = {"elevenlabs": float(_get("PRICE_SCRIBE_PER_HOUR", default="0.22")),
+                      "groq": float(_get("PRICE_WHISPER_PER_HOUR", default="0.111"))}
+USD_INR = float(_get("USD_INR", default="96"))
+PRICES_CHECKED = "12 Dec 2026"
+
 # Round 2 review: which proxy header names the real client IP when the app sits
 # behind a tunnel on this laptop. Empty = trust none (localhost.run sets none).
 # Set "cf-connecting-ip" when using a Cloudflare tunnel.
