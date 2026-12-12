@@ -6,89 +6,196 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saved directions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
-  .wrap { max-width: 1040px; }
-  .addr { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .addr .avatar { width: 48px; height: 48px; font-size: 18px; }
-  .addr h1 { font-size: 17px; margin: 0; font-weight: 600; line-height: 1.3; }
-  .addr .sub { font-size: 14px; color: var(--ink-2); margin: 0; }
-  .status { margin: 6px 0 0; display: flex; gap: 6px; flex-wrap: wrap; }
-  .ask h2 { font-size: 24px; line-height: 1.25; margin: 4px 0 18px; max-width: 24ch; font-weight: 700; letter-spacing: -.01em; }
-  .recbtn { min-height: 60px; font-size: 17px; width: 100%; max-width: 420px; }
-  .recbtn.on { background: var(--accent); }
-  .level { display: inline-block; width: 64px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; }
-  .level i { display: block; height: 100%; width: 0; background: var(--accent); }
-  details.script { margin-top: 14px; background: var(--card-2); border-radius: var(--radius); padding: 4px 14px; }
-  details.script summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
-  .review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .wrap { max-width: 1040px; padding: 14px 14px 32px; }
+  #review > * + *, #app > section + section { margin-top: 12px; }
+
+  /* ---- page title + saved address (address-book card) ---- */
+  .ptitle { font: 800 25px/1.15 var(--font-display); margin: 2px 2px 2px; letter-spacing: -.02em; }
+  .psub { margin: 0 2px 12px; color: var(--ink-2); font-size: 14.5px; }
+  .addr { display: flex; align-items: center; gap: 12px; padding: 14px; }
+  .addr .avatar { width: 48px; height: 48px; font-size: 19px; }
+  .addr h1 { font: 800 17px/1.25 var(--font); letter-spacing: 0; margin: 0; }
+  .addr .sub { font-size: 14px; color: var(--ink-2); margin: 1px 0 0; }
+  .status { margin: 8px 0 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .qbadge { cursor: pointer; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; position: relative; }
+  .qbadge::after { content: ""; position: absolute; inset: -10px -4px; }   /* 44 px hit area around a small chip */
+
+  /* ---- live rider strip (like a live-order banner) ---- */
+  .live { display: flex; gap: 12px; align-items: center; background: var(--ok-fill); color: #fff; border: 0; }
+  #liveBox { display: contents; }
+  .live .pinbox { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; position: relative; }
+  .live .pinbox::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); animation: livepulse 1.8s ease-out infinite; }
+  .live.arrived .pinbox::after { display: none; }
+  @keyframes livepulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+  .live .pinbox .icon { width: 22px; height: 22px; }
+  .live b { display: block; font: 800 17px/1.3 var(--font); }
+  .live p { margin: 2px 0 0; color: rgba(255,255,255,.85); font-size: 13.5px; }
+  .live .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 3px; }
+  .live .tag { background: rgba(255,255,255,.18); color: #fff; font-size: 11.5px; padding: 1px 8px; }
+  :root[data-theme="dark"] .live, .live { color-scheme: dark; }
+
+  /* ---- rider questions (activity feed) ---- */
+  .inbox h2 { font-size: 19px; margin: 0; }
+  .inbox .psub2 { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .inbox ol { list-style: none; margin: 8px 0 0; padding: 0; }
+  .inbox li { border-top: 1px solid var(--line); padding: 14px 0 6px; display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; }
+  .inbox li:first-child { border-top: 0; }
+  .inbox .av { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
+  .inbox .av .icon { width: 20px; height: 20px; }
+  .inbox .meta { font-size: 13.5px; color: var(--ink-2); }
+  .inbox .meta b { color: var(--ink); font-weight: 800; }
+  .inbox .qtext { font-weight: 700; margin: 3px 0 1px; font-size: 16px; }
+  .inbox .qsub { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .inbox blockquote { margin: 8px 0 0; padding: 8px 12px; background: var(--card-2); border-radius: 4px 14px 14px 14px; font-size: 14px; color: var(--ink); width: fit-content; max-width: 100%; }
+  .inbox li.done { display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 14px; padding: 10px 0; }
+  .inbox .actions, .inbox .editbox { grid-column: 2; }
+
+  /* ---- 1. ask: one big recording action ---- */
+  .ask { padding: 20px 18px; }
+  .ask h2 { font-size: 26px; line-height: 1.15; margin: 0 0 6px; max-width: 22ch; }
+  .ask .lead { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; }
+  .recbtn { min-height: 62px; font-size: 18px; width: 100%; max-width: 440px; border-radius: 18px; box-shadow: 0 6px 18px rgba(210, 69, 11, .25); }
+  .recbtn .icon { width: 24px; height: 24px; }
+  .recbtn.on { background: var(--dark); color: var(--dark-ink); box-shadow: none; animation: recpulse 1.4s ease-in-out infinite; }
+  @keyframes recpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 69, 11, .55); } 50% { box-shadow: 0 0 0 9px rgba(210, 69, 11, 0); } }
+  #recHint { font-weight: 600; }
+  .level { display: inline-block; width: 72px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+  .level i { display: block; height: 100%; width: 0; background: var(--brand); }
+  .privacy { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); margin: 14px 0 0; }
+  .privacy .icon { width: 16px; height: 16px; margin-top: 2px; }
+  .askalt { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 6px; }
+  details.script { margin-top: 12px; background: var(--card-2); border-radius: 14px; padding: 2px 14px 4px; }
+  details.script summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--brand); }
+  details.script p { font-size: 15px; margin: 2px 0 10px; }
+
+  /* ---- 3. review: a stepper with landmark photo rings ---- */
+  .review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   @media (min-width: 900px) { .review { grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); } .source-inline { display: none; } }
   @media (max-width: 899px) { aside.side { display: none; } }
-  .revhead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-  .revhead h2 { margin: 0; font-size: 18px; font-weight: 600; flex: 1; }
-  .route { list-style: none; margin: 14px 0 0; padding: 0; }
-  .rrow { position: relative; padding: 2px 0 20px 32px; }
-  .rrow::before { content: ""; position: absolute; left: 8px; top: 24px; bottom: 2px; width: 2px; background: var(--line-strong); }
-  .rrow.gap::before { background: none; border-left: 2px dashed var(--accent); }
+  .revhead { display: flex; align-items: center; gap: 10px; }
+  .revhead h2 { margin: 0; font-size: 20px; flex: 1; }
+  #revNote { margin: 2px 0 0; }
+  .route { list-style: none; margin: 16px 0 0; padding: 0; }
+  .rrow { position: relative; padding: 0 0 22px 66px; min-height: 52px; }
+  .rrow::before { content: ""; position: absolute; left: 25px; top: 56px; bottom: 4px; width: 2px; background: var(--line-strong); border-radius: 2px; }
+  .rrow.gap::before { background: none; border-left: 2px dashed var(--brand); }
+  .rrow.alt::before, .rrow.alt + .rrow::before { }
   .rrow:last-child::before { display: none; }
-  .dot { position: absolute; left: 1px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
-  .rrow.gap .dot { border-color: var(--accent); border-style: dashed; }
-  .rrow.home .dot { background: var(--accent); border-color: var(--accent); border-radius: 5px; }
-  .rrow.sel .lm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--accent); }
-  .lm { font-weight: 600; font-size: 17px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 30px; display: inline-flex; align-items: center; gap: 6px; }
-  .feat { font-size: 13px; color: var(--ink-2); font-weight: 400; }
-  .instr { margin: 2px 0 0; font-size: 16px; }
-  .instr .face { display: block; }
-  .alt-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-  .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .iconbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 6px 12px; border: 0; background: var(--card-2);
-    color: var(--ink); cursor: pointer; border-radius: 11px; font-size: 14px; font-weight: 500; }
-  .iconbtn .icon { width: 17px; height: 17px; }
-  .iconbtn:hover { background: var(--line); }
-  /* proposed change: the one orange card on the page */
-  .change { margin-top: 10px; padding: 14px; background: var(--accent); color: #fff; border-radius: 18px; }
-  .change .said { font-size: 12px; opacity: .9; margin: 0 0 6px; }
-  .change del { opacity: .75; }
-  .change ins { text-decoration: none; font-weight: 700; font-size: 17px; }
-  .change .linkbtn { color: #fff; text-decoration-color: rgba(255,255,255,.6); }
-  .change .iconbtn { background: rgba(255,255,255,.2); color: #fff; }
-  .check { margin-top: 8px; color: var(--accent); font-weight: 600; font-size: 14px; display: flex; gap: 6px; align-items: center; }
-  .gapq { color: var(--ink); font-weight: 600; margin: 4px 0 6px; }
-  .source-inline { margin-top: 8px; font-size: 14px; color: var(--ink-2); background: var(--card-2); border-radius: 10px; padding: 8px 10px; }
+  .rrow > .ring, .rrow > .dot { position: absolute; left: 0; top: 0; }
+  .rrow > .ring { --sz: 52px; }
+  .rrow > .ring.add > span .icon { width: 22px; height: 22px; color: var(--ink-2); }
+  .rrow.gap > .ring.add { border-color: var(--brand); }
+  .rrow.gap > .ring.add > span { color: var(--brand); font-size: 22px; }
+  .dot { width: 52px; height: 28px; display: grid; place-items: center; }
+  .dot::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink-2); }
+  .rrow.home > .homepin { position: absolute; left: 4px; top: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--ok-fill); color: #fff;
+    display: grid; place-items: center; box-shadow: 0 0 0 5px var(--ok-soft); }
+  .rrow.home > .homepin .icon { width: 22px; height: 22px; }
+  .rrow.sel .lm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--brand); }
+  .lm { font: 800 17.5px/1.3 var(--font); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 28px; display: inline-flex; align-items: center; gap: 6px; position: relative; }
+  button.lm::after { content: ""; position: absolute; inset: -8px -6px; }   /* 44 px tap area, same look */
+  .feat { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .instr { margin: 3px 0 0; font-size: 16px; line-height: 1.5; }
+  .instr .face { display: block; color: var(--ink-2); font-size: 14.5px; }
+  .instr .face::before { content: "↺ "; }
+  .alt-label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: none; }
+  .actions { display: flex; gap: 2px; margin: 6px 0 0 -10px; flex-wrap: wrap; }
+  .iconbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 6px 10px; border: 0; background: none;
+    color: var(--ink-2); cursor: pointer; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .iconbtn .icon { width: 18px; height: 18px; }
+  .iconbtn:hover { background: var(--card-2); color: var(--ink); }
+  .iconbtn.go { color: var(--ok); }
+  .iconbtn.go:hover { background: var(--ok-soft); }
+  .iconbtn.del:hover { background: var(--bad-soft); color: var(--bad); }
+  /* proposed change: the one bright card on the page, read like a diff */
+  .change { margin-top: 10px; padding: 14px; background: var(--brand-fill); color: #fff; border-radius: 18px; box-shadow: 0 8px 20px rgba(210, 69, 11, .25); }
+  .change .said { font-size: 12.5px; font-weight: 700; opacity: .92; margin: 0 0 8px; }
+  .change del { opacity: .75; text-decoration-thickness: 2px; }
+  .change ins { text-decoration: none; font-weight: 800; font-size: 17.5px; }
+  .change .actions { margin-left: -4px; }
+  .change .linkbtn { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.6); }
+  .change .iconbtn { color: #fff; }
+  .change .iconbtn:hover { background: rgba(255,255,255,.16); }
+  .check { margin-top: 8px; color: var(--warn); font-weight: 700; font-size: 14px; display: flex; gap: 6px; align-items: flex-start; }
+  .check .icon { margin-top: 1px; }
+  /* B1: a step riders will never hear (tracks, walls, wrong side) */
+  .unsafe { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--bad-soft); color: var(--bad); font-weight: 700; font-size: 14px;
+            display: flex; gap: 8px; align-items: flex-start; }
+  .unsafe > span { display: block; }
+  .unsafe > span > span { display: block; margin-top: 6px; font-weight: 600; opacity: .9; }
+  .rrow.isunsafe .instr { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+  /* B4: night-time closing */
+  .hourstag { margin: 6px 0 0; }
+  .hoursbox { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .hoursbox label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .hoursbox input { width: 130px; }
+  /* B3: a place the customer confirmed has closed */
+  .gonebox { margin: 6px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+  .gapq { color: var(--ink); font-weight: 700; margin: 4px 0 6px; }
+  .source-inline { margin-top: 8px; font-size: 14px; color: var(--ink-2); background: var(--card-2); border-radius: 4px 12px 12px 12px; padding: 8px 12px; }
   aside.side { align-self: start; position: sticky; top: 16px; }
   aside.side blockquote { margin: 6px 0 0; font-size: 17px; }
-  .fixbar h3, .side h3 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .fixbar h3, .side h3 { font-size: 16px; margin: 0 0 4px; font-family: var(--font); letter-spacing: 0; font-weight: 800; }
+  .composer { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .composer input { flex: 1 1 200px; border-radius: 999px; }
+  .composer .btn { border-radius: 999px; }
   .editbox { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
   .editbox input { flex: 1 1 220px; }
-  .publish { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .publish .btn { min-height: 56px; }
-  .caps { font-size: 12px; color: var(--ink-2); margin-top: 20px; }
+  .lmthumb { display: none; }
+  .photo-off { font-size: 13px; }
+
+  /* ---- save bar: sticky at the bottom, like a checkout bar ---- */
+  .publish { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+  .publish .btn { min-height: 54px; }
+  /* Save bar: one compact row like a food app's cart bar: [Discard]  [Save for riders ——] */
+  #publishBar { flex-wrap: nowrap; padding: 10px 12px; }
+  #publishBar #publishNote:empty { display: none; }
+  #publishBar #publishNote:not(:empty) { flex-basis: 100%; }
+  #publishBar:has(#publishNote:not(:empty)) { flex-wrap: wrap; }
+  #publishBar .btn { flex: 1 1 0; min-width: 0; width: auto; padding: 12px 14px; white-space: nowrap; }
+  #publishBar .linkbtn { flex: none; padding-left: 4px; padding-right: 4px; }
+  #publishBar:not(.hidden) { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 12px 32px rgba(27, 28, 31, .18); border-color: transparent; }
+  #publishBtn { flex: 1 1 200px; max-width: 360px; font-size: 17px; }
+  #publishNote { flex: 1 1 200px; }
+  .caps { font-size: 12px; color: var(--ink-3); margin-top: 20px; text-align: center; }
+  .caps:empty { display: none; }
   .busy::after { content: " …"; }
-  #review > * + *, #app > section + section { margin-top: 12px; }
-  #manual label { display: block; margin-top: 8px; }
+  #manual label { display: block; margin-top: 10px; }
   #manual input { margin-top: 4px; }
+  #manual .row label { margin-top: 0; }
 </style>
 </head>
 <body>
 <main class="wrap" id="app" aria-busy="true">
-  <header class="addr">
+  <p class="ptitle">Directions for riders</p>
+  <p class="psub">Riders hear these at your gate, in their language.</p>
+  <header class="card addr">
     <span class="avatar" id="avatar" aria-hidden="true">·</span>
-    <div><h1 id="addrText">Loading…</h1><p class="sub" id="label">Home</p><p class="status" id="status" role="status"></p></div>
+    <div class="grow" style="min-width:0"><h1 id="addrText">Loading…</h1><p class="sub" id="label">Home</p><p class="status" id="status" role="status"></p></div>
   </header>
 
-  <div id="voiceNotice" class="notice hidden"></div>
+  <span class="sr-only" id="liveSay" aria-live="polite"></span>
+  <section id="live" class="card live hidden" aria-label="Rider status"><div id="liveBox"></div></section>
+  <section id="inbox" class="card inbox hidden" aria-labelledby="inboxH">
+    <h2 id="inboxH">Riders asked you</h2>
+    <p class="psub2">Your answer becomes a draft step. Riders get it only after you check it and tap Save.</p>
+    <ol id="inboxList"></ol>
+  </section>
+  <input type="file" id="photoPick" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true">
+  <div id="voiceNotice" class="notice warn hidden"></div>
   <div id="err" class="notice hidden" role="alert"></div>
 
   <!-- 1. Ask -->
   <section id="ask" class="card ask hidden" aria-labelledby="askQ">
-    <h2 id="askQ">Riders usually call you from where? What do you tell them?</h2>
-    <div class="row">
-      <button class="btn recbtn" id="recBtn" type="button"></button>
-      <span id="recHint" class="muted small" aria-live="polite"></span>
-    </div>
-    <p class="note">Tap, speak the way you'd explain it on the phone, then tap again. Your recording is sent to ElevenLabs to turn it into text and isn't kept; only the text is saved.</p>
-    <button class="linkbtn" id="typeInstead" type="button">Type instead</button>
+    <h2 id="askQ" tabindex="-1">Riders usually call you from where? What do you tell them?</h2>
+    <p class="lead">Explain it once, the way you would on the phone. We turn it into steps you can check.</p>
+    <button class="btn recbtn" id="recBtn" type="button"></button>
+    <p id="recHint" class="small" aria-live="polite" style="margin:10px 0 0"></p>
+    <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span>Your recording is turned into text by ElevenLabs and isn't kept. Only the text is saved.</span></p>
+    <div class="askalt"><button class="linkbtn" id="typeInstead" type="button">Type instead</button></div>
     <details class="script hidden" id="demoScript">
       <summary>Sample words for this demo</summary>
       <p class="muted" id="scriptText"></p>
@@ -112,21 +219,21 @@
   <section id="manual" class="card hidden" aria-labelledby="manH">
     <p class="eyebrow" id="manH">Add a step by typing</p>
     <div class="row" style="align-items:stretch">
-      <label class="grow">From (place the rider can see)<input type="text" id="mFrom" placeholder="e.g. East Gate"></label>
-      <label class="grow">To (next place, or "home")<input type="text" id="mTo" placeholder="e.g. Amul"></label>
+      <label class="grow">From (place the rider can see)<input type="text" id="mFrom" maxlength="60" placeholder="e.g. East Gate"></label>
+      <label class="grow">To (next place, or "home")<input type="text" id="mTo" maxlength="60" placeholder="e.g. Amul"></label>
     </div>
-    <label>Which way to face (optional)<input type="text" id="mFace" placeholder="e.g. Amul ki taraf muh karke khade ho"></label>
-    <label>What to do<input type="text" id="mText" placeholder="e.g. Station Road flyover se west side aao"></label>
-    <div class="row" style="margin-top:10px"><button class="btn" id="mAdd" type="button">Add step</button><button class="linkbtn" id="mClose" type="button">Close</button></div>
+    <label>Which way to face (optional)<input type="text" id="mFace" maxlength="150" placeholder="e.g. Amul ki taraf muh karke khade ho"></label>
+    <label>What to do<input type="text" id="mText" maxlength="300" placeholder="e.g. Station Road flyover se west side aao"></label>
+    <div class="row" style="margin-top:12px"><button class="btn" id="mAdd" type="button">Add step</button><button class="linkbtn" id="mClose" type="button">Close</button></div>
   </section>
 
   <!-- 3. Review -->
   <section id="review" class="hidden" aria-labelledby="revH">
     <div class="review">
       <div class="card">
-        <div class="revhead"><h2 id="revH">Check the directions</h2><button class="iconbtn" id="readAll" type="button"></button></div>
-        <p class="note" id="revNote" style="margin:0"></p>
-        <div id="issues" class="notice hidden"></div>
+        <div class="revhead"><h2 id="revH">Your route</h2><button class="iconbtn" id="readAll" type="button"></button></div>
+        <p class="note" id="revNote"></p>
+        <div id="issues" class="notice warn hidden"></div>
         <ol class="route" id="route" aria-label="Route steps"></ol>
       </div>
       <aside class="card side" aria-live="polite">
@@ -137,25 +244,26 @@
     </div>
 
     <div class="card fixbar" id="fixbar">
-      <h3>Something wrong?</h3>
-      <div class="row">
-        <button class="btn quiet" id="fixRec" type="button"></button>
-        <span class="muted small" id="fixHint" aria-live="polite">Say the fix, like “Teesra nahi, chautha ghar.”</span>
+      <h3>Something wrong? Just say it</h3>
+      <p class="muted small" id="fixHint" aria-live="polite" style="margin:0">Like “Teesra nahi, chautha ghar.”</p>
+      <div class="composer">
+        <label for="fixText" class="sr-only">Type a fix</label><input type="text" id="fixText" maxlength="300" placeholder="Or type the fix">
+        <button class="btn quiet small" id="fixSend" type="button">Apply</button>
+        <button class="btn small" id="fixRec" type="button"></button>
       </div>
-      <div class="editbox"><label for="fixText" class="sr-only">Type a fix</label><input type="text" id="fixText" placeholder="Or type the fix"><button class="btn quiet small" id="fixSend" type="button">Apply</button></div>
-      <button class="linkbtn" id="addManual" type="button">Add a step by typing</button>
+      <button class="linkbtn" id="addManual" type="button">+ Add a step by typing</button>
     </div>
 
     <div class="card publish" id="publishBar">
-      <button class="btn" id="publishBtn" type="button">Save for riders</button>
       <span class="muted small grow" id="publishNote"></span>
       <button class="linkbtn" id="discardBtn" type="button">Discard changes</button>
+      <button class="btn" id="publishBtn" type="button">Save for riders</button>
     </div>
     <div class="card publish hidden" id="publishedBar">
-      <button class="btn secondary" id="editBtn" type="button">Edit directions</button>
+      <button class="btn dark" id="editBtn" type="button">Edit directions</button>
       <button class="btn quiet" id="rerecordBtn" type="button">Record from scratch</button>
       <span class="grow"></span>
-      <button class="linkbtn" id="deleteBtn" type="button" style="color:var(--stop)">Delete saved directions</button>
+      <button class="linkbtn" id="deleteBtn" type="button" style="color:var(--bad)">Delete saved directions</button>
     </div>
   </section>
 
@@ -188,7 +296,8 @@ async function load() {
 function caps(c) {
   if (!c) return;
   const sttReady = c.transcription.ready, ttsReady = c.speech.ready;
-  $("#caps").textContent = `Speech to text: ${sttReady ? c.transcription.customer : "not set up"} · Understanding: ${c.language_model.ready ? "Groq " + c.language_model.model : "manual steps"} · Read-back voice: ${ttsReady ? "ElevenLabs " + c.speech.model : "off"} · Storage: ${c.storage.backend}`;
+  $("#caps").textContent = "";
+  $("#app").title = `Speech to text: ${sttReady ? c.transcription.customer : "not set up"} · Understanding: ${c.language_model.ready ? "Groq " + c.language_model.model : "manual steps"} · Read-back voice: ${ttsReady ? "ElevenLabs " + c.speech.model : "off"} · Storage: ${c.storage.backend}`;
   if (!sttReady) { ["#recBtn", "#fixRec"].forEach(id => { $(id).disabled = true; $(id).title = "ELEVENLABS_API_KEY is not set"; }); }
   if (!sttReady || !ttsReady) {
     const v = $("#voiceNotice"); v.classList.remove("hidden");
@@ -200,10 +309,14 @@ function caps(c) {
 function render() {
   const d = addr.draft, p = addr.published;
   const st = $("#status");
-  st.innerHTML = p ? `<span class="tag ok">Saved · v${p.rev}</span>${d ? ' <span class="tag accent">Draft</span>' : ""}` : (d ? '<span class="tag accent">Draft</span>' : '<span class="tag soft">Not saved</span>');
+  const nq = (addr.inbox || []).filter(q => q.status === "open").length;
+  st.innerHTML = (p ? `<span class="tag ok">Live for riders · v${p.rev}</span>${d ? ' <span class="tag warn">Unsaved changes</span>' : ""}` : (d ? '<span class="tag warn">Draft · not saved</span>' : '<span class="tag soft">No directions yet</span>')) +
+    (nq ? ` <button class="tag accent qbadge" type="button" id="qBadge">${nq} rider question${nq > 1 ? "s" : ""}</button>` : "");
+  $("#qBadge")?.addEventListener("click", () => $("#inbox").scrollIntoView({ behavior: "smooth", block: "start" }));
   $("#ask").classList.toggle("hidden", !!(d || p) || recMode === "new-shown");
   $("#review").classList.toggle("hidden", !(d || p));
   if (d || p) renderRoute(d || p, !!d);
+  renderInbox();
   setRecLabels();
 }
 
@@ -236,13 +349,17 @@ function renderRoute(route, editable) {
     const lm = lms[lid];
     const segs = (route.segments || []).filter(s => s.from === lid).sort((a, b) => !!a.alternate_for - !!b.alternate_for);
     const gap = (route.gaps || []).find(g => g.from === lid);
-    const name = `<button class="lm" type="button" data-sel="${segs[0] ? segs[0].id : "gap-" + lid}">${esc(lm.name)}</button>${lm.feature && dup(lm.name) ? ` <span class="feat">· ${esc(lm.feature)}</span>` : ""}`;
+    const ring = `<button class="ring ${lm.has_photo ? "on" : "add"}" type="button" data-photo="${esc(lid)}" title="A photo of ${esc(lm.name)} helps riders recognise it" aria-label="${lm.has_photo ? "Change" : "Add"} photo of ${esc(lm.name)}">${lm.has_photo
+        ? `<img data-thumb="${esc(lid)}" alt="Your photo of ${esc(lm.name)}">` : `<span>${ICON.camera}</span><span class="badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></span>`}</button>`;
+    const unphoto = lm.has_photo ? `<button class="iconbtn del" type="button" data-unphoto="${esc(lid)}">${ICON.trash} Photo</button>` : "";
+    const name = `<button class="lm" type="button" data-sel="${segs[0] ? segs[0].id : "gap-" + lid}">${esc(lm.name)}</button>${lm.feature && dup(lm.name) ? ` <span class="feat">· ${esc(lm.feature)}</span>` : ""}` +
+      (lm.gone_at ? `<p class="gonebox"><span class="tag bad">Closed</span> Riders aren't sent this way. <button class="linkbtn" type="button" data-back="${esc(lid)}">It's back</button></p>` : "");
     if (!segs.length) {
       if (gap) rows.push(`<li class="rrow gap" id="row-gap-${lid}">
-        <span class="dot" aria-hidden="true"></span>${name}
+        ${ring}${name}
         <p style="margin:4px 0 0"><span class="tag accent">Missing step</span></p>
         <p class="gapq">${esc(gap.question?.en || "")}<br><span class="muted" lang="hi">${esc(gap.question?.hi_latn || "")}</span></p>
-        ${editable ? `<div class="actions"><button class="btn accent small" type="button" data-gaprec="${gap.id}">${ICON.mic} Answer by voice</button><button class="iconbtn" type="button" data-gaptype="${gap.id}" data-from="${esc(lm.name)}" data-to="${esc(gap.to === "home" ? "home" : lms[gap.to]?.name || "")}">${ICON.keyboard} Type it</button></div>` : ""}
+        ${editable ? `<div class="actions" style="margin-left:0;gap:8px"><button class="btn small" type="button" data-gaprec="${gap.id}">${ICON.mic} Answer by voice</button><button class="iconbtn" type="button" data-gaptype="${gap.id}" data-from="${esc(lm.name)}" data-to="${esc(gap.to === "home" ? "home" : lms[gap.to]?.name || "")}">${ICON.keyboard} Type it</button>${unphoto}</div>` : ""}
       </li>`);
       continue;
     }
@@ -258,27 +375,41 @@ function renderRoute(route, editable) {
             <button class="iconbtn" type="button" data-listenp="${x.id}">${ICON.play} Listen</button>
             <button class="linkbtn" type="button" data-discard="${x.id}">Keep the old wording</button>
           </div></div>`).join("");
-      rows.push(`<li class="rrow ${selected === s.id ? "sel" : ""}" id="row-${s.id}">
-        <span class="dot" aria-hidden="true"></span>
-        ${k === 0 ? name : `<span class="alt-label">If ${esc(lms[s.from]?.name)} way is closed</span>`}
+      const hm = s.closed || {};
+      rows.push(`<li class="rrow ${k ? "alt" : ""} ${selected === s.id ? "sel" : ""} ${s.unsafe ? "isunsafe" : ""}" id="row-${s.id}">
+        ${k === 0 ? ring + name : `<span class="dot" aria-hidden="true"></span><span class="alt-label">If ${esc(lms[s.from]?.name)} way is closed</span>`}
         ${s.alternate_for ? `<p class="alt-label" style="margin:2px 0 0">Other way${s.via ? " · " + esc(s.via) : ""}</p>` : ""}
+        ${s.from_question && editable ? `<p style="margin:4px 0 0"><span class="tag accent fromq">New · from a rider's question</span></p>` : ""}
         <p class="instr">${instr(s.facing, "face")}${instr(s.text)}${s.to && s.to !== "home" ? ` <span class="muted small">→ ${esc(lms[s.to]?.name || "")}</span>` : ""}</p>
-        ${!s.confirmed && s.check ? `<p class="check">${ICON.help} ${esc(s.check)}</p>` : ""}
+        ${!s.confirmed && s.check && !s.unsafe ? `<p class="check">${ICON.help} ${esc(s.check)}</p>` : ""}
+        ${s.unsafe ? `<p class="unsafe" role="alert">${ICON.help}<span>${esc(s.unsafe.en)}<span lang="hi">${esc(s.unsafe.hi_latn)}</span></span></p>` : ""}
+        ${s.closed_label ? `<p class="hourstag"><span class="tag warn">${esc(s.closed_label)}</span>${s.alternate_for ? "" : (route.segments || []).some(x => x.alternate_for === s.id) ? ' <span class="muted small">Riders get your other way then.</span>' : ' <span class="muted small">No other way saved: riders will be told it\'s closed and asked to call you.</span>'}</p>` : ""}
         ${changes}
         <p class="source-inline ${selected === s.id ? "" : "hidden"}">You said: “${esc(s.source || "—")}”</p>
         <div class="actions">
           <button class="iconbtn" type="button" data-listen="${s.id}" aria-label="Listen to this step">${ICON.play} Listen</button>
           ${editable ? `<button class="iconbtn" type="button" data-edit="${s.id}">${ICON.edit} Edit</button>
-          ${!s.confirmed ? `<button class="iconbtn" type="button" data-ok="${s.id}">${ICON.check} Looks right</button>` : ""}
-          <button class="iconbtn" type="button" data-del="${s.id}" aria-label="Delete this step">${ICON.trash}</button>` : ""}
+          ${!s.confirmed && !s.unsafe ? `<button class="iconbtn go" type="button" data-ok="${s.id}">${ICON.check} Looks right</button>` : ""}
+          <button class="iconbtn" type="button" data-hours="${s.id}" aria-expanded="false">${ICON.clock} Closed at night?</button>
+          <button class="iconbtn del" type="button" data-del="${s.id}" aria-label="Delete this step">${ICON.trash}</button>` : ""}
+          ${k === 0 && editable ? unphoto : ""}
         </div>
         <div class="editbox hidden" id="edit-${s.id}"><label class="sr-only" for="ei-${s.id}">New wording</label><input type="text" id="ei-${s.id}" value="${esc(s.text.hi_latn)}"><button class="btn quiet small" type="button" data-editsave="${s.id}">Propose change</button></div>
+        ${editable ? `<div class="hoursbox hidden" id="hours-${s.id}" role="group" aria-label="Hours this way is closed">
+          <label>Closed from<input type="time" id="hf-${s.id}" value="${esc(hm.from || "23:00")}"></label>
+          <label>until<input type="time" id="ht-${s.id}" value="${esc(hm.to || "06:00")}"></label>
+          <button class="btn quiet small" type="button" data-hsave="${s.id}">Save hours</button>
+          ${s.closed ? `<button class="linkbtn" type="button" data-hclear="${s.id}">Open all day</button>` : ""}</div>` : ""}
       </li>`);
     });
   }
-  rows.push(`<li class="rrow home"><span class="dot" aria-hidden="true"></span><span class="lm" style="cursor:default">${ICON.home} Home</span>
+  rows.push(`<li class="rrow home"><span class="homepin" aria-hidden="true">${ICON.home}</span><span class="lm" style="cursor:default">Home</span>
     <p class="instr muted">${esc(addr.address_text)}</p></li>`);
   $("#route").innerHTML = rows.join("");
+  $$("#route img[data-thumb]").forEach(img => thumb(img.dataset.thumb, editable ? "draft" : "published").then(u => {
+    if (u) { img.src = u; return; }
+    const sp = document.createElement("span"); sp.innerHTML = ICON.camera; img.replaceWith(sp);
+  }));
 
   const issues = editable ? (route.issues || []) : [];
   $("#issues").classList.toggle("hidden", !issues.length);
@@ -286,8 +417,9 @@ function renderRoute(route, editable) {
   $("#fixbar").classList.toggle("hidden", !editable);
   $("#publishBar").classList.toggle("hidden", !editable);
   $("#publishedBar").classList.toggle("hidden", editable);
-  $("#readAll").innerHTML = `${ICON.play} Read all aloud`;
+  $("#readAll").innerHTML = `${ICON.play} Read all`;
   const blockers = pend.length ? "Confirm or discard the highlighted change first." :
+    (route.segments || []).some(s => s.unsafe) ? "Change or delete the step marked in red first." :
     (route.segments || []).some(s => !s.confirmed) ? "Check the highlighted step first." : "";
   $("#publishBtn").disabled = !!blockers || !(route.segments || []).length;
   const gapsLeft = (route.gaps || []).length;
@@ -329,10 +461,159 @@ $("#route").addEventListener("click", async e => {
   if (d.confirm) { await act(() => api(`/api/gk/addresses/${AID}/draft/pending/${d.confirm}`, { method: "POST", json: { action: "confirm", version: ver() }, headers: H })); toast("Change confirmed"); return; }
   if (d.discard) { await act(() => api(`/api/gk/addresses/${AID}/draft/pending/${d.discard}`, { method: "POST", json: { action: "discard", version: ver() }, headers: H })); return; }
   if (d.ok) { await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.ok}/ok`, { method: "POST", json: { version: ver() }, headers: H })); return; }
+  if (d.hours) {
+    if (!addr.draft) { toast("Tap 'Edit directions' first, then set the hours."); return; }
+    const box = $(`#hours-${d.hours}`); box.classList.toggle("hidden"); t.setAttribute("aria-expanded", String(!box.classList.contains("hidden")));
+    if (!box.classList.contains("hidden")) $(`#hf-${d.hours}`).focus(); return;
+  }
+  if (d.hsave) {
+    const f = $(`#hf-${d.hsave}`).value, to = $(`#ht-${d.hsave}`).value;
+    if (!f || !to || f === to) { toast("Give both times; they can't be the same."); return; }
+    await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.hsave}/hours`, { method: "POST", json: { closed_from: f, closed_to: to, version: ver() }, headers: H }));
+    return;
+  }
+  if (d.hclear) { await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.hclear}/hours`, { method: "POST", json: { version: ver() }, headers: H })); return; }
+  if (d.back) { await act(() => api(`/api/gk/addresses/${AID}/landmarks/${encodeURIComponent(d.back)}/gone`, { method: "POST", json: { gone: false }, headers: H })); toast("Riders are sent this way again."); return; }
   if (d.del) { if (!confirm("Delete this step?")) return; await act(() => api(`/api/gk/addresses/${AID}/draft/segments/${d.del}?version=${ver()}`, { method: "DELETE", headers: H })); return; }
   if (d.gaprec) { player.unlock(); toggleRec({ gap: d.gaprec }, t); return; }
   if (d.gaptype) { openManual(d.from, d.to); return; }
+  if (d.photo) { photoFor = d.photo; $("#photoPick").value = ""; $("#photoPick").click(); return; }
+  if (d.unphoto) {
+    if (!confirm("Remove this photo? Riders won't see it any more.")) return;
+    await act(() => api(`/api/gk/addresses/${AID}/photos/${encodeURIComponent(d.unphoto)}`, { method: "DELETE", headers: H }));
+    clearThumbs(); render(); return;
+  }
 });
+
+// ------------------------------------------------------------ landmark photos
+// The browser redraws the photo on a canvas (that alone drops the camera's GPS and
+// other metadata) and shrinks it; the server strips metadata again and checks it.
+let photoFor = null;
+const thumbs = new Map();
+function thumb(lid, which) {
+  const k = `${which}|${lid}`;
+  if (!thumbs.has(k)) thumbs.set(k, fetch(`/api/gk/addresses/${AID}/photos/${encodeURIComponent(lid)}?which=${which}`, { headers: H })
+    .then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null));
+  return thumbs.get(k);
+}
+async function toJpeg(file) {
+  let src = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!src) {
+    const u = URL.createObjectURL(file);
+    try { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file isn't a picture.")); i.src = u; }); }
+    finally { setTimeout(() => URL.revokeObjectURL(u), 0); }
+  }
+  const k = Math.min(1, 1280 / Math.max(src.width, src.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(64, Math.round(src.width * k)); cv.height = Math.max(64, Math.round(src.height * k));
+  cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.82));
+  if (!blob) throw new Error("Couldn't read that picture.");
+  return blob;
+}
+function clearThumbs() {
+  for (const p of thumbs.values()) p.then(u => u && URL.revokeObjectURL(u));
+  thumbs.clear();
+}
+$("#photoPick").onchange = async () => {
+  const f = $("#photoPick").files[0], lid = photoFor; photoFor = null;
+  if (!f || !lid) return;
+  if (f.size > 25 * 1024 * 1024) { showErr("That file is too big."); return; }
+  let jpg;
+  try { jpg = await toJpeg(f); } catch (e) { showErr(e.message); return; }
+  const fd = new FormData(); fd.append("photo", jpg, "photo.jpg");
+  const r = await act(() => api(`/api/gk/addresses/${AID}/photos/${encodeURIComponent(lid)}`, { method: "POST", form: fd, headers: H, timeout: 30000 }), "Photo");
+  if (r) { clearThumbs(); render(); toast("Photo added. Riders see it at this step."); }
+};
+
+// ------------------------------------------------------------ rider questions (the learning loop)
+// The rider's words are only SHOWN here (escaped). Only the customer's own answer is
+// read, and it becomes a draft the customer checks and saves.
+let answeringQ = null;
+function ago(iso) { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
+function renderInbox() {
+  const qs = addr.inbox || [], open = qs.filter(q => q.status === "open"), done = qs.filter(q => q.status === "answered");
+  $("#inbox").classList.toggle("hidden", !open.length && !done.length);
+  $("#inboxList").innerHTML = open.map(q => `<li>
+      <span class="av" aria-hidden="true">${ICON.rider}</span>
+      <div><div class="meta"><b>Rider · ${esc(q.order)}</b> asked${q.count > 1 ? ` ${esc(String(q.count))}×` : ""} · ${esc(ago(q.asked_at))}</div>
+      <p class="qtext">${esc(q.question.en)}</p><p class="qsub" lang="hi">${esc(q.question.hi_latn)}</p>
+      ${q.quote ? `<blockquote>“${esc(q.quote)}”</blockquote>` : ""}</div>
+      <div class="actions" style="margin-left:0;gap:8px;margin-top:10px">${q.kind === "landmark_gone" ? `
+        <button class="btn small" type="button" data-qstill="${esc(q.id)}">${ICON.check} Still there</button>
+        <button class="btn quiet small" type="button" data-qgone="${esc(q.id)}">It has closed</button>
+        <button class="linkbtn" type="button" data-qdismiss="${esc(q.id)}">Not sure</button>` : `
+        <button class="btn small" type="button" data-qrec="${esc(q.id)}">${ICON.mic} Answer by voice</button>
+        <button class="iconbtn" type="button" data-qtype="${esc(q.id)}">${ICON.keyboard} Type</button>
+        <button class="linkbtn" type="button" data-qdismiss="${esc(q.id)}">Not useful</button>`}
+      </div>
+      <div class="editbox hidden" id="qa-${esc(q.id)}"><label class="sr-only" for="qi-${esc(q.id)}">Your answer</label>
+        <input type="text" id="qi-${esc(q.id)}" placeholder="${q.place ? `e.g. ${esc(q.place)} se seedha aao, ...` : "How should riders go from there?"}">
+        <button class="btn quiet small" type="button" data-qsend="${esc(q.id)}">Add to draft</button></div>
+    </li>`).join("") + done.map(q => `<li class="done"><span class="tag ok">Answered</span> ${esc(q.question.en)}${q.resolution === "gone" ? " — riders now skip it. Record a way around it if you can." : q.resolution === "still_there" ? " — kept as it is." : (q.new_segments || []).length && addr.draft ? " — added to your draft below: check it and tap Save." : ""}</li>`).join("");
+}
+$("#inboxList").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.qrec) { player.unlock(); toggleRec({ q: d.qrec }, t); return; }
+  if (d.qtype) { $(`#qa-${d.qtype}`).classList.toggle("hidden"); $(`#qi-${d.qtype}`).focus(); return; }
+  if (d.qsend) { const v = $(`#qi-${d.qsend}`).value.trim(); if (v.length >= 3) sendAnswer(d.qsend, v); return; }
+  if (d.qdismiss) { await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(d.qdismiss)}`, { method: "POST", json: { action: "dismiss" }, headers: H })); }
+  if (d.qstill) { await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(d.qstill)}`, { method: "POST", json: { action: "still_there" }, headers: H })); }
+  if (d.qgone) {
+    const r = await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(d.qgone)}`, { method: "POST", json: { action: "gone" }, headers: H }));
+    if (r) toast("Riders won't be sent from or to that place now. Record a way around it if you can.", 5000);
+  }
+});
+async function sendAnswer(qid, text) {
+  const q = (addr.inbox || []).find(x => x.id === qid);
+  const r = await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(qid)}/answer`, { method: "POST", json: { text, version: ver() }, headers: H, timeout: 60000 }), "Answer");
+  if (!r) return;
+  if (r.ok === false) {
+    showErr(r.error || "Add it as a step by typing.");
+    if (r.manual) { answeringQ = qid; openManual(q?.place || q?.at || "", ""); }
+    return;
+  }
+  const first = (r.new_segments || [])[0];
+  if (first) { selected = first; renderRoute(cur(), true); $(`#row-${first}`)?.scrollIntoView({ block: "center" }); }
+  toast("Added to your draft. Check it, then Save for riders.");
+}
+
+// ------------------------------------------------------------ live rider status (landmark level only)
+async function pollLive() {
+  if (document.hidden || !addr) return;
+  let r;
+  try { r = await api(`/api/gk/addresses/${AID}/live`, { headers: H }); } catch { return; }
+  const o = r.orders[0], box = $("#live");
+  if (!o) box.classList.add("hidden");
+  else if (o.state === "delivered") {
+    box.classList.add("arrived");
+    const say = "Delivered. The rider's access to your directions has ended.";
+    if ($("#liveSay").textContent !== say) $("#liveSay").textContent = say;
+    $("#liveBox").innerHTML = `<span class="pinbox">${ICON.check}</span><div>
+      <div class="tags"><span class="tag ok">Delivered</span><span class="tag soft">Order ${esc(o.order)}</span></div>
+      <b>Delivered</b><p>The rider's access to your directions has ended.</p></div>`;
+    box.classList.remove("hidden");
+  }
+  else {
+    const arrived = o.state === "arrived";
+    box.classList.toggle("arrived", arrived);
+    const say = arrived ? "The rider says they've reached" : o.at ? `Rider is at ${o.at}` + (o.next ? `. Next: ${o.next}` : "") : "Rider is finding the way";
+    if ($("#liveSay").textContent !== say) $("#liveSay").textContent = say;   // announced only when it changes
+    $("#liveBox").innerHTML = `<span class="pinbox">${arrived ? ICON.home : ICON.rider}</span><div>
+      <div class="tags"><span class="tag ${arrived ? "ok" : "accent"}">${arrived ? "At your door" : "Rider on the way"}</span><span class="tag soft">Order ${esc(o.order)}</span></div>
+      <b>${arrived ? "The rider says they've reached" : o.at ? `Rider is at ${esc(o.at)}` : "Rider is finding the way"}</b>
+      <p>${!arrived && o.next ? `Next: ${esc(o.next)} · ` : ""}${o.waiting_on && !arrived ? "Answering a question · " : ""}updated ${o.seconds_ago < 10 ? "just now" : esc(String(o.seconds_ago)) + " s ago"}</p></div>`;
+    box.classList.remove("hidden");
+  }
+  const openNow = (addr.inbox || []).filter(q => q.status === "open").length;
+  const typing = document.activeElement && document.activeElement.matches("input, textarea, select, [contenteditable]");
+  if (r.questions_open !== openNow && !busy && !rec.active && !typing) {
+    try { const a = await api(`/api/gk/addresses/${encodeURIComponent(AID)}`, { headers: H }); addr = { ...addr, inbox: a.inbox }; render(); } catch { }
+  }
+}
+setInterval(pollLive, 6000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pollLive(); });
 
 async function playUrl(url) {
   try {
@@ -360,7 +641,7 @@ $("#readAll").onclick = async () => {
       if (!await playUrl(`/api/gk/addresses/${AID}/audio?which=${addr.draft ? "draft" : "published"}&sid=${s.id}`)) { reading = false; }
     }
   }
-  reading = false; $("#readAll").innerHTML = `${ICON.play} Read all aloud`;
+  reading = false; $("#readAll").innerHTML = `${ICON.play} Read all`;
 };
 
 // ------------------------------------------------------------ recording
@@ -370,13 +651,15 @@ function setRecLabels() {
   $("#recBtn").classList.toggle("on", on && recMode === "new");
   $("#fixRec").innerHTML = on && recMode === "fix" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic} Say a fix`;
 }
+let recGen = 0;            // each recording's id, so an old auto-stop timer can't stop a newer one
 rec.onlevel = v => { const el = $("#lvl i"); if (el) el.style.width = Math.round(v * 100) + "%"; };
 
 async function toggleRec(mode, btn) {
   player.stop();
   if (rec.active) {
     const r = await rec.stop(); const m = recMode; recMode = null; setRecLabels();
-    $("#recHint").textContent = ""; if (btn && m && m.gap) btn.innerHTML = `${ICON.mic} Answer by voice`;
+    rec.release();                          // mic off between recordings
+    $("#recHint").textContent = ""; if (btn && m && (m.gap || m.q)) btn.innerHTML = `${ICON.mic} Answer by voice`;
     if (!r || r.ms < 700) { toast("That was too short — try again."); return; }
     await handleAudio(r, m);
     return;
@@ -390,9 +673,12 @@ async function toggleRec(mode, btn) {
     return;
   }
   setRecLabels();
+  // The server takes up to 60 s: stop just before, so a long answer is sent, not refused.
+  const gen = ++recGen;
+  setTimeout(() => { if (rec.active && gen === recGen) { toast("That's a minute — sending what you said."); toggleRec(mode, btn); } }, 58000);
   if (mode === "new") $("#recHint").innerHTML = 'Speak now <span class="level" id="lvl"><i></i></span>';
   if (mode === "fix") $("#fixHint").innerHTML = 'Speak now <span class="level" id="lvl"><i></i></span>';
-  if (mode && mode.gap) btn.innerHTML = `${ICON.stop} Listening · Tap to finish`;
+  if (mode && (mode.gap || mode.q)) btn.innerHTML = `${ICON.stop} Listening · Tap to finish`;
 }
 
 async function transcribe(r) {
@@ -411,6 +697,7 @@ async function handleAudio(r, mode) {
   if (mode === "new") { $("#wordsText").value = text; showWords(); return; }
   if (mode === "fix") { $("#fixText").value = text; return sendFix(text); }
   if (mode && mode.gap) return sendGap(mode.gap, text);
+  if (mode && mode.q) return sendAnswer(mode.q, text);
 }
 
 function showWords() { $("#ask").classList.add("hidden"); $("#words").classList.remove("hidden"); $("#wordsText").focus(); }
@@ -466,7 +753,10 @@ $("#mAdd").onclick = async () => {
   const body = { from_name: $("#mFrom").value.trim(), to_name: $("#mTo").value.trim(), text: $("#mText").value.trim(), facing: $("#mFace").value.trim(), version: ver() };
   if (!body.from_name || !body.to_name || body.text.length < 2) { showErr("Fill in from, to and what to do."); return; }
   const r = await act(() => api(`/api/gk/addresses/${AID}/draft/segments`, { method: "POST", json: body, headers: H }));
-  if (r) { $("#manual").classList.add("hidden"); $("#words").classList.add("hidden"); $("#ask").classList.add("hidden"); }
+  if (r) {
+    $("#manual").classList.add("hidden"); $("#words").classList.add("hidden"); $("#ask").classList.add("hidden");
+    if (answeringQ) { const q = answeringQ; answeringQ = null; await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(q)}`, { method: "POST", json: { action: "done" }, headers: H })); }
+  }
 };
 
 $("#publishBtn").onclick = async () => {
@@ -483,7 +773,7 @@ $("#deleteBtn").onclick = async () => {
   await act(() => api(`/api/gk/addresses/${AID}/directions`, { method: "DELETE", headers: H })); showAsk();
 };
 
-load();
+load().then(pollLive);
 </script>
 </body>
 </html>

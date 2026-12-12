@@ -78,3 +78,33 @@ GK_DOC_CACHE = _get("GK_DOC_CACHE", default="off" if SERVERLESS else "on").lower
 # Optional: require this passcode before anyone can use the hosted demo (protects
 # your Groq / ElevenLabs credits). Empty = open.
 DEMO_PASSCODE = _get("DEMO_PASSCODE")
+
+# --- Round 2: judge sandboxes, limits, budget (see docs/FEATURE_LOG.md F-33, F-34) ---
+# Presenter code: opens the fixed "stage" demo that never expires (POST /api/gk/demo/stage).
+DEMO_ADMIN_CODE = _get("DEMO_ADMIN_CODE")
+SANDBOX_IDLE_HOURS = float(_get("SANDBOX_IDLE_HOURS", default="6"))
+SANDBOX_MAX_TOTAL = int(_get("SANDBOX_MAX_TOTAL", default="500"))
+SANDBOX_MAX_PER_IP = int(_get("SANDBOX_MAX_PER_IP", default="30"))
+RATE_LIMITS = _get("RATE_LIMITS", default="on").lower() != "off"
+# Daily spend caps (0 = no cap). When one is used up, that service switches off for
+# the rest of the day (UTC) and the app falls back to rules / text / typing.
+DAILY_GROQ_TOKENS = int(_get("DAILY_GROQ_TOKENS", default="400000"))
+DAILY_TTS_CHARS = int(_get("DAILY_TTS_CHARS", default="15000"))
+DAILY_STT_SECONDS = int(_get("DAILY_STT_SECONDS", default="3600"))
+
+# Round 2 review: which proxy header names the real client IP when the app sits
+# behind a tunnel on this laptop. Empty = trust none (localhost.run sets none).
+# Set "cf-connecting-ip" when using a Cloudflare tunnel.
+TRUSTED_PROXY_HEADER = os.getenv("TRUSTED_PROXY_HEADER", "").strip().lower()
+# Daily budget split: share kept for the stage demo, and the most one judge's
+# private demo may use.
+BUDGET_STAGE_RESERVE = min(0.9, max(0.0, float(os.getenv("BUDGET_STAGE_RESERVE", "0.4"))))
+BUDGET_SANDBOX_SHARE = min(1.0, max(0.01, float(os.getenv("BUDGET_SANDBOX_SHARE", "0.15"))))
+# Never-used demos (opened by a script, or a visitor who left at once) are removed
+# after this many minutes instead of SANDBOX_IDLE_HOURS.
+SANDBOX_UNUSED_MINUTES = int(os.getenv("SANDBOX_UNUSED_MINUTES", "20"))
+# The first prototype (/classic, /record, /r/<code>, /api/routes, /api/ask, /media) has
+# far fewer guardrails than GharKidhar: off unless asked for (security review, finding 5).
+CLASSIC_ENABLED = os.getenv("CLASSIC_ENABLED", "0").strip().lower() in ("1", "true", "on", "yes")
+# FastAPI's /docs, /redoc and /openapi.json list every endpoint: off unless asked for.
+API_DOCS = os.getenv("API_DOCS", "0").strip().lower() in ("1", "true", "on", "yes")

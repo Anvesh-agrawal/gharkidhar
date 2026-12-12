@@ -214,3 +214,176 @@ and what to watch for next time. The code has `BUG-00X` comments at each fix.
 ### BUG-031 · Map label placed on top of the Home pin
 - **Cause:** Each label also collided with its own dot, so every candidate spot failed and it fell back to the first one.
 - **Fix:** A label may touch its own dot; it may not touch other dots, labels or the chip.
+
+---
+
+# Round 2
+
+### BUG-032 · Every file in `data/` was reachable over HTTP
+- **Symptom:** `/media` served the whole local data folder, including other orders' route files.
+- **Fix:** Only `/media/photos` is mounted, and landmark photos are now private files served through scoped endpoints.
+- **Next time:** Mount only folders that are meant to be public.
+
+### BUG-033 · A denied place was used to pick between two shops
+- **Symptom (browser):** "Kalyani Pada Bus Depot nahi, Apollo Medical ke saamne hoon" picked the Apollo described as "Bus Depot ke saamne wala", using the words the rider had just denied.
+- **Fix:** Feature matching skips clauses with a "nahi / not" word and ignores the names and aliases of denied landmarks. Test: `test_feature_is_never_matched_on_a_denied_place`.
+
+### BUG-034 · Old JavaScript kept running after an update
+- **Symptom:** After the update the rider page said "HandsFree is not defined", because the browser reused the old `gk.js`.
+- **Fix:** Pages and `/static` now send `Cache-Control: no-cache`, the API sends `no-store`.
+
+### BUG-035 · Reviewer findings on the Round 2 backend (all fixed)
+- Any visitor could fake their IP with `X-Forwarded-For` → only the socket IP is trusted, unless `TRUSTED_PROXY_HEADER` is set.
+- Speech-to-text budget trusted the length the browser claimed → billed by the larger of claim and file size; recordings without a length are refused.
+- One visitor could drain the whole day's budget → per-visitor shares and a stage reserve.
+- The JPEG cleaner missed metadata between scans and after the image → full-file walk; everything after the end marker is cut.
+- Full demo caps blocked everyone → unused copies are evicted first.
+- A slow customer question could hold the order lock → the question is sent after the lock is released.
+- A wrong token could use up the real rider's limits → the token hash is part of the limit key.
+- The customer inbox showed internal order IDs → removed.
+- A far-future turn number could block every later turn → refused.
+- Two first requests at once could create two private demos → creation is locked.
+- A non-ASCII presenter code crashed the comparison → compared as bytes.
+- The photo cap counted deleted photos → leftovers are cleaned before counting.
+- The cookie lacked `Secure` behind an HTTPS tunnel → set when the request is HTTPS or matches `APP_URL`.
+
+### BUG-036 · Hands-free got stuck on "listening" after a bump
+- **Symptom (browser, simulated mic):** a short bump while a reply was loading set the mic to "listening" until the next sound.
+- **Fix:** After a bump or a noise run, hands-free returns to the right state (waiting for the reply, speaking, or listening). Trigger thresholds raised slightly (250 ms, 350 ms during a reply).
+
+### BUG-037 · "3/4" step counter was misleading
+- **Symptom:** On routes where several starting points meet, "step 3 of 4" could count steps the rider never takes.
+- **Fix:** Shows steps left from the rider's step to the door ("2 step baaki", "Aakhri step").
+
+### BUG-038 · Second review: hands-free and frontend (all fixed)
+- **Hands-free stuck on "thinking":** tapping the mic (or Repeat) while a reply was on its way dropped the reply, and hands-free waited for it forever with the mic on → a dropped turn releases the wait; Repeat is ignored while a step is on its way; a reply that never comes back stops being awaited after 30 s; 2-min idle auto-off also applies while waiting.
+- **Correction while the reply was still loading** played the old step over the rider → speaking while a reply is on its way now counts as barge-in.
+- **A steady hum was sent once the noise floor caught up** → treated as noise when the level never dropped.
+- **Switching hands-free off during the mic permission prompt didn't stick** → a generation counter cancels the pending start.
+- **Two quick Repeats could play two sounds** → only the latest play() can start.
+- **Tap-to-talk had no limit** and kept recording in a background tab → sends at 15 s; a hidden tab discards and frees the mic.
+- **Changed or removed photos stayed cached 5 min** → photos are sent with `no-store`.
+- **Tunnel floods could block the stage demo** → the stage demo's cookie and links skip the shared ceilings (own limits still apply); local traffic gets a per-visitor cap; preflight warns when a tunnel can't tell visitors apart.
+- **`/handoff` and `/interrupt` had no limits, and the handoff log grew without end** → limited per order; logs capped.
+- **Host polls waited on edit locks** (the sandbox check took every document's lock) → existing documents are checked without locks.
+- **Screen readers announced the live card every 6 s** → only when the place changes. A poll no longer wipes a half-typed answer. Photo blob URLs are freed. Tap targets ≥ 44 px. Mic labels fit at 360 px.
+- **Tests:** 5 new server tests and a Node test of the hands-free state machine (9 cases), run from pytest.
+
+### BUG-039 · Third review: a horn could lose the rider's answer (fixed)
+- **Symptom (reviewer simulation):** after the BUG-038 fix, any sound of 250 ms or more while a reply was on its way dropped that reply, even a horn that was never sent.
+- **Fix:** while the rider is talking, an arriving reply is **held**. If the sound was a bump or noise, the held reply is shown and played. It is dropped only when a new utterance is actually sent.
+- **Also:**
+  - The "steady hum" check averages the whole quiet window, not one sample, so quiet riders on a noisy street aren't thrown away.
+  - The first 0.6 s after switching on only learns the room's noise.
+  - A good utterance resets the noise count.
+  - A chip or typed turn during a tap-to-talk recording frees the mic.
+  - The first live status is announced to screen readers.
+  - Switching hands-free off while the rider talks (tab hidden, mic lost) shows the held reply instead of losing it.
+  - All 18 mic labels (6 states × 3 languages) were measured to fit at 360 px.
+- **Tests:** the hands-free Node test now has 13 cases, including "a horn while a reply is on its way keeps that reply".
+
+### BUG-040 · Security review: ten ways to lock out judges or spend the budget (all fixed)
+Found by a read-only security review that wrote a test for each attack (11 of its 14 tests now fail, i.e. the attack is blocked; the other 3 were measurements and now show no effect).
+- **Junk requests filled the shared rate limits** (blocker). Made-up rider/owner tokens or cookies counted against the same per-minute ceilings as real demos, so a script through the tunnel could 429 every judge; the passcode check ran after the limiter. → The passcode check runs first. Only cookies and links that belong to a real demo get their own allowance; anything else shares one separate "anonymous" allowance. A request carrying a made-up token counts as anonymous even with a real cookie.
+- **A new random token per request skipped the per-visitor cap**, allowing unlimited guessing of the first prototype's 6-digit route codes. → Same fix, and the first prototype is now off (below).
+- **A flood of new demos evicted judges' demos.** → A demo younger than `SANDBOX_UNUSED_MINUTES` is never evicted; a full server answers 429 instead.
+- **Speech-to-text billed a 1.5 MB junk file as 262 s**, and new demos were free, so one visitor could drain the public pool. → Upload caps lowered (rider 400 kB, customer 1 MB); billing is capped at the clip's time limit, corrected to the provider's own measured length, refunded when no provider took the audio; and each real visitor IP also has its own budget share across all their demos.
+- **The first prototype was live with weak checks** (no auth on `/api/routes`, ElevenLabs reading any text, a 1.8M-character `/api/ask` prompt, photos keeping GPS). → `/classic`, `/record`, `/r/…`, `/api/routes`, `/api/ask`, `/api/config`, `/media` and `/docs` are off unless `CLASSIC_ENABLED=1` / `API_DOCS=1`.
+- **No request size limit** (60 MB JSON was read in full). → A body-size limit refuses oversized requests before reading them: 64 kB for JSON, about 1.2 MB for audio routes, 1.7 MB for photos.
+- **The rider `choice` field was unbounded** (one request grew the order file to 61 MB). → Only a short option id is accepted; anything else is ignored.
+- **A turn number far in the future silenced the rider for a day.** → Clamped to 5 minutes ahead; a "stale" reply now says where the server is, and the rider page catches up and resends once.
+- **Repeating "pahunch gaya" inflated "reached the door".** → Counted once per rider session.
+- **Smaller ones:** provider error text (which can include account details) was shown in `/capabilities` → only a short label; `POST /gate` had no limit → 10 tries a minute; another website could reset a visitor's demo through their cookie → reset and stage need a same-site request; the voice could be made to read back 60 characters of the rider's own text → echoed words are letters and digits only, 40 characters.
+- **Tests:** 12 new tests in `tests/test_round2.py`; 133 pass.
+- **Still open:** behind the default tunnel every visitor has the same address, so a determined attacker who creates many real demos can still crowd the shared ceiling for new visitors. Use a Cloudflare tunnel with `TRUSTED_PROXY_HEADER=cf-connecting-ip` for per-visitor limits; the stage demo is never affected.
+
+### BUG-041 · Redesign review fixes
+- **Map was dark on a light page:** the map's colours were picked once at load → picked on every draw and redrawn when the system theme changes.
+- **Map labels overlapped at 360 px** ("Kalyani Pada Bus Depot" over "Apollo Medical (Bus)") → more candidate spots; a plain place name with no free spot is left out (it's still in the tray), You / Home / closed always shown.
+- **"Order GK-2077" wrapped mid-number at 360 px** → kept on one line; the avatar hides below 380 px.
+- **Passed places were a solid green disc** → grey "seen" ring with a green tick.
+- **No gap between the address card and the next card** (a hidden helper sat between them) → gap applies to any later card.
+- **Customer save bar took three rows on a phone** → one row (Discard, Save) under its note.
+- **Host side cards clipped, host bar wrapped onto two lines at 1440 px** → fixed (no shrinking; the budget chip hides below 1600 px).
+
+### BUG-042 · "स्कूल वाला" didn't pick the School Apollo (fixed)
+- **Symptom (live check, real Groq Whisper):** "Apollo Medical ke paas hoon, school wala" was heard as "Apollo Medical के पास हूँ, स्कूल वाला" and got "which Apollo?" instead of the School Apollo's step.
+- **Cause:** the spelling-tolerant word key turned English "school" into `scl` but Devanagari स्कूल into `skl`, so they never met. Same for "medical"/मेडिकल and "centre"/सेंटर (hidden until now by hand-written aliases).
+- **Fix:** in English spellings, "sch" at the start sounds like "sk", and "c" sounds like "s" before e/i/y and "k" otherwise ("ch" unchanged).
+- **Also:** iPhone clips are about 4× bigger per second than our recorder's, so short iPhone turns were over-charged against the daily speech-to-text budget → billing uses the provider's own measured length when it gives one.
+- **Test:** `test_devanagari_feature_picks_the_right_duplicate_shop`.
+
+### BUG-043 · Second review of the finals polish (all fixed but one note)
+The read-only reviewer re-checked BUG-040 to BUG-042 and the redesign: verdict "fix first", 10 findings, 6 reproduced with its own tests. Now 4 of those 6 tests fail (problem gone); the other 2 are explained below.
+- **Wrong passcode guesses through the shared tunnel could lock the gate for everyone.** → The right passcode always gets in; only wrong guesses are limited (30 a minute through the tunnel, 10 per real address). Use a long random passcode.
+- **A few real demos through the tunnel could fill the shared ceiling and block every judge's turns.** → Through the tunnel a real demo keeps only its own allowance (cost is still bounded per demo and per visitor). New demos through the tunnel: at most 20 a minute.
+- **ElevenLabs Scribe could under-bill:** its last word's end time was used as the clip length, so a 60 s clip with one early word was billed 0.7 s. → Scribe timings can only raise the bill; only Whisper's real file length can lower it.
+- **The stage demo's cookie wasn't recognised after a server restart.** → Registered as known at start-up.
+- **A "stale" reply from inside the order lock didn't say where to resume**, so the rider page couldn't catch up. → It does now.
+- **The same-site check could refuse everyone if a tunnel rewrites the Host header.** → The browser's Sec-Fetch-Site decides; Origin is compared with Host or X-Forwarded-Host only when it is missing.
+- **Customer recordings had no 60 s stop** and a Safari minute is close to the old 1 MB cap. → Stops itself at 58 s; cap 1.5 MB. Rider turns: request limit lowered to 600 kB.
+- **Map: the "You" label had no priority**, so it could be drawn over another label. → You, then Home, get the first free spots.
+- **Contrast below 4.5:1:** white on the dark-mode orange (3.2:1) and green (2.6:1), the "Unsaved changes" and orange tags, muted map labels. → Separate fill and text shades; all now 4.6:1 to 6.6:1.
+- **Host bar took 4 rows at 360 px; some tap targets were 28–38 px.** → Two rows; all host controls 44 px; landmark names on the customer page have a 44 px tap area.
+- **Also found while checking:** after switching to Marathi and refreshing, the rider's current step came back in Hindi → the re-said step is kept in the new language.
+- **Phone script:** binds the server to this laptop only (reachable through the tunnel, not the venue Wi-Fi) and uses cloudflared automatically if installed (then limits are per visitor).
+- **Not fixed (by design):** (1) through localhost.run every visitor has the same address, so a script with no cookie can still slow new visitors joining (20 new demos a minute); existing judges and the stage demo are unaffected. Fix on the day: install cloudflared. (2) An oversized upload sent without a length header is refused with 400 instead of 413 (still refused).
+- **Tests:** 140 pass (7 new).
+- **Re-check by the reviewer: "ship".** Follow-ups done: Replay after a refresh plays the step in the newly chosen language; one venue Wi-Fi address may use 4 demo shares of the budget (judges share one public address); README and `.env.example` ask for a long random passcode (a right guess always passes, so the limit can't protect a short one); the presenter's "Stage demo" tag has readable contrast in dark mode. Still open: on localhost.run a script can slow new visitors joining (install cloudflared for the finals).
+
+### BUG-044 · Found while recording the demo video (fixed 12 Dec 2026)
+- **A rider screen opened before the customer's first save gets "route updated" instead of the step.** The rider session remembers the route version it started with (none). After the customer saves, the rider's first turn ("East Gate pe hoon") is answered with "Customer ne raasta update kiya hai. Abhi aapko kya dikh raha hai?" and only the second turn gets the step. This is the live-demo order (rider view open beside the customer's while they record). Cause: `rider_turn` in `app/gk_api.py` treats any version change as mid-trip, even when the rider had no position yet. Suggested fix: re-ask only if the rider already had a position or step under the old version; otherwise adopt the new version and answer normally. Workaround: reload the rider view (or restart its session) after saving.
+- **The customer's spoken answer to a rider's question sometimes adds no step.** "Big Bazaar se seedha aao, signal ke baad right lo, Shiv Mandir dikhega" (voice) worked in 2 of 3 recordings; once the app said "That answer didn't add a step". The drafting model's output varies between runs. Workaround on stage: tap Answer by voice again, or type the answer.
+- **One ElevenLabs transcription returned an error (502)** for a 9 s customer recording; the same audio type worked on retry. The app showed "Couldn't turn the recording into text … You can type instead", as designed.
+- **Fixes (12 Dec 2026):**
+  - *Route updated on the first turn:* `rider_turn` now re-asks only when the rider had a place or step on the old version. A rider who opened the screen before the first save gets the step straight away. Tests: `test_rider_screen_opened_before_the_first_save_gets_the_step_not_route_updated`, and the mid-trip case still asks again.
+  - *Answer added no step:* drafting runs at temperature 0, is told which saved landmarks the answer can end at (the customer's own names only, never the rider's words), and retries once with a firmer instruction if no step came out. Tests: one retry, stops after two tries, the hint never holds rider words. Not re-measured live.
+  - *Scribe 502:* `voice.transcribe(fallback="on_error")` tries the other provider once, only after a network error, 429 or 5xx. Not after a timeout (it may still be running and billed), an empty transcript or a 4xx. Nothing is charged if no provider took the audio. Used for customer recordings and rider turns. Tests use a fake HTTP transport.
+
+### BUG-045 · "I can't see Amul" placed the rider AT Amul (fixed 12 Dec 2026)
+- **Found by:** checking closed-shop sentences against the rules for B3.
+- **What happened:** the word splitter turns "can't" into "can" + "t", so the "not" disappeared and the rules read "I can see Amul" (a location). With the language model off (rules only), the rider would have been given the step from Amul.
+- **Fix:** `expand_negation` in `app/rider_rules.py` rewrites can't / don't / isn't / won't / couldn't … to "… not" before matching, in the rules and in the resolver's clause check. Tests: `test_english_cant_is_a_negation_not_a_location`, `test_cant_see_amul_never_starts_the_amul_step`.
+
+### BUG-046 · Found while building B1–B5 (fixed 12 Dec 2026)
+- **The first version of the answer hint sent the rider's place name to the model.** It said "answering a question about “Big Bazaar”". That breaks the rule that a rider's words never reach the model (a rider could say a place name written as an instruction). Caught by the existing test `test_rider_words_never_become_a_step`; the hint now lists only the customer's saved landmark names, and the test also checks the hint.
+- **"Is samay Market gali band rehta hai"** mixed genders (gali is feminine). The night-time phrases now say "Market gali wala raasta band rehta hai" / "Market gali चा रस्ता" / "The Market gali way", which is correct for any road name.
+- **Offline: "2 step baaki" stayed on screen** after an offline tap that couldn't pick a step (two Apollo Medicals). The count is now recomputed for every offline answer.
+- **Closed screen header said "Loading order…"** when a delivered order's link was opened fresh. It now says "GharKidhar", and the closing message is in the rider's language.
+
+### BUG-047 · Reviewer's check of B1–B5 (fixed 12 Dec 2026)
+The read-only reviewer said "fix first" with six major problems, each reproduced against the offline app. All fixed, each with a test in `tests/test_b_features.py` ("second review of B1–B5").
+- **A delivery during transcription still gave directions.** The rider's link was checked before the 1–2 s of speech-to-text, not after. A turn finishing after "Mark delivered" got a step, and after a reassign it wrote into the new rider's session. Now checked again once the turn has the order lock.
+- **A tap from an older screen used the new route.** After the customer re-records, place ids start again at l1, so "l1" can be a different place. Taps now carry the version they were shown; an older one re-asks where the rider is. The rider page notices a new version or a newly closed place (`route_key` in the 20 s status check) and reloads its places, map and offline pack.
+- **"Shiv Mandir band ho gaya main Bus Depot pe hoon"** (no comma, as speech-to-text writes it) marked both places closed and lost the rider's position. Only the place just before the "closed" words counts now; the rider gets the Bus Depot step.
+- **"Shiv Mandir ke paas raasta band hai"** (a closed road) was read as a closed shop and overrode the model's correct "blocked". Now a bare "band" with a road word is a closed road, and the rules only override the model for exact phrases like "band ho gaya".
+- **An unsafe step stayed blocked after the customer fixed it**, because their original recording was still checked. Once they confirm an edit, the edited words are what count. A machine translation that reads as unsafe is dropped (riders hear the customer's wording) instead of hiding the step.
+- **The safety check missed and over-flagged:** it missed "Patri cross karke aao na", "Pul se utar ke patri pe chal ke aao", "Patri ke saath saath chalo" and "…nahi to lamba ghoomna", and blocked "seedhi chadh ke", "Train se utar ke track 2", "wrong side parking". A "not" or a bridge word now only counts right next to the risky words.
+- **Smaller ones:**
+  - the night clock and delivery buttons used up Reset's rate limit (they now have their own);
+  - the closed rider screen kept the customer's name and address;
+  - "raat 11 baje ke baad" lost its closing time (the default 6 am end is allowed, and "11" must match the am/pm said);
+  - the sketch data still carried an unsafe step's words;
+  - a timed-out transcription was refunded though the provider may bill it;
+  - an ElevenLabs key or credit error didn't try Groq;
+  - a reassigned stage link lost the stage rate-limit exemption;
+  - two shops with one name shared a single question;
+  - "doesn't exist" never matched.
+
+### BUG-048 · Reviewer's re-check of BUG-047 (fixed 12 Dec 2026)
+- **Blocker: a bridge mentioned anywhere near the tracks made a crossing look safe.** "pul ke baad patri cross karo", "after the bridge cross the tracks" and "patri pe chalo pul tak" passed. A bridge, subway or foot over-bridge now only counts when it is the way across ("pul se", "via / take / use the bridge", "पुलावरून"), not "ke baad / ke paas / tak / after / near", and not "pul se utar ke" (getting off it).
+- **"Raasta / gali / flyover band ho gaya"** was still read as a closed shop. A road word, or a road a step uses, right before the closed words now means a closed road.
+- **Wrong side:** "wrong side aana padega", "wrong side le lo" and "ride on the wrong side" were missed. "Wrong side" now counts when it's how to move, but not where the rider may be ("galat side pe ho toh flyover se aao") or about parking.
+- **Closing times:** the am/pm word must match the hour it was said with. "shaam 6" can't be saved as 6 am, and "subah" elsewhere in the sentence no longer excuses a wrong "raat 11". "raat 12 baje ke baad" keeps its default 6 am end.
+- **Smaller ones:**
+  - "wall pe seedhi laga ke chadh jao" (a ladder) is now caught;
+  - a facing-only edit no longer stops the check on the recording;
+  - repeated taps from an old screen no longer forget closed places the rider reported.
+- **Third look (12 Dec 2026):** the reviewer tried 47 new phrasings. 9 unsafe ones still passed ("over bridge ke baad", "pul se pehle", "subway se mat aao track cross karo", "pul se jaane ki zarurat nahi patri cross karo"), and 11 safe ones were blocked ("patri cross karne ke liye pul se jao", "pul le lo"). It also found that "Bus Depot band ho gaya" now read as a closed road, because "depot" is in a step's road name. The fixes:
+  - a bridge counts only when it's clearly the way across ("pul se / le lo / chadh ke", "via / take / use the bridge", "पुलावरून"), and never when "pehle / baad / paas / side / taraf / mat / utar" follows it;
+  - a "don't" only counts right at the crossing verb;
+  - the place's own name is ignored when looking for a road word;
+  - "raat 12" means midnight;
+  - the end hour can't borrow the start's "raat".
+  All 47 phrasings are now tests. The rule errs towards flagging; the red note tells the customer how to say it instead.
+- **Tests:** 329 pass.

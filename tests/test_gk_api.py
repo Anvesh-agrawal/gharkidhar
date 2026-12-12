@@ -10,7 +10,7 @@ import copy
 import pytest
 from fastapi.testclient import TestClient
 
-from app import ai, config, demo_data, drafting, gk_api, main, voice
+from app import ai, config, demo_data, drafting, gk_api, guard, main, voice
 from app.storage import LocalStore
 
 WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 2000
@@ -22,6 +22,12 @@ def c(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "make_store", lambda: store)
     monkeypatch.setattr(gk_api, "_cache", {})
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
+    guard.limiter.reset()
+    guard.budget.reset()
+    guard.stage_ids.clear()
+    guard.stage_tags.clear()
+    guard.set_payer("")
 
     async def no_llm(*a, **k):
         raise ai.AIError("test: language model off")
@@ -31,10 +37,10 @@ def c(tmp_path, monkeypatch):
 
     heard = {"next": "East Gate pe hoon"}
 
-    async def fake_transcribe(data, ct, provider=None, lang="hi", fallback=True):
+    async def fake_transcribe(data, ct, provider=None, lang="hi", fallback=True, duration_ms=None, max_s=60.0):
         return heard["next"]
 
-    async def fake_extract(text, base=None, gap=None):
+    async def fake_extract(text, base=None, gap=None, hint=""):
         if "partial" in text:
             r = {"landmarks": [copy.deepcopy(demo_data.RAILWAY_ROUTE["landmarks"][0]), copy.deepcopy(demo_data.RAILWAY_ROUTE["landmarks"][2])],
                  "segments": [copy.deepcopy(demo_data.RAILWAY_ROUTE["segments"][2])], "destination": {}}
@@ -77,7 +83,7 @@ def c(tmp_path, monkeypatch):
 
 def demo(c):
     d = c.get("/api/gk/demo").json()
-    return {o["order_id"]: o for o in d["orders"]}
+    return {o["display_id"]: o for o in d["orders"]}
 
 
 def owner(o):
@@ -110,6 +116,8 @@ class Rider:
         if choice:
             data["choice"] = choice
         files = {"audio": ("q.webm", audio, "audio/webm")} if audio else None
+        if audio:
+            data["duration_ms"] = "2000"
         r = self.c.post(f"/api/gk/orders/{self.o['order_id']}/turn", data=data, files=files, headers=rider(self.o))
         assert r.status_code == 200, r.text
         return r.json()

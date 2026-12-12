@@ -75,7 +75,9 @@ SECOND_ROUTE = {
                     "Bus Depot से Market गली में घुसो, पहला right लो, Shiv Mandir दिखेगा।",
                     "Bus Depot पासून Market गल्लीत शिरा, पहिला right घ्या, Shiv Mandir दिसेल.",
                     "From the Bus Depot go into Market lane, take the first right, and you'll see Shiv Mandir."),
-         "source": "Bus Depot se Market gali mein ghuso, pehla right lo, Shiv Mandir dikhega.",
+         "source": "Bus Depot se Market gali mein ghuso, pehla right lo, Shiv Mandir dikhega. Raat 11 baje se subah 6 baje tak Market gali band rehti hai.",
+         # B4: the market's shutters close the lane at night; riders then get s5.
+         "closed": {"from": "23:00", "to": "06:00"},
          "alternate_for": None, "confirmed": True},
         {"id": "s5", "from": "l1", "to": "l3", "via": "Depot ke peeche wali service road", "via_point": [19.18696, 72.84637],
          "facing": None,
@@ -137,9 +139,12 @@ ORDERS = {
 }
 
 
-def build_address(aid: str, now_iso: str, route: dict | None = None) -> dict:
+def build_address(aid: str, now_iso: str, route: dict | None = None, doc_id: str | None = None,
+                  sandbox: str = "", order_ids: list | None = None) -> dict:
+    """aid = the demo address ("addr-a"); doc_id = this sandbox's copy of it."""
     a = ADDRESSES[aid]
-    doc = {"id": aid, "label": a["label"], "customer_name": a["customer_name"], "address_text": a["address_text"],
+    doc = {"id": doc_id or aid, "base": aid, "sandbox": sandbox, "order_ids": order_ids or [],
+           "inbox": [], "photo_keys": [], "label": a["label"], "customer_name": a["customer_name"], "address_text": a["address_text"],
            "partner": HOST["name"], "demo": True, "demo_script": a["demo_script"],
            "pin": a.get("pin"), "places": a.get("places", {}), "via_places": a.get("via_places", {}),
            "owner_token": secrets.token_urlsafe(18), "rev": 0, "published": None, "draft": None,
@@ -153,9 +158,11 @@ def build_address(aid: str, now_iso: str, route: dict | None = None) -> dict:
     return doc
 
 
-def build_order(oid: str, now_iso: str) -> dict:
+def build_order(oid: str, now_iso: str, doc_id: str | None = None, address_id: str | None = None,
+                sandbox: str = "") -> dict:
     o = ORDERS[oid]
-    return {"id": oid, "address_id": o["address_id"], "items": o["items"], "rider_name": o["rider_name"],
+    return {"id": doc_id or oid, "display_id": oid, "sandbox": sandbox,
+            "address_id": address_id or o["address_id"], "items": o["items"], "rider_name": o["rider_name"],
             "partner": HOST["name"], "rider_token": secrets.token_urlsafe(18), "session": None,
             "metrics": {"sessions": 0, "completed": 0, "handoffs": [], "turns": 0, "interruptions": 0,
                         "guidance_ms": []},

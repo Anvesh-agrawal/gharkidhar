@@ -3,3 +3,4 @@ uvicorn[standard]>=0.30
 httpx>=0.27
 python-dotenv>=1.0
 python-multipart>=0.0.9
+qrcode>=7.4          # QR code for opening the rider view on a phone (SVG, no Pillow needed)

@@ -4,81 +4,228 @@
 <meta charset="utf-8">
 <script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GharKidhar demo</title>
-<meta name="theme-color" content="#12533E">
+<title>Dabba Express · GharKidhar demo</title>
+<meta name="theme-color" content="#F6F5F2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
   html, body { height: 100%; }
   body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  .hostbar { background: var(--card); box-shadow: var(--shadow); position: relative; z-index: 1; }
-  .hostbar .in { max-width: 1440px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
-  .brand { font-weight: 700; }
-  .brand small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
-  .seg { display: inline-flex; background: var(--card-2); border-radius: 12px; padding: 3px; }
-  .seg button { background: transparent; border: 0; min-height: 40px; padding: 6px 14px; cursor: pointer; font-weight: 600; border-radius: 9px; color: var(--ink-2); }
+  /* ---------- the fictional delivery app's own top bar ---------- */
+  .hostbar { background: var(--card); border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
+  .hostbar .in { max-width: 1480px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--brand-fill); color: #fff; display: grid; place-items: center; flex: none; }
+  .logo svg { width: 24px; height: 24px; }
+  .brand b { display: block; font: 800 20px/1 var(--font-display); letter-spacing: -.03em; }
+  .brand small { display: block; font-weight: 600; font-size: 12px; color: var(--ink-2); line-height: 1.3; margin-top: 2px; }
+  .deliver { display: flex; flex-direction: column; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+  .deliver span { font: 700 11px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+  select { min-height: 44px; border: 0; background: none; padding: 0 22px 0 0; max-width: 100%; font-weight: 800; font-size: 15px; cursor: pointer;
+    appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 9px) 55%, calc(100% - 4px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .seg { display: inline-flex; background: var(--card-2); border-radius: 999px; padding: 3px; }
+  .seg button { background: transparent; border: 0; min-height: 44px; padding: 6px 14px; cursor: pointer; font-weight: 700; border-radius: 999px; color: var(--ink-2); }
   .seg button[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); }
-  select { min-height: 44px; border: 0; border-radius: 12px; background: var(--card-2); padding: 0 12px; max-width: 100%; font-weight: 500; }
-  .stage { flex: 1; min-height: 0; display: flex; gap: 20px; max-width: 1440px; width: 100%; margin: 0 auto; padding: 16px 20px; }
-  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .pane .cap { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
-  iframe { border: 0; border-radius: 24px; background: var(--paper); width: 100%; flex: 1; min-height: 0; box-shadow: inset 0 0 0 1px var(--line); }
-  #paneCustomer { flex: 1.25; }
-  #paneRider { flex: 0 0 410px; }
-  @media (max-width: 999px) {
-    .stage { padding: 0; }
-    .pane .cap { display: none; }
-    iframe { border: 0; border-radius: 0; }
-    .hostbar .in { padding: 6px 16px; gap: 6px 10px; }
-    .brand small { display: none; }
-    .brand::after { content: " (fictional)"; font-weight: 400; color: var(--ink-2); font-size: 14px; }
-    .hostbar label { font-size: 0; gap: 0; }
-    .hostbar select { font-size: 15px; min-height: 44px; }
-    .seg button { padding: 8px 10px; }
-    #paneRider { flex: 1; }
-    .stage[data-show="customer"] #paneRider, .stage[data-show="rider"] #paneCustomer { display: none; }
+  .pillbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: var(--card); color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .pillbtn:hover { background: var(--card-2); }
+  .pillbtn .icon { width: 18px; height: 18px; }
+  .health { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); font-weight: 600; background: var(--card-2);
+    border-radius: 999px; padding: 7px 12px; }
+  .health:empty { display: none; }
+  .health span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  @media (max-width: 1599px) { .health span:nth-child(4) { display: none; } }
+  @media (min-width: 880px) { .hostbar .in { flex-wrap: nowrap; } .deliver { flex: 0 1 auto; } select { text-overflow: ellipsis; } .brand { flex: none; } }
+  .health i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+  .health i.off { background: var(--ink-3); }
+  .health i.warn { background: var(--warn); }
+  .tag.stage { background: var(--bad-fill, #B42318); color: #fff; }
+
+  /* ---------- stage: order panel + two phones ---------- */
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) auto auto; gap: 24px; max-width: 1480px; width: 100%;
+    margin: 0 auto; padding: 18px 20px; align-items: stretch; }
+  .side { overflow-y: auto; min-height: 0; padding: 2px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+  .side .card { margin: 0; }
+  .side > * { flex: none; }   /* cards keep their height; the column scrolls */
+  .side h2 { font: 800 15px/1.3 var(--font); letter-spacing: 0; margin: 0 0 10px; }
+  .ordcard { padding: 0; overflow: hidden; }
+  .ordtop { padding: 16px 16px 14px; background: var(--brand-fill); color: #fff; }
+  .ordtop .label { color: rgba(255,255,255,.85); margin-bottom: 4px; }
+  .ordtop .st { font: 800 26px/1.1 var(--font-display); letter-spacing: -.02em; margin: 0; }
+  .ordtop p { margin: 6px 0 0; font-size: 14px; color: rgba(255,255,255,.9); }
+  .ordbody { padding: 14px 16px 16px; }
+  .ordhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .ordhead b { font-size: 16px; font-weight: 800; }
+  .ordhead p { margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; }
+  .ordtop .tag { background: rgba(255,255,255,.2); color: #fff; }
+  .track { list-style: none; margin: 4px 0 0; padding: 0; }
+  .track li { position: relative; padding: 0 0 16px 30px; font-size: 14px; }
+  .track li::before { content: ""; position: absolute; left: 7px; top: 20px; bottom: 0; width: 2px; background: var(--line-strong); }
+  .track li.done::before { background: var(--ok); }
+  .track li:last-child { padding-bottom: 0; }
+  .track li:last-child::before { display: none; }
+  .track li .d { position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); border: 2.5px solid var(--line-strong); }
+  .track li.done .d { background: var(--ok); border-color: var(--ok); }
+  .track li.done .d::after { content: ""; position: absolute; left: 3.5px; top: 1px; width: 3px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .track li.now .d { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 5px var(--brand-soft); }
+  .track li b { display: block; font-weight: 700; font-size: 15px; }
+  .track li span { color: var(--ink-2); }
+  .track li.now b { color: var(--brand); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--card-2); border-radius: 14px; padding: 12px; }
+  .stat b { display: block; font: 800 24px/1.1 var(--font-display); letter-spacing: -.02em; }
+  .stat span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; display: block; margin-top: 4px; }
+  .steps { list-style: none; margin: 0; padding: 0; font-size: 14px; counter-reset: t; }
+  .steps li { counter-increment: t; position: relative; padding: 0 0 10px 32px; }
+  .steps li::before { content: counter(t); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+    display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+  .steps q { font-weight: 700; quotes: "“" "”"; }
+  /* what the delivery platform's backend does (B2) and the demo clock (B4) */
+  .platbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .nightrow { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+  .nightrow .note { margin: 0; }
+  .toggle { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line-strong);
+            background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .toggle[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); border-color: var(--dark); }
+
+  .phone { display: flex; flex-direction: column; min-height: 0; width: 390px; }
+  .phone .cap { font-size: 13px; margin: 0 4px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .phone .cap span { font-weight: 800; display: inline-flex; gap: 7px; align-items: center; }
+  .phone .cap span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+  #phoneCustomer .cap span::before { background: var(--ok); }
+  .phone .cap a { color: var(--ink-2); font-weight: 600; text-decoration: none; }
+  .phone .cap a:hover { color: var(--ink); text-decoration: underline; }
+  .frame { flex: 1; min-height: 0; border: 10px solid #1B1C1F; border-radius: 46px; overflow: hidden; background: var(--paper);
+    box-shadow: 0 0 0 1px #3a3a41, 0 24px 48px rgba(27,28,31,.18); position: relative; }
+  .frame iframe { border: 0; width: 100%; height: 100%; display: block; background: var(--paper); }
+
+  @media (max-width: 1239px) {
+    .stage { grid-template-columns: auto auto; justify-content: center; }
+    .side { display: none; }
+    .health { display: none; }
   }
-  @media (min-width: 1000px) {
-    #roleSwitch { display: none; }
-    /* the rider app shown inside a phone-style frame */
-    #fRider { border: 9px solid #17171A; border-radius: 40px; box-shadow: 0 20px 40px rgba(23,23,26,.18); }
-    #paneRider { flex: 0 0 420px; }
+  @media (max-width: 879px) {
+    .stage { display: flex; padding: 0; }
+    .phone { width: 100%; flex: 1; }
+    .phone .cap { display: none; }
+    .frame { border: 0; border-radius: 0; box-shadow: none; }
+    .hostbar .in { padding: 8px 12px; gap: 6px 8px; }
+    .brand small, .health, .pillbtn .lbl, .deliver span { display: none; }
+    /* Two rows on a phone: [logo · dabba ······ ? QR ↺] then [order ▾ | Customer Rider] */
+    .brand { order: 0; } .hostbar .grow { order: 1; } .pillbtn, #stageTag { order: 2; }
+    .pillbtn { min-width: 44px; justify-content: center; padding: 6px 10px; }
+    .deliver { order: 3; flex: 1 1 140px; min-width: 0; padding-left: 10px; }
+    #roleSwitch { order: 4; }
+    .stage[data-show="customer"] #phoneRider, .stage[data-show="rider"] #phoneCustomer { display: none; }
   }
+  @media (min-width: 880px) { #roleSwitch { display: none; } }
+
+  /* ---------- dialogs ---------- */
+  .qr { display: grid; place-items: center; background: #fff; border-radius: 18px; padding: 12px; margin: 14px 0; }
+  .qr svg { width: 220px; height: 220px; display: block; }
+  .guide ol { list-style: none; margin: 14px 0 0; padding: 0; counter-reset: g; }
+  .guide li { counter-increment: g; position: relative; padding: 0 0 14px 44px; }
+  .guide li::before { content: counter(g); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-fill); color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .guide li b { display: block; font-weight: 800; }
+  .guide li p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .guide q { color: var(--ink); font-weight: 700; }
+  .dlgrow { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
 </style>
 </head>
 <body>
 <header class="hostbar">
   <div class="in">
-    <div class="brand" id="hostName">Dabba Express<small>fictional host app · demo</small></div>
-    <label class="row small" style="gap:6px">Order
-      <select id="orderPick" aria-label="Demo order"></select>
-    </label>
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 2h6v2h-1v1.06A7 7 0 0 1 19.94 11H4.06A7 7 0 0 1 10 5.06V4H9zM3 13h18v2H3zm1 4h16a1 1 0 0 1-1 1v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-1a1 1 0 0 1-1-1z"/></svg></span><div><b>dabba</b><small>GharKidhar inside · fictional app</small></div></div>
+    <div class="deliver"><span>Delivering to</span><label class="sr-only" for="orderPick">Demo order</label><select id="orderPick"></select></div>
     <div class="seg" id="roleSwitch" role="group" aria-label="View">
       <button type="button" data-role="customer" aria-pressed="true">Customer</button>
       <button type="button" data-role="rider" aria-pressed="false">Rider</button>
     </div>
     <span class="grow"></span>
-    <button class="linkbtn" id="resetBtn" type="button">Reset demo</button>
+    <span class="health" id="health" aria-live="polite"></span>
+    <span class="tag stage hidden" id="stageTag">Stage demo</span>
+    <button class="pillbtn" id="guideBtn" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 18h2v-2h-2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg><span class="lbl">How to try</span></button>
+    <button class="pillbtn" id="qrBtn" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13-2h3v3h-3zm-5 0h3v3h-3zm3 3h2v2h-2zm-3 2h3v3h-3zm5 0h3v3h-3z"/></svg><span class="lbl">Rider on phone</span></button>
+    <button class="pillbtn" id="resetBtn" type="button" title="Resets only your own private demo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span class="lbl">Reset my demo</span></button>
   </div>
 </header>
+
 <main class="stage" id="stage" data-show="customer">
-  <section class="pane" id="paneCustomer" aria-label="Customer app">
-    <p class="cap"><span>Customer app · saved address</span><a id="openCustomer" target="_blank" rel="noopener">Open in new tab</a></p>
-    <iframe id="fCustomer" title="GharKidhar customer view" allow="microphone; autoplay"></iframe>
+  <aside class="side" aria-label="Order and demo info">
+    <section class="card ordcard" aria-labelledby="ordH">
+      <div class="ordtop"><p class="label">Order status</p><p class="st" id="ordTag">On the way</p><p id="ordSub">Map pin gets the rider close. GharKidhar does the last 200 m.</p></div>
+      <div class="ordbody">
+        <div class="ordhead"><div><b id="ordH">Order</b><p id="ordItems"></p></div></div>
+        <hr class="dash">
+        <ol class="track" id="track"></ol>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="numH">
+      <h2 id="numH">This demo, so far</h2>
+      <div class="stats" id="stats"></div>
+      <p class="note" style="margin-top:10px">Counted for your private demo only. Pilot targets are not results.</p>
+    </section>
+    <section class="card" aria-labelledby="platH">
+      <h2 id="platH">What the delivery app does</h2>
+      <p class="note" style="margin:0">Your platform's backend sends these. The rider's link to the directions stops working after delivery or reassignment.</p>
+      <div class="platbtns">
+        <button class="btn small" type="button" id="deliverBtn">Mark delivered</button>
+        <button class="btn quiet small" type="button" id="reassignBtn">Give to another rider</button>
+        <button class="btn quiet small hidden" type="button" id="reopenBtn">New delivery here</button>
+      </div>
+      <div class="nightrow">
+        <button class="toggle" type="button" id="nightBtn" aria-pressed="false">Pretend it's 11:30 pm</button>
+        <p class="note">For night-time closings. The rider screen says it's demo time.</p>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="tryH">
+      <h2 id="tryH">Try to break it</h2>
+      <ol class="steps" id="trySteps"></ol>
+    </section>
+  </aside>
+  <section class="phone" id="phoneCustomer" aria-label="Customer app">
+    <p class="cap"><span>Customer app</span><a id="openCustomer" target="_blank" rel="noopener">Open in new tab ↗</a></p>
+    <div class="frame"><iframe id="fCustomer" title="GharKidhar customer view" allow="microphone; autoplay"></iframe></div>
   </section>
-  <section class="pane" id="paneRider" aria-label="Rider app">
-    <p class="cap"><span>Rider app · assigned order</span><a id="openRider" target="_blank" rel="noopener">Open in new tab</a></p>
-    <iframe id="fRider" title="GharKidhar rider view" allow="microphone; autoplay"></iframe>
+  <section class="phone" id="phoneRider" aria-label="Rider app">
+    <p class="cap"><span>Rider app</span><a id="openRider" target="_blank" rel="noopener">Open in new tab ↗</a></p>
+    <div class="frame"><iframe id="fRider" title="GharKidhar rider view" allow="microphone; autoplay"></iframe></div>
   </section>
 </main>
+
+<dialog id="qrDlg" aria-labelledby="qrH">
+  <div class="body">
+    <h2 id="qrH">Open the rider app on a phone</h2>
+    <p class="muted small" id="qrSub" style="margin:0">Scan with the phone camera. It opens this order's rider view, in your private demo.</p>
+    <div class="qr" id="qrImg"></div>
+    <p class="notice hidden" id="qrWarn"></p>
+    <div class="dlgrow"><button class="btn small" type="button" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="guideDlg" class="guide" aria-labelledby="guideH">
+  <div class="body">
+    <h2 id="guideH">Try GharKidhar in a minute</h2>
+    <p class="muted small" style="margin:0">This is your own private copy of the demo. Nothing you do affects anyone else.</p>
+    <ol>
+      <li><b>Customer records once</b><p>In the customer app, tap <q>Record directions</q> (or use the sample words), check the steps, and fix one by voice: <q>Teesra nahi, chautha ghar</q>. Then <q>Save for riders</q>.</p></li>
+      <li><b>Rider says what they see</b><p>In the rider app, tap the mic or turn on <q>Hands-free</q>, then say <q>East Gate pe hoon</q>. No mic? Tap a place at the top, or a <q>Try saying</q> chip.</p></li>
+      <li><b>Try to break it</b><p>Correct yourself while it's talking: <q>East Gate nahi, Amul ke saamne hoon</q>. Or name a place that isn't on the route, like <q>Big Bazaar ke paas hoon</q>: the customer gets the question.</p></li>
+    </ol>
+    <div class="dlgrow"><button class="btn small" type="button" data-close>Start</button></div>
+  </div>
+</dialog>
+
 <script src="/static/gk/gk.js"></script>
 <script>
 "use strict";
-// This page plays the HOST: its backend hands each embedded view a credential
-// scoped to one address (customer) or one order (rider). The role switch lives
-// here, outside the embedded components.
-let demo = null;
+// This page plays the HOST delivery app. Its backend (/api/gk/demo) gives each embedded
+// view a credential scoped to one address (customer) or one order (rider), from THIS
+// visitor's private sandbox. The role switch lives here, outside the embedded views.
+let demo = null, cur = null, capsData = null;
 const pick = $("#orderPick");
 
 function urls(o) {
@@ -88,29 +235,179 @@ function urls(o) {
   };
 }
 function show(o) {
+  cur = o;
   const u = urls(o);
-  $("#fCustomer").src = u.customer; $("#fRider").src = u.rider;
+  if ($("#fCustomer").getAttribute("src") !== u.customer) $("#fCustomer").src = u.customer;
+  if ($("#fRider").getAttribute("src") !== u.rider) $("#fRider").src = u.rider;
   $("#openCustomer").href = u.customer; $("#openRider").href = u.rider;
+  $("#ordH").textContent = `Order ${o.display_id}`;
+  $("#ordItems").textContent = `${o.items} · ${o.customer_name}`;
+  renderTrack(null); renderTry(); renderPlat(); poll();
 }
+function renderPlat() {
+  const delivered = cur && cur.status === "delivered";
+  $("#deliverBtn").classList.toggle("hidden", delivered);
+  $("#reassignBtn").classList.toggle("hidden", delivered);
+  $("#reopenBtn").classList.toggle("hidden", !delivered);
+  const night = !!(demo && demo.clock);
+  $("#nightBtn").setAttribute("aria-pressed", String(night));
+  $("#nightBtn").textContent = night ? "It's 11:30 pm (demo)" : "Pretend it's 11:30 pm";
+}
+function reloadRider() { try { $("#fRider").contentWindow.location.reload(); } catch { } }
+async function orderAction(action, msg) {
+  if (!cur) return;
+  try {
+    demo = await api(`/api/gk/demo/orders/${encodeURIComponent(cur.display_id)}`, { method: "POST", json: { action } });
+    const o = demo.orders.find(x => x.display_id === cur.display_id);
+    const sameLink = o.rider_token === cur.rider_token;
+    show(o);
+    if (sameLink) reloadRider();       // a new link loads by itself
+    toast(msg);
+  } catch (e) { toast(e.message); }
+}
+$("#deliverBtn").onclick = () => orderAction("delivered", "Delivered. The rider's link to the directions is closed.");
+$("#reassignBtn").onclick = () => orderAction("reassign", "Given to another rider: new link. The old one is closed.");
+$("#reopenBtn").onclick = () => orderAction("reopen", "New delivery to the same address, with a new rider link.");
+$("#nightBtn").onclick = async () => {
+  try {
+    demo = await api("/api/gk/demo/clock", { method: "POST", json: { time: demo.clock ? null : "23:30" } });
+    renderPlat(); renderTry(); reloadRider();
+    toast(demo.clock ? "Demo clock: 11:30 pm. Night-time closings now apply in your demo." : "Back to real time.");
+  } catch (e) { toast(e.message); }
+};
 async function load(reset = false) {
   demo = await api(reset ? "/api/gk/demo/reset" : "/api/gk/demo", { method: reset ? "POST" : "GET" });
-  $("#hostName").firstChild.textContent = demo.host.name;
   const keep = pick.value;
-  pick.innerHTML = demo.orders.map(o => `<option value="${esc(o.order_id)}">${esc(o.order_id)} · ${esc(o.address_text.split(",").slice(-1)[0].trim())}</option>`).join("");
-  if (keep && demo.orders.some(o => o.order_id === keep)) pick.value = keep;
-  show(demo.orders.find(o => o.order_id === pick.value) || demo.orders[0]);
+  pick.innerHTML = demo.orders.map(o => `<option value="${esc(o.display_id)}">${esc(o.display_id)} · ${esc(o.address_text.split(",").slice(-1)[0].trim())}</option>`).join("");
+  if (keep && demo.orders.some(o => o.display_id === keep)) pick.value = keep;
+  $("#stageTag").classList.toggle("hidden", !demo.stage);
+  const o = demo.orders.find(x => x.display_id === pick.value) || demo.orders[0];
+  if (reset) { $("#fCustomer").removeAttribute("src"); $("#fRider").removeAttribute("src"); }
+  show(o);
 }
-pick.onchange = () => show(demo.orders.find(o => o.order_id === pick.value));
+pick.onchange = () => show(demo.orders.find(o => o.display_id === pick.value));
 $("#roleSwitch").onclick = e => {
   const b = e.target.closest("button[data-role]"); if (!b) return;
   $("#stage").dataset.show = b.dataset.role;
   $$("#roleSwitch button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
 };
 $("#resetBtn").onclick = async () => {
-  if (!confirm("Reset the demo? Saved directions for GK-1042 are cleared and GK-2077 goes back to its sample route.")) return;
-  await load(true); toast("Demo reset");
+  if (!confirm("Reset your private demo? Your saved directions, photos and rider questions are cleared; GK-2077 goes back to its sample route. Other people's demos aren't affected.")) return;
+  try { await load(true); toast("Your demo was reset"); } catch (e) { toast(e.message); }
 };
-load().catch(e => { document.body.insertAdjacentHTML("beforeend", `<p class="wrap notice">Couldn't start the demo: ${esc(e.message)}</p>`); });
+
+// ---------------------------------------------------------------- status line (real capability + budget)
+async function health() {
+  try { capsData = await api("/api/gk/capabilities"); } catch { return; }
+  const c = capsData, b = c.budget || {};
+  const left = k => b[k] && b[k].limit ? Math.round(100 * (b[k].left || 0) / b[k].limit) : null;
+  const dot = (ok, warn) => `<i class="${ok ? (warn ? "warn" : "") : "off"}" aria-hidden="true"></i>`;
+  const ai = c.language_model, vin = c.transcription, vout = c.speech;
+  const low = ["groq_tokens", "tts_chars", "stt_seconds"].map(left).filter(x => x !== null);
+  const minLeft = low.length ? Math.min(...low) : null;
+  const html =
+    `<span>${dot(vin.rider_ready)}Voice in${vin.rider_ready ? "" : vin.budget_used_up ? ": budget used" : ": off"}</span>` +
+    `<span>${dot(ai.ready)}${ai.ready ? "AI + rules" : ai.budget_used_up ? "Rules only (AI budget used)" : "Rules only"}</span>` +
+    `<span>${dot(vout.ready)}Voice out${vout.ready ? "" : vout.budget_used_up ? ": budget used" : ": off"}</span>` +
+    (minLeft !== null ? `<span title="Daily cap on paid services">${dot(minLeft > 0, minLeft < 25)}Budget ${minLeft}% left</span>` : "");
+  if (html !== lastHealth) { lastHealth = html; $("#health").innerHTML = html; }   // screen readers hear changes only
+}
+let lastHealth = "";
+
+// ---------------------------------------------------------------- order tracking + numbers
+function renderTrack(live) {
+  const L = live && live[0];
+  if ((L && L.state === "delivered") || (cur && cur.status === "delivered")) {
+    $("#track").innerHTML = [["Order placed", "Dabba Express kitchen"], ["Picked up", "Rider assigned"], ["Rider on the way", ""],
+      ["Last 200 m · GharKidhar", "Saved directions used"], ["Delivered", "Rider's access to the directions ended"]]
+      .map(([b, sub]) => `<li class="done"><span class="d" aria-hidden="true"></span><b>${esc(b)}</b><span>${esc(sub)}</span></li>`).join("");
+    $("#ordTag").textContent = "Delivered"; $("#ordSub").textContent = "The rider's link to the customer's directions is closed.";
+    $(".ordtop").style.background = "var(--ok-fill)";
+    return;
+  }
+  const at = L && L.at, arrived = L && L.state === "arrived";
+  const rows = [
+    ["done", "Order placed", "Dabba Express kitchen"],
+    ["done", "Picked up", "Rider assigned"],
+    [L ? "done" : "now", "Rider on the way", L ? "Near the address" : "Map pin gets them close"],
+    [arrived ? "done" : L ? "now" : "", "Last 200 m · GharKidhar", arrived ? "Rider says they've reached" : at ? `Rider confirmed: ${at}${L.next ? " → next " + L.next : ""}` : L ? "Rider is finding the way" : "Rider asks what they see; gets your saved directions"],
+    [arrived ? "now" : "", "Delivered", arrived ? "Rider marks it delivered in the app" : ""],
+  ];
+  $("#track").innerHTML = rows.map(([c, b, s]) => `<li class="${c}"><span class="d" aria-hidden="true"></span><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join("");
+  $("#ordTag").textContent = arrived ? "At your door" : at ? `Rider at ${at}` : L ? "In the last 200 m" : "On the way";
+  $("#ordSub").textContent = arrived ? "Reached without a call." : at ? (L.next ? `Next: ${L.next}` : "Following your saved directions.") : L ? "Rider is telling GharKidhar what they see." : "Map pin gets the rider close. GharKidhar does the last 200 m.";
+  $(".ordtop").style.background = arrived ? "var(--ok-fill)" : "";
+}
+async function poll() {
+  if (!cur || document.hidden || getComputedStyle($(".side")).display === "none") return;
+  try {
+    const live = await api(`/api/gk/addresses/${encodeURIComponent(cur.address_id)}/live`, { headers: { "x-owner-token": cur.owner_token } });
+    renderTrack(live.orders.filter(x => x.order === cur.display_id));
+  } catch { }
+  try {
+    const m = await api("/api/gk/demo/metrics");
+    const med = m.median_guidance_s == null ? "–" : m.median_guidance_s < 90 ? `${Math.round(m.median_guidance_s)} s` : `${Math.round(m.median_guidance_s / 60)} min`;
+    const st = [[m.arrived_without_call, "riders reached the door without a call"], [med, "median time from first question to the door"],
+                [m.interruptions, "corrections mid-reply handled"], [m.questions_answered + "/" + (m.questions_open + m.questions_answered), "rider questions answered by the customer"]];
+    const why = Object.entries(m.handoff_reasons || {}).sort((a, b) => b[1] - a[1])[0];
+    $("#stats").innerHTML = st.map(([n, t]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("") +
+      (why ? `<div class="stat" style="grid-column:1/-1"><span>Most common reason a rider needed the customer</span><b style="font-size:16px">${esc(why[0].replace(/_/g, " "))} · ${esc(why[1])}×</b></div>` : "");
+  } catch { }
+}
+function renderTry() {
+  const rail = cur && cur.display_id === "GK-1042";
+  const items = rail
+    ? ["Record the sample route, then say <q>Teesra nahi, chautha ghar</q>.", "Rider: <q>East Gate pe hoon</q>, then mid-reply <q>East Gate nahi, Amul ke saamne hoon</q>.",
+       "Rider: <q>Flyover band hai</q> (no other way saved: it offers the customer).", "Rider: <q>Big Bazaar ke paas hoon</q>, then answer it as the customer.", "Rider: <q>Amul band ho gaya</q>: the customer is asked if it has closed."]
+    : ["Rider: <q>Apollo Medical ke paas hoon</q> (two shops: it asks which).", "Rider: <q>Market gali band hai</q> (uses the customer's other way).",
+       demo && demo.clock ? "It's 11:30 pm in your demo: rider says <q>Bus Depot pe hoon</q> (Market gali shuts at night)." : "Tap <q>Pretend it's 11:30 pm</q>, then rider: <q>Bus Depot pe hoon</q>.",
+       "Rider: <q>Shiv Mandir band ho gaya</q> (the customer is asked; nothing changes until they answer).",
+       "Rider in Marathi: <q>मी शिव मंदिरासमोर आहे</q>.", "Tap <q>Mark delivered</q>: the rider's screen closes."];
+  $("#trySteps").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+// ---------------------------------------------------------------- dialogs
+$$("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+$("#guideBtn").onclick = () => $("#guideDlg").showModal();
+$("#guideDlg").addEventListener("close", () => { try { localStorage.setItem("gk-guide-v2", "1"); } catch { } });
+$("#qrBtn").onclick = async () => {
+  if (!cur) return;
+  $("#qrImg").innerHTML = '<span class="muted small">Making the code…</span>';
+  $("#qrWarn").classList.add("hidden");
+  $("#qrDlg").showModal();
+  try {
+    const r = await fetch(`/api/gk/demo/qr?order=${encodeURIComponent(cur.display_id)}`);
+    if (!r.ok) throw new Error(r.status === 429 ? "Too many requests. Wait a moment." : "Couldn't make the code.");
+    const svg = await r.text();
+    // Our own server's SVG (a QR path only); parsed as XML, never as HTML.
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+    $("#qrImg").replaceChildren(document.importNode(doc, true));
+    $("#qrSub").textContent = `Scan with the phone camera. It opens the rider app for ${cur.display_id}, in your private demo. Anyone who scans it can act as the rider, so don't put it on a projector.`;
+    if (r.headers.get("X-Rider-Url-Https") !== "1") {
+      $("#qrWarn").textContent = "This page is open on a plain http:// address, which a phone can't use for the mic. Open this page through your HTTPS tunnel link (scripts/phone_test.sh), then scan again.";
+      $("#qrWarn").classList.remove("hidden");
+    }
+  } catch (e) { $("#qrImg").textContent = e.message; }
+};
+
+// Presenter: open this URL with #stage to switch to the fixed stage demo (needs the presenter code).
+async function stageLogin() {
+  const code = prompt("Presenter code"); if (!code) return;
+  try { demo = await api("/api/gk/demo/stage", { method: "POST", json: { code } }); history.replaceState(null, "", "/"); await load(); toast("Stage demo"); }
+  catch (e) { toast(e.message); }
+}
+
+load().then(() => {
+  health();
+  setInterval(health, 30000);
+  setInterval(poll, 8000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); health(); } });
+  if (location.hash === "#stage") stageLogin();
+  else { let seen = null; try { seen = localStorage.getItem("gk-guide-v2"); } catch { } if (!seen) $("#guideDlg").showModal(); }
+}).catch(e => {
+  document.body.insertAdjacentHTML("beforeend", `<p class="wrap notice" role="alert">Couldn't start the demo: ${esc(e.message)}</p>`);
+});
 </script>
 </body>
 </html>

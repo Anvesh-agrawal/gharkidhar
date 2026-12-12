@@ -80,6 +80,11 @@ def to_wav(pcm: bytes, snr_db=None) -> bytes:
     return buf.getvalue()
 
 
+def dur(wav: bytes) -> str:
+    """Length in ms of a 16 kHz mono 16-bit WAV (the app requires it since Round 2)."""
+    return str(round((len(wav) - 44) / 32))
+
+
 def ok(expect, res):
     acts, segs = expect[0].split("|"), [None if x == "None" else x for x in str(expect[1]).split("|")]
     return res.get("action") in acts and res.get("segment_id") in segs
@@ -97,7 +102,7 @@ async def main():
         lines.append(f"Providers: customer STT `{cap['transcription']['customer']}`, rider STT `{cap['transcription']['rider']}`, "
                      f"language model `{cap['language_model']['model']}`, TTS `{cap['speech']['model']}`, storage `{cap['storage']['backend']}`.")
         demo = (await c.post(f"{B}/api/gk/demo/reset")).json()
-        o = {x["order_id"]: x for x in demo["orders"]}
+        o = {x.get("display_id") or x["order_id"]: x for x in demo["orders"]}
         A, Bo = o["GK-1042"], o["GK-2077"]
         H = {"x-owner-token": A["owner_token"]}
         aid = A["address_id"]
@@ -106,7 +111,7 @@ async def main():
         t = time.perf_counter()
         wav = to_wav(await tts_pcm(c, DEMO_SCRIPT, "hi"))
         tr = (await c.post(f"{B}/api/gk/addresses/{aid}/transcribe", headers=H,
-                           files={"audio": ("s.wav", wav, "audio/wav")}, data={"lang": "hi"})).json()
+                           files={"audio": ("s.wav", wav, "audio/wav")}, data={"lang": "hi", "duration_ms": dur(wav)})).json()
         lines.append(f"\n**Customer recording → Scribe** ({tr.get('ms')} ms): {tr.get('text')}")
         await asyncio.sleep(args.pause)
         d = (await c.post(f"{B}/api/gk/addresses/{aid}/draft", headers=H, json={"text": tr["text"]})).json()
@@ -115,7 +120,7 @@ async def main():
         segs = d["address"]["draft"]["segments"]
         lines.append(f"**Groq draft** ({d.get('ms')} ms): " + " | ".join(f"{s['id']} {s['from']}→{s['to']}: {(s.get('facing') or {}).get('hi_latn', '')} {s['text']['hi_latn']}" for s in segs))
         wav = to_wav(await tts_pcm(c, "Teesra nahi, chautha ghar.", "hi"))
-        fix_text = (await c.post(f"{B}/api/gk/addresses/{aid}/transcribe", headers=H, files={"audio": ("f.wav", wav, "audio/wav")})).json()["text"]
+        fix_text = (await c.post(f"{B}/api/gk/addresses/{aid}/transcribe", headers=H, files={"audio": ("f.wav", wav, "audio/wav")}, data={"duration_ms": dur(wav)})).json()["text"]
         cr = (await c.post(f"{B}/api/gk/addresses/{aid}/draft/correct", headers=H, json={"text": fix_text, "version": d["address"]["draft"]["version"]})).json()
         lines.append(f"**Spoken correction** heard as “{fix_text}” → {'pending on ' + cr['pending']['segment_id'] + ': ' + cr['pending']['after']['hi_latn'] if cr.get('ok') else 'NOT APPLIED: ' + str(cr.get('error'))}")
         if cr.get("ok"):
@@ -144,7 +149,7 @@ async def main():
                         await asyncio.sleep(args.pause)
                 wav = to_wav(await tts_pcm(c, utt, lang), snr)
                 res = (await c.post(f"{B}/api/gk/orders/{order['order_id']}/turn", headers=RH,
-                                    data={"turn_id": uuid.uuid4().hex, "seq": int(time.time() * 1000), "lang": lang},
+                                    data={"turn_id": uuid.uuid4().hex, "seq": int(time.time() * 1000), "lang": lang, "duration_ms": dur(wav)},
                                     files={"audio": ("q.wav", wav, "audio/wav")})).json()
                 tm = res.get("timing_ms", {})
                 good = ok(expect, res)

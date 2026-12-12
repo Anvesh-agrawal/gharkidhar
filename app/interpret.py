@@ -10,17 +10,18 @@ import json
 from . import ai
 from .rider_rules import interpret_rules
 
-INTENTS = {"location", "destination", "not_seen", "passed", "ack", "no", "repeat", "blocked", "arrived", "vague", "unclear"}
+INTENTS = {"location", "destination", "not_seen", "passed", "ack", "no", "repeat", "blocked", "arrived", "vague", "unclear", "gone"}
 
 SYSTEM = """You read ONE short utterance from a delivery rider near a customer's home in Mumbai.
 It may be Hindi, Marathi, English or a mix, in Devanagari or Roman script, and may contain speech-recognition errors.
 Decide what the rider MEANS. Use only landmark ids from the list. Never invent an id.
 Return JSON:
-{"intent": "location|destination|not_seen|passed|ack|no|repeat|blocked|arrived|vague|unclear",
+{"intent": "location|destination|not_seen|passed|ack|no|repeat|blocked|arrived|vague|unclear|gone",
  "at": [{"mention": "<words>", "landmark_ids": ["<id>", ...]}],
  "denied": ["<id>"], "going_to": [{"mention": "<words>", "landmark_ids": ["<id>"]}], "passed": ["<id>"],
  "blocked": {"mention": "<what is closed>", "segment_ids": ["<id>"]} or null,
  "unknown_places": ["<named place not in the list>"],
+ "gone": ["<id of a shop/sign the rider says has closed down or is no longer there>"],
  "fragments": [{"text": "<partial word>", "landmark_ids": ["<id>", ...]}]}
 Meanings:
 - location: rider says where they are or what they can see now ("X ke saamne hoon", "X pe hoon", "X dikh raha hai", "मी X जवळ आहे").
@@ -30,6 +31,9 @@ Meanings:
 - passed: "X peeche chhod diya", "X cross kar liya" -> passed X (NOT at).
 - ack: "haan", "samjha", "theek hai", "ok". no: just "nahi". repeat: "phir se bolo", "repeat", "पुन्हा सांगा".
 - blocked: a road/bridge/lane is closed ("flyover band hai") -> segment_ids of the segment(s) using it.
+- gone: a SHOP or SIGN on the list has closed down, moved or isn't there any more ("Amul band ho gaya", "Amul ab nahi raha",
+  "Amul shift ho gaya") -> gone [id]. A closed road/bridge/lane is blocked, not gone. "X dikh nahi raha" is not_seen.
+  If they also say where they are, intent is location with gone filled too.
 - arrived: reached the house / door ("pahunch gaya" with no landmark).
 - vague: a place too general to match ("station ke paas hoon").
 - unclear: noise or cannot tell.
@@ -70,6 +74,7 @@ def validate(raw: dict, landmarks: list[dict], segments: list[dict]) -> dict:
         "unknown_places": [str(x)[:40] for x in (raw.get("unknown_places") or []) if str(x).strip()][:2],
         "fragments": [{"text": str(f.get("text", ""))[:20], "ids": _ids(f.get("landmark_ids"), valid)}
                       for f in (raw.get("fragments") or []) if isinstance(f, dict)],
+        "gone": _ids(raw.get("gone"), valid),
         "source": "groq",
     }
 
@@ -79,7 +84,17 @@ def merge(llm: dict, rules: dict) -> dict:
     the rider's position on the model's word alone (and vice versa)."""
     if llm["intent"] in ("unclear", "vague") and not llm["at"] and rules["intent"] not in ("unclear", "vague"):
         return dict(rules, source="rules (model unsure)")
+    # "Amul band ho gaya" said in exact words: the shop closed, it isn't a closed road. A
+    # bare "band hai" is ambiguous ("Shiv Mandir ke paas raasta band hai" = a closed road):
+    # there the model's "blocked" wins (reviewer finding 4).
+    if rules["intent"] == "gone" and llm["intent"] in ("not_seen", "no", "unclear", "vague"):
+        return dict(rules, source="rules (closed place)")
+    if rules["intent"] == "gone" and llm["intent"] == "blocked" and rules.get("gone_phrase"):
+        return dict(rules, source="rules (closed place)")
     out = dict(llm)
+    out["gone"] = list(dict.fromkeys((llm.get("gone") or []) + ((rules.get("gone") or []) if rules.get("gone_phrase") else [])))
+    if out["gone"] and out["intent"] in ("unclear", "vague") and not out["at"]:
+        out["intent"] = "gone"
     llm_at = {i for g in llm["at"] for i in g}
     rule_at = {i for g in rules["at"] for i in g}
     clash = (llm_at & set(rules["denied"])) | (rule_at & set(llm["denied"]))

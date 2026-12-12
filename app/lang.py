@@ -76,6 +76,12 @@ def skeleton(word: str) -> str:
     if not w:
         return ""
     w = w.replace("tion", "shan").replace("ph", "f").replace("w", "v").replace("z", "j").replace("q", "k").replace("ck", "k")
+    if not DEVANAGARI.search(word):
+        # English spellings say "c" as k or s: "School"/"स्कूल", "Medical"/"मेडिकल",
+        # "Centre"/"सेंटर" must meet. ("ch" is left alone.)
+        w = re.sub(r"^sch(?=[aeiou])", "sk", w)
+        w = re.sub(r"c(?=[eiy])", "s", w)
+        w = re.sub(r"c(?!h)", "k", w)
     w = w.replace("sh", "s").replace("chh", "ch")
     first = "V" if w[0] in "aeiouy" else w[0]
     rest = re.sub(r"[aeiouyh]", "", w[1:])

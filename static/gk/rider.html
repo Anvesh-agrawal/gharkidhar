@@ -6,85 +6,189 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Delivery directions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
-  body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-  .wrap { max-width: 520px; padding-top: 14px; }
-  .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .who { display: flex; gap: 12px; align-items: center; min-width: 0; }
-  .who .avatar { background: var(--dark); color: var(--dark-ink); font-size: 13px; }
-  .top .ord { font-weight: 600; font-size: 17px; margin: 0; line-height: 1.25; }
-  .top .items { margin: 0; font-size: 14px; color: var(--ink-2); }
-  .langs { display: inline-flex; background: var(--card); border-radius: 12px; padding: 3px; box-shadow: var(--shadow); flex: none; }
-  .langs button { min-height: 40px; min-width: 42px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+  body.typing { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; padding: 12px 14px 24px; }
+
+  /* ---- header: who you're delivering to (rider-app style) ---- */
+  .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .who { display: flex; gap: 11px; align-items: center; min-width: 0; }
+  .who .avatar { width: 46px; height: 46px; background: var(--dark); color: var(--dark-ink); }
+  .top .ord { font: 800 18px/1.2 var(--font-display); margin: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 380px) { .who .avatar { display: none; } .langs button { min-width: 40px; padding: 4px 7px; } }
+  .top .items { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .langs { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; flex: none; }
+  .langs button { min-height: 40px; min-width: 44px; padding: 4px 9px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+    font-size: 14px; font-weight: 700; color: var(--ink-2); }
   .langs button[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); }
 
-  /* current step — the thing a rider reads at a glance */
-  .sheet { padding: 18px 18px 16px; }
-  .kindrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .confirmed { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-  .confirmed b { color: var(--ink); font-weight: 600; }
-  .pin { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
-  .big { font-size: clamp(25px, 7vw, 32px); line-height: 1.25; font-weight: 700; margin: 0; letter-spacing: -.01em; }
-  .big:lang(hi), .big:lang(mr) { line-height: 1.5; letter-spacing: 0; }
-  .sub { font-size: 17px; color: var(--ink-2); margin: 8px 0 0; }
+  /* ---- places tray (Instagram stories): tap where you are ---- */
+  .places { margin: 0 -14px 12px; }
+  .places .label { margin: 0 14px 8px; }
+  .places ol { list-style: none; margin: 0; padding: 2px 14px 4px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .places ol::-webkit-scrollbar { display: none; }
+  .places li { flex: none; scroll-snap-align: start; }
+  .places button { width: 72px; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--ink); }
+  .places .ring { --sz: 62px; }
+  .places .nm { font-size: 12.5px; font-weight: 600; line-height: 1.25; text-align: center; max-width: 72px; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .places .here .nm { color: var(--brand); font-weight: 800; }
+  .places .past .nm { color: var(--ink-2); }
+  .places .past .ring > span, .places .past .ring > img { opacity: .55; }
+  .places:empty { display: none; }
+
+  /* ---- the current step: the one thing a rider reads at a glance ---- */
+  .sheet { padding: 18px 18px 16px; border-radius: 24px; }
+  .kindrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .confirmed { font-size: 13.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .confirmed b { color: var(--ink); font-weight: 700; }
+  .pin { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; box-shadow: 0 0 0 3px var(--brand-soft); }
+  .big { font: 750 clamp(26px, 7.4vw, 33px)/1.22 var(--font-display); margin: 0; letter-spacing: -.02em; }
+  .big:lang(hi), .big:lang(mr) { line-height: 1.42; letter-spacing: -.01em; }
+  .sub { font-size: 16.5px; color: var(--ink-2); margin: 10px 0 0; }
   .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
-  .opts button { min-height: 56px; border: 0; background: var(--card-2); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--ink);
-    border-radius: var(--radius); font-weight: 600; font-size: 17px; cursor: pointer; padding: 8px 12px; text-align: center; }
+  .opts button { min-height: 64px; border: 0; background: var(--brand-soft); box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--ink);
+    border-radius: 16px; font-weight: 700; font-size: 17px; cursor: pointer; padding: 8px 12px; text-align: center; }
+  .opts button:active { transform: scale(.98); }
   .recov { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .opts:empty, .recov:empty, .sub:empty { display: none; }
-  .handoff { margin-top: 14px; background: var(--card-2); border-radius: var(--radius); padding: 12px 14px; }
+  .handoff { margin-top: 14px; background: var(--card-2); border-radius: 16px; padding: 12px 14px; }
+  .handoff b { display: inline-flex; gap: 6px; align-items: center; }
   .notice, .handoff { scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom)); scroll-margin-top: 12px; }
+  .stepof { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-left: 8px; }
+  .done-ic { display: none; width: 64px; height: 64px; border-radius: 50%; background: var(--ok-fill); color: #fff; place-items: center; margin-bottom: 14px;
+    box-shadow: 0 0 0 8px var(--ok-soft); }
+  .done-ic .icon { width: 34px; height: 34px; }
+  .sheet.arrived .done-ic { display: grid; animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
-  /* route card: map + progress (like a tracking screen) */
-  figure.sketch { margin: 12px 0 0; padding: 8px; }
-  .mapcard { position: relative; border-radius: 16px; overflow: hidden; background: #ECECF0; }
+  /* words light up as the voice says them (approximate timing; off with Reduce Motion) */
+  .big .w { transition: color .12s; }
+  .big.saying .w { color: var(--ink-3); }
+  .big.saying .w.said { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .big.saying .w { color: inherit; } }
+
+  /* "try saying": one scrolling row of chips, from this order's own landmarks */
+  .try { margin: 16px -18px 0; padding: 14px 18px 0; border-top: 1.5px dashed var(--line); }
+  .try p { margin: 0 0 8px; font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+  .try div { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px 2px; }
+  .try div::-webkit-scrollbar { display: none; }
+  .try button { flex: none; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--ink);
+    font-size: 14.5px; font-weight: 600; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+  .try button:active { background: var(--card-2); }
+  .try:empty { display: none; }
+
+  /* the customer's own photo of the place to look for */
+  .lmphoto { display: flex; gap: 12px; align-items: center; margin: 14px 0 0; background: var(--card-2); border-radius: 16px; padding: 8px; }
+  .lmphoto img { width: 104px; height: 78px; object-fit: cover; border-radius: 12px; flex: none; background: var(--line); }
+  .lmphoto figcaption { font-size: 14px; color: var(--ink-2); }
+  .lmphoto figcaption b { display: block; color: var(--ink); font-size: 16px; font-weight: 800; }
+  .opts button img { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 10px; margin: 2px 0 6px; }
+
+  /* ---- route map (Zomato-style tracking card) ---- */
+  figure.sketch { margin: 12px 0 0; padding: 6px; border-radius: 24px; }
+  .mapcard { position: relative; border-radius: 19px; overflow: hidden; background: #EEEDE8; }
   .mapcard svg { display: block; width: 100%; height: auto; }
   .mapcard svg text { font-family: var(--font); }
-  .mapchip { position: absolute; left: 10px; top: 10px; background: #fff; color: #17171A; font-size: 13px; font-weight: 600;
-    padding: 6px 11px; border-radius: 10px; display: flex; gap: 7px; align-items: center; box-shadow: 0 2px 10px rgba(23,23,26,.12); }
-  .mapchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
-  .trip { padding: 14px 8px 4px; }
-  .trip .ends { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 15px; }
+  .mapchip { position: absolute; left: 10px; top: 10px; background: #fff; color: #1B1C1F; font-size: 13px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px; display: flex; gap: 7px; align-items: center; box-shadow: 0 2px 10px rgba(27,28,31,.14); }
+  .mapchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; }
+  .trip { padding: 12px 10px 2px; }
+  .trip .ends { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; font-size: 15px; }
   .trip .ends span:last-child { text-align: right; }
   .trip .line { position: relative; height: 18px; margin: 4px 0; }
-  .trip .line::before { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 2px; background: var(--line-strong); border-radius: 2px; }
-  .trip .fill { position: absolute; left: 4px; top: 8px; height: 2px; background: var(--accent); border-radius: 2px; }
+  .trip .line::before { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 2px; background-image: linear-gradient(90deg, var(--line-strong) 50%, transparent 0);
+    background-size: 8px 2px; }
+  .trip .fill { position: absolute; left: 4px; top: 7.5px; height: 3px; background: var(--brand); border-radius: 2px; }
   .trip .end { position: absolute; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
-  .trip .knob { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent);
-    box-shadow: 0 0 0 4px var(--accent-soft); }
+  .trip .knob { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--brand);
+    box-shadow: 0 0 0 4px var(--brand-soft); border: 3px solid var(--card); }
   .trip .subs { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); }
-  .mapnote { font-size: 12px; color: var(--ink-2); margin: 8px 8px 4px; }
+  .mapnote { font-size: 12px; color: var(--ink-3); margin: 6px 10px 4px; }
 
-  /* earlier turns, like a history list with status tags */
-  .hist h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
-  .hist ol { list-style: none; margin: 0; padding: 0; }
-  .hist li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .hist li:first-child { border-top: 0; }
-  .hist li b { font-weight: 600; display: block; }
-  .hist .empty { color: var(--ink-2); font-size: 14px; }
+  /* ---- earlier turns: a thread, tucked away (X-style) ---- */
+  details.hist { margin-top: 12px; padding: 0; }
+  details.hist summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 52px; }
+  details.hist summary::-webkit-details-marker { display: none; }
+  details.hist summary h2 { font: 700 16px/1.3 var(--font); letter-spacing: 0; margin: 0; flex: 1; }
+  details.hist summary .count { font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--card-2); border-radius: 999px; padding: 2px 9px; }
+  details.hist summary::after { content: ""; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); margin: -4px 4px 0; transition: transform .15s; }
+  details.hist[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
+  .hist ol { list-style: none; margin: 0; padding: 0 16px 6px; }
+  .hist li { padding: 12px 0; border-top: 1px solid var(--line); }
+  .tw { display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; }
+  .tw .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--ink-2); }
+  .tw .av .icon { width: 18px; height: 18px; }
+  .tw .av.app { background: var(--brand-fill); color: #fff; font: 800 15px/1 var(--font-display); }
+  .tw .col { display: flex; flex-direction: column; align-items: center; }
+  .tw .thread { flex: 1; width: 2px; background: var(--line-strong); margin: 4px 0 4px; border-radius: 2px; min-height: 8px; }
+  .tw .who2 { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tw .who2 b { color: var(--ink); font-weight: 800; }
+  .tw p { margin: 1px 0 8px; font-size: 15px; }
+  .tw p.said { font-weight: 600; }
+  .tw .tag { font-size: 11.5px; padding: 1px 8px; }
 
-  /* floating voice bar (dark pill) */
-  .bar { position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; padding: 0 12px; pointer-events: none; }
-  .bar .in { max-width: 496px; margin: 0 auto; display: flex; gap: 6px; align-items: center; background: #17171A; border-radius: 22px; padding: 6px;
-    box-shadow: 0 10px 30px rgba(23,23,26,.25); pointer-events: auto; }
-  .barbtn { width: 56px; height: 60px; border-radius: 17px; border: 0; background: #2A2A31; color: #fff; display: inline-flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-size: 11px; font-weight: 600; flex: none; }
-  .mic { flex: 1; min-height: 60px; border-radius: 17px; border: 0; background: #fff; color: #17171A; font-weight: 600; font-size: 17px;
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 8px 12px; min-width: 0; }
+  /* ---- bottom action bar (sticky, thumb reach) ---- */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; }
+  .bar .sheetbar { pointer-events: auto; background: var(--card); box-shadow: var(--shadow-up); border-radius: 22px 22px 0 0;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .bar .in { max-width: 496px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .barbtn { width: 60px; height: 62px; border-radius: 18px; border: 0; background: var(--card-2); color: var(--ink); display: inline-flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; cursor: pointer; font-size: 11.5px; font-weight: 700; flex: none; }
+  .barbtn[aria-expanded="true"] { background: var(--dark); color: var(--dark-ink); }
+  .mic { position: relative; flex: 1; min-height: 62px; border-radius: 18px; border: 0; background: var(--brand-fill); color: var(--brand-ink); font-weight: 800; font-size: 18.5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 8px 12px; min-width: 0;
+    box-shadow: 0 6px 18px rgba(210, 69, 11, .28); transition: background .15s, transform .08s; }
+  .mic:active:not([disabled]) { transform: scale(.98); }
+  .mic[disabled] { background: var(--card-2); color: var(--ink-3); box-shadow: none; cursor: not-allowed; }
   .mic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mic .icon { width: 24px; height: 24px; }
-  .mic[data-state="listening"] { background: var(--accent); color: #fff; }
-  .mic[data-state="thinking"] { background: #3A3A43; color: #fff; }
-  .mic[data-state="speaking"] { background: #fff; color: #17171A; }
-  .level { width: 40px; height: 6px; background: rgba(255,255,255,.35); border-radius: 3px; overflow: hidden; flex: none; }
+  .mic .icon { width: 25px; height: 25px; }
+  .mic[data-state="listening"], .mic[data-state="voice"] { background: var(--brand-fill); animation: micpulse 1.4s ease-in-out infinite; }
+  .mic[data-state="thinking"] { background: var(--dark); color: var(--dark-ink); box-shadow: none; }
+  .mic[data-state="thinking"] .icon { animation: spin 1s linear infinite; }
+  .mic[data-state="speaking"] { background: var(--card-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  .mic[data-state="armed"] { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ok); }
+  .mic[data-state="armed"] .level { background: var(--line); }
+  .mic[data-state="armed"] .level i { background: var(--ok); }
+  @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 69, 11, .5); } 50% { box-shadow: 0 0 0 9px rgba(210, 69, 11, 0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .level { position: absolute; left: 20px; right: 20px; bottom: 7px; height: 4px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
   .level i { display: block; height: 100%; width: 0; background: #fff; }
-  .typebox { position: fixed; left: 0; right: 0; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 9; padding: 0 12px; }
-  .typebox .in { max-width: 496px; margin: 0 auto; display: flex; gap: 8px; background: var(--card); border-radius: 18px; padding: 8px; box-shadow: var(--shadow); }
-  .typebox .btn { flex: none; white-space: nowrap; }
-  body.typing { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
-  .offline { background: var(--dark); color: var(--dark-ink); padding: 8px 16px; text-align: center; font-size: 14px; }
+  .typebox { position: fixed; left: 0; right: 0; bottom: calc(138px + env(safe-area-inset-bottom)); z-index: 9; padding: 0 12px; }
+  .typebox .in { max-width: 496px; margin: 0 auto; display: flex; gap: 8px; background: var(--card); border-radius: 999px; padding: 6px 6px 6px 8px;
+    box-shadow: 0 10px 30px rgba(27,28,31,.16); border: 1px solid var(--line); }
+  .typebox input[type=text] { border-radius: 999px; min-height: 46px; box-shadow: none; background: var(--card-2); }
+  .typebox .btn { flex: none; white-space: nowrap; border-radius: 999px; }
+  /* hands-free switch, above the bar on the right */
+  .hfrow { max-width: 496px; margin: 0 auto 8px; display: flex; justify-content: flex-end; gap: 8px; }
+  .hf { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card-2); color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; }
+  .hf .sw { width: 36px; height: 22px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; transition: background .15s; }
+  .hf .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .hf[aria-pressed="true"] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+  .hf[aria-pressed="true"] .sw { background: var(--ok); }
+  .hf[aria-pressed="true"] .sw::after { left: 17px; }
+  .hf[disabled] { opacity: .5; cursor: not-allowed; }
+
+  dialog ul { margin: 0 0 16px; padding-left: 18px; color: var(--ink-2); font-size: 15px; }
+  dialog li + li { margin-top: 6px; }
+  .offline { background: var(--dark); color: var(--dark-ink); padding: 9px 16px; text-align: center; font-size: 14px; font-weight: 600; }
+  #caps:empty, #dest:empty { display: none; }
+  /* demo clock (B4): the rider always sees that the time is pretend */
+  .clockchip { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 10px; padding: 4px 10px; border-radius: 999px;
+               background: var(--dark); color: var(--dark-ink); font-size: 12.5px; font-weight: 700; }
+  .clockchip.hidden { display: none; }
+  /* order delivered / given to another rider (B2): nothing of the route stays on screen */
+  body.closed .wrap > :not(header):not(#closedCard), body.closed .bar, body.closed .typebox { display: none !important; }
+  #closedCard { text-align: center; padding: 28px 20px; }
+  #closedCard h2 { margin: 10px 0 6px; font-size: 22px; }
+  #closedCard p { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+  #closedCard .done-ic { position: static; margin: 0 auto; }
+  #caps { text-align: center; }
 </style>
 </head>
 <body>
@@ -92,16 +196,24 @@
 <main class="wrap" id="app" aria-busy="true">
   <header class="top">
     <div class="who">
-      <span class="avatar" aria-hidden="true">GK</span>
-      <div><p class="ord" id="ord">Loading order…</p><p class="items" id="items"></p></div>
+      <span class="avatar" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M19 7a3 3 0 0 0-3-3h-3v2h3a1 1 0 0 1 1 1v2.65L13.52 14H10V9H6a4 4 0 0 0-4 4v3h2a3 3 0 0 0 6 0h4.48L19 10.35zM7 17a1 1 0 0 1-1-1h2a1 1 0 0 1-1 1zM5 6h5v2H5zm14 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></span>
+      <div style="min-width:0"><p class="ord" id="ord">Loading order…</p><p class="items" id="items"></p></div>
     </div>
     <div class="langs" role="group" aria-label="Reply language">
       <button type="button" data-lang="hi" lang="hi">हिं</button><button type="button" data-lang="mr" lang="mr">मरा</button><button type="button" data-lang="en" lang="en">EN</button>
     </div>
   </header>
 
+  <p class="clockchip hidden" id="clockChip" role="status"></p>
+  <nav class="places" id="places" aria-labelledby="placesH"></nav>
+  <section class="card hidden" id="closedCard" role="alert" aria-labelledby="closedH">
+    <span class="done-ic" aria-hidden="true" id="closedIc"></span>
+    <h2 id="closedH">Directions closed</h2><p id="closedMsg"></p>
+  </section>
+
   <section class="card sheet now" aria-labelledby="bigText">
-    <div class="kindrow"><span id="kind"></span><span class="confirmed hidden" id="confirmed"><span class="pin" aria-hidden="true"></span><span id="confirmedText"></span></span></div>
+    <span class="done-ic" aria-hidden="true" id="doneIc"></span>
+    <div class="kindrow"><span><span id="kind"></span><span class="stepof" id="stepOf"></span></span><span class="confirmed hidden" id="confirmed"><span class="pin" aria-hidden="true"></span><span id="confirmedText"></span></span></div>
     <p class="big" id="bigText" aria-live="polite"></p>
     <p class="sub" id="subText"></p>
     <div class="opts" id="opts"></div>
@@ -109,6 +221,8 @@
     <div class="handoff hidden" id="handoffBox" role="status"></div>
     <p class="notice hidden" id="recoveryNote" role="alert"></p>
     <p class="notice hidden" id="audioNote">Couldn't play the voice. Read the step above.</p>
+    <figure class="lmphoto hidden" id="lmPhoto"><img id="lmImg" alt=""><figcaption id="lmCap"></figcaption></figure>
+    <div class="try" id="try"></div>
   </section>
 
   <figure class="card sketch" id="sketchFig">
@@ -119,23 +233,33 @@
     <p class="sr-only" id="sketchText"></p>
   </figure>
 
-  <section class="card hist" id="hist" aria-labelledby="histH"><h2 id="histH">Earlier turns</h2><ol id="histList"></ol></section>
+  <details class="card hist hidden" id="hist"><summary><h2 id="histH">Earlier turns</h2><span class="count" id="histN"></span></summary><ol id="histList"></ol></details>
   <p class="note" id="caps"></p>
   <p class="note" id="dest"></p>
 </main>
 
 <div class="typebox hidden" id="typebox">
   <form class="in" id="typeForm"><label for="typeText" class="sr-only">Type what you can see</label>
-    <input type="text" id="typeText" autocomplete="off" placeholder="Jo dikh raha hai, likhiye…"><button class="btn small" type="submit">Send</button></form>
+    <input type="text" id="typeText" autocomplete="off" maxlength="300" placeholder="Jo dikh raha hai, likhiye…"><button class="btn small" type="submit">Send</button></form>
 </div>
 <nav class="bar" aria-label="Voice controls">
-  <div class="in">
-    <button class="barbtn" id="replayBtn" type="button" aria-label="Repeat the last step"></button>
-    <button class="mic" id="mic" type="button" data-state="idle"></button>
-    <button class="barbtn" id="typeBtn" type="button" aria-label="Type instead" aria-expanded="false"></button>
+  <div class="sheetbar">
+    <div class="hfrow"><button class="hf" id="hfBtn" type="button" aria-pressed="false"><span id="hfLbl">Hands-free</span><span class="sw" aria-hidden="true"></span></button></div>
+    <div class="in">
+      <button class="barbtn" id="replayBtn" type="button" aria-label="Repeat the last step"></button>
+      <button class="mic" id="mic" type="button" data-state="idle"></button>
+      <button class="barbtn" id="typeBtn" type="button" aria-label="Type instead" aria-expanded="false"></button>
+    </div>
   </div>
 </nav>
 
+<dialog id="hfDlg" aria-labelledby="hfH">
+  <div class="body">
+  <h2 id="hfH">Hands-free</h2>
+  <ul id="hfList"></ul>
+  <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn quiet small" type="button" id="hfNo"></button><button class="btn small" type="button" id="hfYes"></button></div>
+  </div>
+</dialog>
 <script src="/static/gk/gk.js"></script>
 <script>
 "use strict";
@@ -144,26 +268,59 @@ const H = { "x-rider-token": S.t || "" };
 const OID = S.oid;
 const rec = new Recorder(), player = new Player();
 let data = null, route = null, sess = null, lang = "hi", strings = {};
-let currentTurn = null, lastResult = null, lastSeq = 0, endOfSpeech = 0, lastAudio = null, wasOffline = false;
+let capsNow = null, currentTurn = null, lastResult = null, lastSeq = 0, endOfSpeech = 0, lastAudio = null, wasOffline = false;
 const latencies = (window.__gkLatency = []);
 
 const UI = {
-  hi: { speak: "Jagah boliye", listening: "Sun raha hoon · Tap karke roko", thinking: "Agla step dhoondh raha hoon", speaking: "Bol raha hoon · Tap karke roko",
-        type: "Type", repeat: "Phir se", typeInstead: "Type kijiye", contact: "Customer se baat", confirmed: "Pakka: ", next: "Agla step", question: "Sawaal", arrived: "Pahunch gaye", help: "Madad", earlier: "Pichhle jawab", place: "Jo dikh raha hai, likhiye…" },
-  mr: { speak: "जागा सांगा", listening: "ऐकतोय · थांबवायला टॅप करा", thinking: "पुढची पायरी शोधतोय", speaking: "बोलतोय · थांबवायला टॅप करा",
-        type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", earlier: "आधीचे", place: "काय दिसतंय ते लिहा…" },
-  en: { speak: "Speak a landmark", listening: "Listening · Tap to finish", thinking: "Finding your next step", speaking: "Speaking · Tap to stop",
-        type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", earlier: "Earlier turns", place: "Type what you can see…" },
+  hi: { speak: "Jagah boliye", listening: "Tap = bhejo", thinking: "Dhoondh raha…", speaking: "Roko",
+        type: "Type", repeat: "Phir se", typeInstead: "Type kijiye", contact: "Customer se baat", confirmed: "Pakka: ", next: "Agla step", question: "Sawaal", arrived: "Pahunch gaye", help: "Madad", earlier: "Pichhli baat-cheet", place: "Jo dikh raha hai, likhiye…", places: "Aap kahan ho? Jagah chuniye", you: "Aap", here: "Aap yahan", voiceOff: "Voice band hai: jo dikh raha hai, type kijiye", sayOff: "Awaaz band hai: step padh lijiye",
+        offBanner: "Network nahi hai. Neeche apni jagah chuniye — save kiye steps chalte rahenge.", offLbl: "Bina network",
+        offAlt: "Is samay yeh raasta band rehta hai — customer ka doosra raasta", offTwo: "Is naam ki do jagah hain. Network aane par boliye kaunsi wali, ya customer ko call kijiye.",
+        offNone: "Is jagah se saved raasta nahi hai. Network aane par boliye kya dikh raha hai.", offClosed: "Yeh raasta is samay band rehta hai aur doosra raasta save nahi hai. Network aane par customer se baat kijiye.",
+        offMic: "Network nahi hai: apni jagah neeche chuniye", closedH: "Directions band", demoTime: "Demo ka samay",
+        closedDel: "Yeh order deliver ho gaya. Customer ke ghar ki directions ab is phone pe band hain.", closedRe: "Yeh order doosre rider ko de diya gaya. Directions ab is phone pe band hain.",
+        hf: "Hands-free", armed: "Sun raha hoon", voice: "Sun raha…", trySay: "Aise boliye:", lookFor: "Customer ki photo", lookNext: "Ye dhoondhiye",
+        hfOn: "Hands-free on", hfOff: { idle: "2 minute kuch nahi suna, hands-free band", noisy: "Bahut shor hai, hands-free band. Mic tap kijiye.", hidden: "Hands-free band (app peeche chala gaya)",
+          arrived: "Pahunch gaye, hands-free band", mic: "Mic ruk gaya, hands-free band", useless: "Samajh nahi aa raha, hands-free band. Type kijiye.", ended: "Hands-free band" },
+        hfInfo: ["Mic tab tak on rahega jab tak ye switch on hai.", "Boliye, ek second ruk jaiye — apne aap bhej dega.", "Jawab ke beech mein zor se boliye toh ruk jayega.", "2 minute chup rahe toh apne aap band."],
+        hfGo: "Shuru karo", hfCancel: "Rehne do", arrivedSub: "Directions khatam. Apne app mein delivered mark kijiye.", stepsLeft: n => n === 1 ? "Aakhri step" : `${n} step baaki` },
+  mr: { speak: "जागा सांगा", listening: "पाठवा", thinking: "शोधतोय…", speaking: "थांबवा",
+        type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", earlier: "आधीचं बोलणं", place: "काय दिसतंय ते लिहा…", places: "तुम्ही कुठे आहात? जागा निवडा", you: "तुम्ही", here: "तुम्ही इथे", voiceOff: "आवाज बंद आहे: काय दिसतंय ते टाइप करा", sayOff: "बोलणं बंद आहे: पायरी वाचा",
+        offBanner: "नेटवर्क नाही. खाली तुमची जागा निवडा — सेव्ह केलेल्या पायऱ्या चालू राहतील.", offLbl: "नेटवर्कशिवाय",
+        offAlt: "या वेळी हा रस्ता बंद असतो — ग्राहकाचा दुसरा रस्ता", offTwo: "या नावाच्या दोन जागा आहेत. नेटवर्क आल्यावर कोणती ते सांगा, किंवा ग्राहकाला कॉल करा.",
+        offNone: "या जागेपासून सेव्ह केलेला रस्ता नाही. नेटवर्क आल्यावर काय दिसतंय ते सांगा.", offClosed: "हा रस्ता या वेळी बंद असतो आणि दुसरा रस्ता सेव्ह नाही. नेटवर्क आल्यावर ग्राहकाशी बोला.",
+        offMic: "नेटवर्क नाही: खाली तुमची जागा निवडा", closedH: "दिशा बंद", demoTime: "डेमो वेळ",
+        closedDel: "ही ऑर्डर पोहोचवली गेली. ग्राहकाच्या घराच्या दिशा आता या फोनवर बंद आहेत.", closedRe: "ही ऑर्डर दुसऱ्या रायडरला दिली गेली. दिशा आता या फोनवर बंद आहेत.",
+        hf: "हँड्स-फ्री", armed: "ऐकतोय", voice: "ऐकतोय…", trySay: "असं बोला:", lookFor: "ग्राहकाचा फोटो", lookNext: "हे शोधा",
+        hfOn: "हँड्स-फ्री चालू", hfOff: { idle: "२ मिनिटं काही ऐकू आलं नाही, हँड्स-फ्री बंद", noisy: "खूप आवाज आहे, हँड्स-फ्री बंद. माइक टॅप करा.", hidden: "हँड्स-फ्री बंद (अ‍ॅप मागे गेलं)",
+          arrived: "पोहोचलात, हँड्स-फ्री बंद", mic: "माइक थांबला, हँड्स-फ्री बंद", useless: "समजत नाहीये, हँड्स-फ्री बंद. टाइप करा.", ended: "हँड्स-फ्री बंद" },
+        hfInfo: ["हा स्विच चालू असेपर्यंत माइक चालू राहील.", "बोला, एक सेकंद थांबा — आपोआप पाठवेल.", "उत्तर चालू असताना मोठ्याने बोललात तर ते थांबेल.", "२ मिनिटं शांत राहिलात तर आपोआप बंद."],
+        hfGo: "सुरू करा", hfCancel: "राहू द्या", arrivedSub: "दिशा संपल्या. तुमच्या अ‍ॅपमध्ये डिलिव्हर्ड मार्क करा.", stepsLeft: n => n === 1 ? "शेवटची पायरी" : `${n} पायऱ्या बाकी` },
+  en: { speak: "Say a landmark", listening: "Tap to send", thinking: "Finding step…", speaking: "Stop",
+        type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", earlier: "Conversation", place: "Type what you can see…", places: "Where are you? Tap a place", you: "You", here: "You're here", voiceOff: "Voice input is off: type what you can see", sayOff: "Voice replies are off: read the step",
+        offBanner: "No signal. Tap your place below — saved steps still work.", offLbl: "Offline",
+        offAlt: "This way is closed at this hour — the customer's other way", offTwo: "Two places have this name. When you have signal, say which one, or call the customer.",
+        offNone: "No saved directions from this place. When you have signal, say what you can see.", offClosed: "This way is closed at this hour and no other way is saved. Contact the customer when you have signal.",
+        offMic: "No signal: tap your place below", closedH: "Directions closed", demoTime: "Demo time",
+        closedDel: "This order was delivered. The directions to the customer's home are closed on this phone.", closedRe: "This order was given to another rider. The directions are closed on this phone.",
+        hf: "Hands-free", armed: "Listening", voice: "Listening…", trySay: "Try saying:", lookFor: "Customer's photo", lookNext: "Look for this",
+        hfOn: "Hands-free on", hfOff: { idle: "Nothing heard for 2 minutes, hands-free off", noisy: "Too noisy, hands-free off. Tap the mic instead.", hidden: "Hands-free off (app went to the background)",
+          arrived: "Arrived, hands-free off", mic: "The mic stopped, hands-free off", useless: "I can't make it out, hands-free off. Try typing.", ended: "Hands-free off" },
+        hfInfo: ["The mic stays on while this switch is on.", "Speak, then pause for a second: it sends by itself.", "Speak up during a reply to interrupt it.", "It switches itself off after 2 quiet minutes."],
+        hfGo: "Turn on", hfCancel: "Not now", arrivedSub: "Directions ended. Mark it delivered in your app.", stepsLeft: n => n === 1 ? "Last step" : `${n} steps left` },
 };
 const T = k => (UI[lang] || UI.hi)[k];
 
 // ------------------------------------------------------------ load
 async function load() {
   try { data = await api(`/api/gk/orders/${encodeURIComponent(OID)}`, { headers: H }); }
-  catch (e) { $("#bigText").textContent = e.status === 403 ? "This rider isn't assigned to that order." : e.message; return; }
-  route = data.route; strings = data.strings;
-  $("#ord").textContent = `Order ${data.order.id}`;
-  $("#items").textContent = `${data.order.items} · ${data.address.address_text.split(",")[0]}`;
+  catch (e) {
+    if (e.status === 410) return showClosed(e.message);
+    $("#bigText").textContent = e.status === 403 ? "This rider isn't assigned to that order." : e.message; return;
+  }
+  route = data.route; strings = data.strings; demoClock = data.demo_clock || null; routeKey = data.route_key || "";
+  $("#ord").textContent = `Order ${data.order.display_id || data.order.id}`;
+  $("#items").textContent = [data.address.customer_name, data.address.address_text.split(",")[0], data.order.items].filter(Boolean).join(" · ");
   $("#dest").textContent = `Deliver to: ${data.address.address_text}`;
   sess = data.session;
   if (!sess || sess.ended) sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: sess?.lang || "hi" }, headers: H })).session;
@@ -176,12 +333,106 @@ async function load() {
   if (sess.last_result && !sess.ended) renderResult(sess.last_result, { restored: true });
   else renderStart();
   renderHistory(sess.turns || []);
+  renderClock();
+  loadPack();
+  clearInterval(statusTimer);
+  statusTimer = setInterval(checkStatus, 20000);
 }
+
+// ------------------------------------------------------------ order closed (B2): delivered or given to another rider
+let statusTimer = null, demoClock = null, routeKey = "";
+async function checkStatus() {
+  if (document.hidden || !navigator.onLine) return;
+  try {
+    const st = await api(`/api/gk/orders/${OID}/status`, { headers: H }); demoClock = st.clock || null; renderClock();
+    if ((st.route_key || "") !== routeKey) await refreshRoute();
+  }
+  catch (e) { if (e.status === 410) showClosed(e.message); }
+}
+// The customer saved a new version or marked a place closed: take the new places, map
+// and offline pack, so a tap (or an offline tap) never uses the old ones.
+async function refreshRoute() {
+  try {
+    const d = await api(`/api/gk/orders/${encodeURIComponent(OID)}`, { headers: H });
+    data = d; route = d.route; routeKey = d.route_key || "";
+    renderPlaces(); drawSketch(); loadPack();
+  } catch (e) { if (e.status === 410) showClosed(e.message); }
+}
+function showClosed(msg) {
+  clearInterval(statusTimer);
+  try { player.stop(); hf.disable("ended"); if (rec.active) { rec.discard(); rec.release(); } } catch { }
+  // Nothing of the customer's route, name or address stays on this phone.
+  route = null; pack = null; packAudio = new Map(); lastAudio = null; data = null; sess = null; lastResult = null; routeKey = "";
+  $("#places").innerHTML = ""; $("#sketch").innerHTML = ""; $("#histList").innerHTML = ""; $("#bigText").textContent = "";
+  $("#ord").textContent = "GharKidhar"; $("#items").textContent = ""; $("#dest").textContent = "";
+  $("#closedIc").innerHTML = ICON.check;
+  $("#closedH").textContent = T("closedH");
+  $("#closedMsg").textContent = /another rider/i.test(msg || "") ? T("closedRe") : /delivered/i.test(msg || "") ? T("closedDel") : (msg || "");
+  $("#closedCard").classList.remove("hidden");
+  document.body.classList.add("closed");
+  $("#app").setAttribute("aria-busy", "false");
+}
+// Demo only: the presenter can pretend it's 11:30 pm to show a night-time closing.
+// The rider screen always says so; real orders use Mumbai time.
+function renderClock() {
+  const el = $("#clockChip");
+  if (!demoClock) { el.classList.add("hidden"); return; }
+  const [h, m] = demoClock.split(":").map(Number);
+  el.textContent = `${T("demoTime")}: ${(h % 12) || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+  el.classList.remove("hidden");
+}
+function nowMin() {
+  if (demoClock) { const [h, m] = demoClock.split(":").map(Number); return h * 60 + m; }
+  const d = new Date();
+  return (d.getUTCHours() * 60 + d.getUTCMinutes() + 330) % 1440;      // Mumbai time, whatever the phone's zone
+}
+
+// ------------------------------------------------------------ offline at the station (B5)
+// While there is signal, the phone keeps this order's saved steps (words + voice) in
+// memory. With no signal, tapping a place picks the step the same way the server would.
+let pack = null, packAudio = new Map(), packGen = 0;
+async function loadPack() {
+  const gen = ++packGen;
+  if (!route) { pack = null; return; }
+  try {
+    const p = await api(`/api/gk/orders/${OID}/pack?lang=${encodeURIComponent(lang)}`, { headers: H });
+    if (gen !== packGen) return;
+    pack = p; packAudio = new Map();
+    if (!capsNow?.speech?.ready) return;
+    for (const st of p.steps) {          // one at a time: gentle on the voice service, cached server-side
+      if (gen !== packGen) return;
+      const r = await fetch(`/api/gk/orders/${OID}/steps/${encodeURIComponent(st.id)}/audio?lang=${encodeURIComponent(lang)}`, { headers: H }).catch(() => null);
+      if (r && r.status === 200) packAudio.set(st.id, await r.arrayBuffer());
+      else if (r && r.status === 410) return showClosed((await r.json().catch(() => ({}))).detail);
+    }
+  } catch (e) { if (e.status === 410) showClosed(e.message); }
+}
+function offlineTap(lids) {
+  const r = pickOfflineStep(pack, lids, nowMin(), sess?.blocked || []);
+  player.stop(); captions.stop();
+  if (r.kind === "step") {
+    sess.position = r.step.from; sess.active_segment = r.step.id;
+    show({ kind: "", label: T("offLbl"), big: r.step.display, sub: r.closedStep ? T("offAlt") : (lang === "hi" && r.step.speak !== r.step.display ? r.step.speak : ""), options: [] });
+    const a = packAudio.get(r.step.id), tid = "offline-" + Date.now();
+    currentTurn = tid;
+    if (a) player.play(a.slice(0), tid, isCurrent); else if (capsNow?.speech?.ready) $("#audioNote").classList.remove("hidden");
+    lastResult = { action: "instruct", segment_id: r.step.id, display: r.step.display, lang, offline: true };
+    setStepsLeft(r.step.id); renderPlaces(); drawSketch();
+    buzz(20);
+    return;
+  }
+  show({ kind: "q", label: T("offLbl"), big: T(r.kind === "ambiguous" ? "offTwo" : r.kind === "closed" ? "offClosed" : "offNone"), sub: "", options: [] });
+  setStepsLeft(null);
+}
+const offlineNow = () => !navigator.onLine;
 
 function caps(c) {
   const voiceIn = c.transcription.rider_ready, voiceOut = c.speech.ready;
-  $("#caps").textContent = `Voice in: ${voiceIn ? c.transcription.rider : "off — type instead"} · Understanding: ${c.language_model.ready ? "Groq + rules" : "rules only"} · Voice out: ${voiceOut ? "ElevenLabs" : "off (text only)"}`;
-  if (!voiceIn) { $("#mic").disabled = true; openType(); }
+  capsNow = c;
+  $("#caps").textContent = [!voiceIn ? T("voiceOff") : "", !voiceOut ? T("sayOff") : ""].filter(Boolean).join(" · ");
+  $("#caps").title = `Voice in: ${voiceIn ? c.transcription.rider : "off"} · Understanding: ${c.language_model.ready ? "Groq + rules" : "rules only"} · Voice out: ${voiceOut ? "ElevenLabs" : "off"}`;
+  if (!voiceIn) { $("#mic").disabled = true; $("#hfBtn").disabled = true; $("#hfBtn").title = "Voice input is off"; hf.disable("ended"); openType(); }
+  else { $("#mic").disabled = false; $("#hfBtn").disabled = false; $("#hfBtn").title = ""; }
 }
 
 function renderStart() {
@@ -192,6 +443,9 @@ function renderStart() {
   }
   const [sp, disp] = strings.ask_start[lang];
   show({ kind: "q", label: T("question"), big: disp, sub: sp !== disp ? sp : "", options: [] });
+  $("#stepOf").textContent = ""; $(".sheet").classList.remove("arrived");
+  renderTry(true);
+  renderPlaces();
   drawSketch();
 }
 function say(k) { return (strings[k] || {})[lang] || ["", ""]; }
@@ -208,7 +462,14 @@ async function setLang(l, persist) {
   $("#replayBtn").innerHTML = `${ICON.play}<span>${esc(T("repeat"))}</span>`;
   $("#typeBtn").innerHTML = `${ICON.keyboard}<span>${esc(T("type"))}</span>`;
   $("#histH").textContent = T("earlier");
+  $("#hfLbl").textContent = T("hf");
+  if (capsNow) caps(capsNow);
+  renderPlaces();
+  if (lastTurns) renderHistory(lastTurns);
   setMic($("#mic").dataset.state || "idle");
+  if (!lastResult || ["clarify", "offer_choices"].includes(lastResult.action)) renderTry(!lastResult);
+  renderClock();
+  if (persist) loadPack();
   if (persist) {
     try { sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: l }, headers: H })).session; } catch { }
     if (!lastResult) renderStart();
@@ -219,13 +480,76 @@ async function setLang(l, persist) {
 // ------------------------------------------------------------ mic states (driven by real events)
 function setMic(state, level) {
   const m = $("#mic"); m.dataset.state = state;
-  const label = { idle: T("speak"), listening: T("listening"), thinking: T("thinking"), speaking: T("speaking") }[state];
-  const icon = state === "listening" || state === "speaking" ? ICON.stop : ICON.mic;
-  m.innerHTML = `${icon}<span>${esc(label)}</span>${state === "listening" ? '<span class="level" aria-hidden="true"><i id="lvl"></i></span>' : ""}`;
+  const label = { idle: T("speak"), listening: T("listening"), thinking: T("thinking"), speaking: T("speaking"), armed: T("armed"), voice: T("voice") }[state];
+  const icon = state === "listening" || state === "speaking" || state === "voice" ? ICON.stop : ICON.mic;
+  const meter = state === "listening" || state === "armed" || state === "voice";
+  m.innerHTML = `${icon}<span>${esc(label)}</span>${meter ? '<span class="level" aria-hidden="true"><i id="lvl"></i></span>' : ""}`;
   m.setAttribute("aria-label", label);
+  if ((state === "listening" || state === "voice") && m.dataset.prev !== state) buzz(25);
+  m.dataset.prev = state;
 }
+function buzz(p) { try { navigator.vibrate?.(p); } catch { } }   // Android only; ignored elsewhere
 rec.onlevel = v => { const el = $("#lvl"); if (el) el.style.width = Math.round(v * 100) + "%"; };
-player.onstate = (s, t) => {
+
+// ------------------------------------------------------------ hands-free (opt-in, visible, switches itself off)
+let uselessRun = 0;
+const hf = new HandsFree(rec, {
+  onLevel: v => { const el = $("#lvl"); if (el) el.style.width = Math.round(v * 100) + "%"; },
+  onState: st => {
+    if (st === "armed") setMic(player.playing ? "speaking" : "armed");
+    else if (st === "voice") setMic("voice");
+    else if (st === "speaking") setMic("speaking");
+    else if (st === "busy") setMic("thinking");
+    else if (st === "off") setMic(player.playing ? "speaking" : "idle");
+    $("#hfBtn").setAttribute("aria-pressed", String(hf.on));
+  },
+  onBargeIn: () => interruptReply(),
+  onSettle: () => { if (held) { const h = held; held = null; if (isCurrent(h.turnId)) deliver(h.r, h.turnId, h.handsfree); } },
+  isPlaying: () => player.playing,
+  onUtterance: r => { endOfSpeech = r.stoppedAt; if (r.ms < 500) { hf.replyArrived(); return; } submit({ audio: r, handsfree: true }); },
+  onNoise: n => toast({ en: "Too much noise, didn't send that.", mr: "खूप आवाज होता, पाठवलं नाही." }[lang] || "Shor zyada tha, nahi bheja."),
+  onOff: reason => { if (reason !== "user") toast(T("hfOff")[reason] || T("hfOff").ended); },
+});
+let held = null;   // a reply that arrived while the rider was talking (hands-free)
+function interruptReply() {
+  const was = currentTurn;
+  held = null;
+  if (player.stop() || $("#mic").dataset.state === "thinking" || hf.waiting)
+    api(`/api/gk/orders/${OID}/interrupt`, { method: "POST", json: { turn_id: was || "" }, headers: H }).catch(() => { });
+  currentTurn = null;
+  hf.replyArrived();          // the dropped reply will never arrive: hands-free must not wait for it
+  if ($("#mic").dataset.state === "thinking") setMic(hf.on ? "armed" : "idle");
+}
+rec.onlost = () => { if (hf.on) hf.disable("mic"); else if (rec.active) { rec.discard(); setMic("idle"); } };
+$("#hfBtn").onclick = () => {
+  player.unlock();
+  if (hf.on || hf.enabling) { hf.disable("user"); return; }
+  let seen = null; try { seen = localStorage.getItem("gk-hf-seen"); } catch { }
+  if (seen) return startHF();
+  $("#hfH").textContent = T("hf");
+  $("#hfList").innerHTML = T("hfInfo").map(x => `<li>${esc(x)}</li>`).join("");
+  $("#hfYes").textContent = T("hfGo"); $("#hfNo").textContent = T("hfCancel");
+  $("#hfDlg").showModal();
+};
+$("#hfNo").onclick = () => $("#hfDlg").close();
+$("#hfYes").onclick = () => { try { localStorage.setItem("gk-hf-seen", "1"); } catch { } $("#hfDlg").close(); startHF(); };
+async function startHF() {
+  if (rec.active) rec.discard();
+  uselessRun = 0;
+  try { await hf.enable(); toast(T("hfOn")); }
+  catch (e) { micError(e); }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  if (hf.on) hf.disable("hidden");
+  else if (rec.active) { clearTimeout(tapTimer); rec.discard(); rec.release(); setMic("idle"); }   // never record in the background
+});
+let tapTimer = null;
+player.onstate = (s, t, dur) => {
+  if (s === "playing") { captions.start(dur); hf.setReply(true); }
+  if (s === "ended") captions.done();
+  if (s === "stopped" || s === "failed") captions.stop();
+  if (s !== "playing" && hf.on) { hf.setReply(false); if (s === "failed") $("#audioNote").classList.remove("hidden"); return; }
   if (s === "playing") {
     setMic("speaking");
     if (endOfSpeech) { const ms = Math.round(t - endOfSpeech); latencies.push(ms); $("#caps").dataset.latency = ms; console.info("[gk] end of speech -> first audio", ms, "ms"); endOfSpeech = 0; }
@@ -237,10 +561,18 @@ player.onstate = (s, t) => {
 $("#mic").onclick = async () => {
   player.unlock();
   const st = $("#mic").dataset.state;
+  if (offlineNow() && st === "idle" && !hf.on) { toast(T("offMic")); return; }
+  if (hf.on) {                                  // hands-free: tap = send now / stop the reply
+    if (st === "voice") return hf.sendNow();
+    if (st === "speaking" || st === "thinking") return interruptReply();
+    return toast(T("armed"));
+  }
   if (st === "listening") {
+    clearTimeout(tapTimer);
     const r = await rec.stop();
+    rec.release();                               // tap-to-talk: the mic goes off after each turn
     endOfSpeech = r ? r.stoppedAt : 0;
-    if (!r || r.ms < 600) { setMic("idle"); toast(lang === "en" ? "Too short — hold on a moment and speak." : "Bahut chhota tha, phir se boliye"); return; }
+    if (!r || r.ms < 600) { setMic("idle"); toast({ en: "Too short — hold on a moment and speak.", mr: "खूप लहान होतं, पुन्हा बोला." }[lang] || "Bahut chhota tha, phir se boliye"); return; }
     submit({ audio: r });
     return;
   }
@@ -249,16 +581,23 @@ $("#mic").onclick = async () => {
     api(`/api/gk/orders/${OID}/interrupt`, { method: "POST", json: { turn_id: currentTurn || "" }, headers: H }).catch(() => { });
   }
   currentTurn = null;
-  try { await rec.start(); setMic("listening"); }
-  catch (e) {
+  try {
+    await rec.start(); setMic("listening");
+    clearTimeout(tapTimer);   // a forgotten tap: send what was said after 15 s (the server takes up to 20 s)
+    tapTimer = setTimeout(() => { if (!hf.on && $("#mic").dataset.state === "listening") $("#mic").click(); }, 15000);
+  }
+  catch (e) { micError(e); }
+};
+function micError(e) {
     setMic("idle");
-    const msg = e.kind === "denied" ? (lang === "en" ? "Microphone is blocked. Allow it in the browser, or type." : "Mic band hai. Browser mein allow kijiye, ya type kijiye.")
-      : e.kind === "nomic" ? (lang === "en" ? "No microphone found. Type instead." : "Mic nahi mila. Type kijiye.")
-      : (lang === "en" ? "This browser can't record here. Type instead." : "Yahan recording nahi ho sakti. Type kijiye.");
+    const M = {
+      denied: { hi: "Mic band hai. Browser mein allow kijiye, ya type kijiye.", mr: "माइक बंद आहे. ब्राउझरमध्ये परवानगी द्या, किंवा टाइप करा.", en: "Microphone is blocked. Allow it in the browser, or type." },
+      nomic: { hi: "Mic nahi mila. Type kijiye.", mr: "माइक सापडला नाही. टाइप करा.", en: "No microphone found. Type instead." },
+      other: { hi: "Yahan recording nahi ho sakti. Type kijiye.", mr: "इथे रेकॉर्डिंग होऊ शकत नाही. टाइप करा.", en: "This browser can't record here. Type instead." } };
+    const msg = (M[e.kind] || M.other)[lang] || (M[e.kind] || M.other).hi;
     openType();
     showRecovery(msg);
-  }
-};
+}
 
 // Recovery messages sit UNDER the current step; the last confirmed step stays visible.
 function showRecovery(msg) {
@@ -270,17 +609,20 @@ function showRecovery(msg) {
 function nextSeq() { lastSeq = Math.max(lastSeq + 1, Date.now()); return lastSeq; }
 const isCurrent = id => id === currentTurn;
 
-async function submit({ text, audio, choice }) {
+async function submit({ text, audio, choice, handsfree, resynced, lids }) {
   const turnId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
   const seq = nextSeq();
-  currentTurn = turnId;
+  currentTurn = turnId; held = null;
+  if (!hf.on && rec.active) { clearTimeout(tapTimer); rec.discard(); rec.release(); }   // a chip/typed turn during a tap-to-talk recording
   player.stop();
   setMic("thinking");
   $("#audioNote").classList.add("hidden");
+  $("#try").innerHTML = "";
   const fd = new FormData();
   fd.append("turn_id", turnId); fd.append("seq", seq); fd.append("lang", lang);
   if (text) fd.append("text", text);
   if (choice) fd.append("choice", choice);
+  if (choice && route && route.rev != null) fd.append("rev", route.rev);   // a tap from an older version isn't applied
   if (audio) { fd.append("audio", audio.blob, "q." + audioExt(audio.type)); fd.append("duration_ms", audio.ms); }
   if (!audio) endOfSpeech = performance.now();
   let r = null;
@@ -289,7 +631,10 @@ async function submit({ text, audio, choice }) {
     catch (e) {
       if (e.status === 0 && attempt === 0) { await new Promise(res => setTimeout(res, 900)); continue; }  // same turn id: the server won't run it twice
       if (!isCurrent(turnId)) return;
-      setMic("idle");
+      setMic("idle"); hf.replyArrived();
+      if (e.status === 410) return showClosed(e.message);
+      if (e.status === 0 && lids && pack) { wasOffline = true; return offlineTap(lids.split(",")); }
+      if (e.status === 429 && hf.on) hf.disable("useless");
       if (e.status === 0) { wasOffline = true; showRecovery(lang === "en" ? "No connection. Your last step is kept — try again when you're back online." : "Network nahi hai. Aapka pichhla step save hai — network aane par phir boliye."); }
       else showRecovery(e.message);
       if (e.status === 415 || e.status === 422) openType();
@@ -297,20 +642,38 @@ async function submit({ text, audio, choice }) {
     }
   }
   if (!isCurrent(turnId)) return;           // a newer turn started: never show or speak this one
-  if (r.action === "stale") { setMic("idle"); return; }
+  // The server has seen a later turn number (another tab, or a phone clock that ran
+  // ahead): catch up and send this turn once more. The server checks the number before
+  // it transcribes anything, so nothing is paid for twice.
+  if (r.action === "stale" && r.last_seq >= seq && !resynced) { lastSeq = Math.max(lastSeq, r.last_seq); return submit({ text, audio, choice, handsfree, resynced: true, lids }); }
+  // Hands-free and the rider is talking right now: hold the reply. If it was only a horn
+  // or a bump, it's shown and played (onSettle); if a new utterance is sent, it's dropped.
+  if (hf.on && hf.state === "voice") { held = { r, turnId, handsfree }; return; }
+  deliver(r, turnId, handsfree);
+}
+
+function deliver(r, turnId, handsfree) {
+  hf.replyArrived();
+  if (r.action === "stale") { setMic(hf.on ? "armed" : "idle"); return; }
   if (r.action === "stt_failed") {
-    setMic("idle"); showRecovery(r.display); openType();
+    setMic(hf.on ? "armed" : "idle"); showRecovery(r.display);
+    if (handsfree && ++uselessRun >= 3) { hf.disable("useless"); openType(); }
+    else if (!hf.on) openType();
     return;
   }
+  if (handsfree) uselessRun = ["clarify", "offer_choices"].includes(r.action) && r.reason === "unclear" ? uselessRun + 1 : 0;
+  if (handsfree && uselessRun >= 3) hf.disable("useless");
+  if (r.action === "arrived" && hf.on) hf.disable("arrived");
   wasOffline = false;
   renderResult(r);
   renderHistory(null, r);
   if (r.audio_b64) { lastAudio = { id: turnId, b64: r.audio_b64 }; player.play(b64bytes(r.audio_b64), turnId, isCurrent); }
-  else { setMic("idle"); if (r.speak && r.tts_ok === false) $("#audioNote").classList.remove("hidden"); }
+  else { setMic(hf.on ? "armed" : "idle"); if (r.speak && r.tts_ok === false) $("#audioNote").classList.remove("hidden"); }
 }
 
 function renderResult(r, { restored = false } = {}) {
   lastResult = r;
+  if (!restored && r.route_rev != null && route && r.route_rev !== route.rev) refreshRoute();   // the customer saved a new version
   const kindMap = { instruct: ["", T("next")], ack: ["", T("next")], repeat: ["", T("next")], clarify: ["q", T("question")],
                     offer_choices: ["q", T("help")], handoff_offer: ["q", T("help")], arrived: ["ok", T("arrived")] };
   const [k, label] = kindMap[r.action] || ["q", T("question")];
@@ -321,15 +684,35 @@ function renderResult(r, { restored = false } = {}) {
   if (r.action === "arrived") { sess.position = null; sess.active_segment = null; }
   if (r.blocked) sess.blocked = r.blocked;
   show({ kind: k, label, big: r.display, sub, options: r.options || [], typing: r.offer_typing, handoff: r.offer_handoff, reason: r.reason, langOf: r.lang });
+  if (["clarify", "offer_choices"].includes(r.action) && !(r.options || []).length) renderTry(false);
+  // Steps left from here to the door (several starting points can meet, so count forward, not "x of y").
+  setStepsLeft(r.segment_id);
+  const arrived = r.action === "arrived";
+  $(".sheet").classList.toggle("arrived", arrived);
+  if (arrived) { $("#doneIc").innerHTML = ICON.check; $("#subText").textContent = T("arrivedSub"); $("#subText").lang = lang; }
+  if (!restored && (r.action === "instruct" || arrived)) buzz(arrived ? [30, 60, 30] : 20);
+  showPhoto(r);
+  renderPlaces();
   drawSketch();
 }
 
+function setStepsLeft(segId) {
+  const prim = (route?.segments || []).filter(x => !x.alternate_for);
+  const sg = segId && (route?.segments || []).find(x => x.id === segId);
+  let left = 0, nx = sg;
+  for (const seen = new Set(); nx && !seen.has(nx.id); nx = prim.find(x => x.from === nx.to)) { seen.add(nx.id); left++; if (nx.to === "home") break; }
+  $("#stepOf").textContent = sg && left ? T("stepsLeft")(left) : "";
+}
+
 function show({ kind, label, big, sub, options, typing, handoff, reason, langOf }) {
-  $("#kind").className = "tag" + (kind === "q" ? " accent" : kind === "ok" ? " ok" : "");
+  $("#kind").className = "tag" + (kind === "q" ? " accent" : kind === "ok" ? " ok" : " solid");
   $("#kind").textContent = label;
-  const bt = $("#bigText"); bt.textContent = big || ""; bt.lang = langOf || lang;
+  const bt = $("#bigText"); captions.stop(); bt.lang = langOf || lang;
+  bt.innerHTML = (big || "").split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w).join("");
   $("#subText").textContent = sub || ""; $("#subText").lang = "hi";
-  $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${esc(o.label)}</button>`).join("");
+  $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${hasPhoto(o.id) ? `<img alt="" data-photo="${esc(o.id)}">` : ""}${esc(o.label)}</button>`).join("");
+  $$("#opts img[data-photo]").forEach(img => photoURL(img.dataset.photo).then(u => { if (u) img.src = u; else img.remove(); }));
+  $("#lmPhoto").classList.add("hidden");
   const rv = [];
   if (typing) rv.push(`<button class="btn quiet small" type="button" data-act="type">${ICON.keyboard} ${esc(T("typeInstead"))}</button>`);
   if (handoff) rv.push(`<button class="btn accent small" type="button" data-act="handoff" data-reason="${esc(reason || "")}">${ICON.phone} ${esc(T("contact"))}</button>`);
@@ -342,6 +725,71 @@ function show({ kind, label, big, sub, options, typing, handoff, reason, langOf 
 }
 
 $("#opts").onclick = e => { const b = e.target.closest("[data-choice]"); if (!b) return; player.unlock(); submit({ choice: b.dataset.choice, text: b.textContent }); };
+$("#try").onclick = e => { const b = e.target.closest("[data-say]"); if (!b) return; player.unlock(); submit({ text: b.dataset.say }); };
+
+// ------------------------------------------------------------ captions that follow the voice
+// Proportional to the reply's length (no word timings from the voice service), so it
+// is approximate; it stops the moment playback stops. Off with Reduce Motion.
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const captions = {
+  t: null,
+  start(dur) {
+    this.stop();
+    const ws = $$("#bigText .w"); if (!ws.length || !dur || RM.matches) return;
+    const bt = $("#bigText"), t0 = performance.now(), n = ws.length;
+    const weights = ws.map(w => w.textContent.length + 2), total = weights.reduce((a, b) => a + b, 0);
+    bt.classList.add("saying");
+    this.t = setInterval(() => {
+      const f = Math.min(1, (performance.now() - t0) / (dur * 1000)) * total;
+      let acc = 0; ws.forEach((w, i) => { acc += weights[i]; w.classList.toggle("said", acc - weights[i] * 0.5 <= f); });
+      if (f >= total) this.done();
+    }, 60);
+  },
+  done() { this.stop(); },
+  stop() { clearInterval(this.t); this.t = null; $("#bigText").classList.remove("saying"); $$("#bigText .w.said").forEach(w => w.classList.remove("said")); },
+};
+
+// ------------------------------------------------------------ "try saying": from THIS order's landmarks only
+function renderTry(start) {
+  const box = $("#try");
+  if (!route || !route.landmarks?.length) { box.innerHTML = ""; return; }
+  const segs = route.segments || [];
+  const lmById = Object.fromEntries(route.landmarks.map(l => [l.id, l]));
+  const firstFrom = segs[0] && lmById[segs[0].from], later = segs.map(s => lmById[s.from]).filter(Boolean);
+  const other = later.find(l => l !== firstFrom) || route.landmarks.find(l => l !== firstFrom);
+  const P = { hi: [n => `${n} pe hoon`, (a, b) => `${a} nahi, ${b} ke saamne hoon`, n => `${n} jaana hai`, () => "Phir se bolo"],
+              mr: [n => `मी ${n} जवळ आहे`, (a, b) => `${a} नाही, ${b} समोर आहे`, n => `मला ${n} ला जायचं आहे`, () => "पुन्हा सांगा"],
+              en: [n => `I'm at ${n}`, (a, b) => `Not ${a}, I'm in front of ${b}`, n => `I need to get to ${n}`, () => "Say that again"] }[lang] || [];
+  const out = [];
+  if (firstFrom) out.push(P[0](firstFrom.name));
+  if (firstFrom && other) out.push(P[1](firstFrom.name, other.name));
+  if (!start && other) out.push(P[2](other.name));
+  if (!start) out.push(P[3]());
+  box.innerHTML = out.length ? `<p>${esc(T("trySay"))}</p><div>${out.map(x => `<button type="button" data-say="${esc(x)}">“${esc(x)}”</button>`).join("")}</div>` : "";
+}
+
+// ------------------------------------------------------------ customer's landmark photos (scoped: this rider, this order)
+const photoCache = {};
+const hasPhoto = id => !!route?.landmarks?.find(l => l.id === id && l.has_photo);
+function photoURL(id) {
+  if (!hasPhoto(id)) return Promise.resolve(null);
+  const key = `${route.rev}|${id}`;
+  return photoCache[key] ||= fetch(`/api/gk/orders/${encodeURIComponent(OID)}/photos/${encodeURIComponent(id)}`, { headers: H })
+    .then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null);
+}
+function showPhoto(r) {
+  const box = $("#lmPhoto");
+  const seg = r.segment_id && route ? (route.segments || []).find(s => s.id === r.segment_id) : null;
+  const id = seg && seg.to !== "home" && hasPhoto(seg.to) ? seg.to : seg && hasPhoto(seg.from) ? seg.from : null;
+  if (!id || (r.options || []).length) { box.classList.add("hidden"); return; }
+  const lm = route.landmarks.find(l => l.id === id);
+  photoURL(id).then(u => {
+    if (!u || lastResult !== r) return;
+    $("#lmImg").src = u; $("#lmImg").alt = `${T("lookFor")}: ${lm.name}`;
+    $("#lmCap").innerHTML = `<b>${esc(id === seg.to ? T("lookNext") : lm.name)}</b>${esc(id === seg.to ? lm.name : T("lookFor"))}`;
+    box.classList.remove("hidden");
+  });
+}
 $("#recov").onclick = async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "type") return openType();
@@ -369,6 +817,7 @@ $("#typeForm").onsubmit = e => {
 };
 $("#replayBtn").onclick = () => {
   player.unlock();
+  if ($("#mic").dataset.state === "thinking" || hf.waiting) return;   // a new step is on its way; don't drop it
   if (lastAudio && lastResult && lastAudio.id === lastResult.turn_id) { currentTurn = lastAudio.id; player.play(b64bytes(lastAudio.b64), lastAudio.id, isCurrent); return; }
   if (lastResult && lastResult.turn_id) {
     fetch(`/api/gk/orders/${OID}/audio?turn_id=${encodeURIComponent(lastResult.turn_id)}`, { headers: H })
@@ -379,9 +828,13 @@ $("#replayBtn").onclick = () => {
 };
 
 // ------------------------------------------------------------ network
-addEventListener("offline", () => { $("#offline").classList.remove("hidden"); wasOffline = true; });
+addEventListener("offline", () => {
+  $("#offline").textContent = pack && pack.steps.length ? T("offBanner") : "You're offline. Your last confirmed step is kept.";
+  $("#offline").classList.remove("hidden"); wasOffline = true;
+});
 addEventListener("online", () => {
   $("#offline").classList.add("hidden");
+  checkStatus();
   if (wasOffline) {
     // Don't replay old advice after a gap: ask what they see now.
     const [sp, disp] = say("reconnect");
@@ -391,33 +844,83 @@ addEventListener("online", () => {
 });
 
 // ------------------------------------------------------------ history
-const TAGS = { instruct: ["", "Step"], ack: ["soft", "OK"], repeat: ["soft", "Repeat"], clarify: ["accent", "Question"],
+const TAGS = { instruct: ["solid", "Step"], ack: ["soft", "OK"], repeat: ["soft", "Repeat"], clarify: ["accent", "Question"],
                offer_choices: ["accent", "Help"], handoff_offer: ["bad", "Contact"], arrived: ["ok", "Arrived"] };
+const RIDER_AV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.34-8 4v2h16v-2c0-2.66-5.3-4-8-4z"/></svg>';
 function histRow(t) {
   const [cls, txt] = TAGS[t.action] || ["soft", t.action || ""];
-  return `<li><div><b>“${esc(t.transcript || "")}”</b><span class="muted">${esc(t.display || "")}</span></div><span class="tag ${cls}">${esc(txt)}</span></li>`;
+  return `<li class="tw"><span class="col" aria-hidden="true"><span class="av">${RIDER_AV}</span><span class="thread"></span></span><div><div class="who2"><b>${esc(T("you"))}</b></div><p class="said">${t.transcript === "repeat" ? `↻ ${esc(T("repeat"))}` : `“${esc(t.transcript || "")}”`}</p></div>
+    <span class="av app" aria-hidden="true">D</span><div><div class="who2"><b>GharKidhar</b><span class="tag ${cls}">${esc(txt)}</span></div><p>${esc(t.display || "")}</p></div></li>`;
 }
+let lastTurns = null;
 function renderHistory(turns, add) {
   const ol = $("#histList");
-  if (turns) ol.innerHTML = turns.slice().reverse().map(histRow).join("");
-  if (add) ol.insertAdjacentHTML("afterbegin", histRow(add));
+  if (turns) { lastTurns = turns.slice(); ol.innerHTML = turns.slice().reverse().map(histRow).join(""); }
+  if (add) { (lastTurns ||= []).push(add); ol.insertAdjacentHTML("afterbegin", histRow(add)); }
+  $("#histN").textContent = ol.children.length || "";
   $("#hist").classList.toggle("hidden", !ol.children.length);
 }
+
+// ------------------------------------------------------------ places tray: tap where you are (same as saying it)
+function placeChain() {
+  const segs = route.segments || [], prim = segs.filter(s => !s.alternate_for);
+  const ids = route.landmarks.filter(l => !l.off_route).map(l => l.id);
+  const walk = id => { const out = [], seen = new Set(); while (id && id !== "home" && !seen.has(id)) { seen.add(id); out.push(id); const n = prim.find(s => s.from === id); id = n && n.to; } return out; };
+  const roots = ids.filter(id => prim.some(s => s.from === id) && !prim.some(s => s.to === id));
+  const main = roots.map(walk).sort((a, b) => b.length - a.length)[0] || [];
+  return { main, rest: ids.filter(id => !main.includes(id)) };
+}
+function renderPlaces() {
+  const box = $("#places");
+  if (!route || !route.landmarks?.length || (lastResult && lastResult.action === "arrived")) { box.innerHTML = ""; return; }
+  const lms = Object.fromEntries(route.landmarks.map(l => [l.id, l]));
+  const { main, rest } = placeChain();
+  const here = sess?.position, hereName = here && lms[here] ? lms[here].name.toLowerCase() : null;
+  const at = here ? main.indexOf(here) : -1;
+  const seen = new Set(), items = [];
+  for (const id of [...main, ...rest]) {
+    const lm = lms[id], key = lm.name.toLowerCase();
+    if (lm.gone_at) continue;                       // the customer confirmed it's gone
+    if (seen.has(key)) continue; seen.add(key);
+    const photo = route.landmarks.find(l => l.name.toLowerCase() === key && l.has_photo);
+    const state = key === hereName ? "here" : at > 0 && main.indexOf(id) > -1 && main.indexOf(id) < at ? "past" : "";
+    const lids = route.landmarks.filter(l => l.name.toLowerCase() === key && !l.gone_at && !l.off_route).map(l => l.id);
+    items.push({ id, name: lm.name, photo: photo && photo.id, state, lids: lids.length ? lids : [id] });
+  }
+  const P = { hi: n => `${n} pe hoon`, mr: n => `मी ${n} जवळ आहे`, en: n => `I'm at ${n}` }[lang] || (n => `${n} pe hoon`);
+  box.innerHTML = `<p class="label" id="placesH">${esc(T("places"))}</p><ol>` + items.map(it => `<li class="${it.state}">
+    <button type="button" data-say="${esc(P(it.name))}" data-lids="${esc(it.lids.join(","))}" aria-label="${esc(P(it.name))}"${it.state === "here" ? ' aria-current="location"' : ""}>
+      <span class="ring ${it.state === "here" ? "on" : it.state === "past" ? "done" : ""}">${it.photo ? `<img alt="" data-photo="${esc(it.photo)}">` : `<span>${esc(it.name.trim()[0] || "?")}</span>`}${it.state === "past" ? `<i class="badge ok" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></i>` : ""}</span>
+      <span class="nm">${esc(it.state === "here" ? T("here") : it.name)}</span></button></li>`).join("") + "</ol>";
+  $$("#places img[data-photo]").forEach(img => photoURL(img.dataset.photo).then(u => {
+    if (u) { img.src = u; return; }
+    const sp = document.createElement("span"); sp.textContent = (lms[img.dataset.photo]?.name || "?")[0]; img.replaceWith(sp);
+  }));
+}
+$("#places").onclick = e => {
+  const b = e.target.closest("[data-say]"); if (!b) return; player.unlock();
+  if (offlineNow() && pack) { wasOffline = true; return offlineTap(b.dataset.lids.split(",")); }
+  submit({ text: b.dataset.say, lids: b.dataset.lids });
+};
 
 // ------------------------------------------------------------ route map card
 // Drawn here (no map tiles), in the style of a delivery-app map. Key points sit at
 // their approximate real positions when the route has them; otherwise a tidy
 // automatic layout. Display only: directions never come from this picture.
-const DARKMODE = matchMedia("(prefers-color-scheme: dark)").matches;
-const MC = DARKMODE
-  ? { bg: "#1d1d22", street: "#2a2a31", major: "#33333b", rail: "#3a3a43", route: "#f2f2f5", dim: "#55555f", other: "#4a4a53",
-      text: "#e6e6ea", muted: "#8b8b96", closed: "#e2504a", home: "#e0862f", ring: "rgba(242,242,245,.18)" }
-  : { bg: "#ECECF0", street: "#ffffff", major: "#ffffff", rail: "#D7D7DF", route: "#17171A", dim: "#B7B7C0", other: "#C4C4CC",
-      text: "#17171A", muted: "#8B8B96", closed: "#e2504a", home: "#e0862f", ring: "rgba(23,23,26,.12)" };
+// Re-read on every draw, and redraw when the phone switches theme, so the map always matches the page.
+const DARKQ = matchMedia("(prefers-color-scheme: dark)");
+DARKQ.addEventListener?.("change", () => drawSketch());
+let MC = null;
+const mapColors = () => DARKQ.matches
+  ? { bg: "#1d1d21", street: "#2a2a30", major: "#33333a", rail: "#3b3b42", route: "#f3f2ef", dim: "#56565e", other: "#4a4a52",
+      text: "#ecebe7", muted: "#9a9ca3", closed: "#f0605a", home: "#36b37e", you: "#f06326", ring: "rgba(240,99,38,.22)" }
+  : { bg: "#EEEDE8", street: "#ffffff", major: "#ffffff", rail: "#DAD8D1", route: "#1B1C1F", dim: "#B9B7B0", other: "#CFCDC6",
+      text: "#1B1C1F", muted: "#5F6168", closed: "#C8322B", home: "#0B7A50", you: "#D2450B", ring: "rgba(210,69,11,.18)" };
 function hav(a, b) { const R = 6371000, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
   const x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
 
 function drawSketch() {
+  MC = mapColors();
   const box = $("#sketch");
   if (!route) { box.innerHTML = ""; $("#sketchFig").classList.add("hidden"); return; }
   $("#sketchFig").classList.remove("hidden");
@@ -531,14 +1034,19 @@ function drawSketch() {
   // landmark dots + labels
   // Labels are placed last, each in the first spot (above / below / right / left)
   // that doesn't overlap another label, a dot, or the ETA chip.
-  const label = (id, txt, bold, color, below) => { labels.push({ id, x: pos[id][0], y: pos[id][1], txt, bold, color, below }); return ""; };
+  const label = (id, txt, bold, color, below, prio = 0) => { labels.push({ id, x: pos[id][0], y: pos[id][1], txt, bold, color, below, prio }); return ""; };
   const placeLabels = () => labels.map(L => {
     const w = L.txt.length * (L.bold ? 7.2 : 6.3) + 4, h = 14;
     const cands = (L.below ? [[0, 24], [0, -13]] : [[0, -13], [0, 24]]).map(([dx, dy]) => [L.x - w / 2 + dx, L.y + dy - 11])
-      .concat([[L.x + 11, L.y - 7], [L.x - 11 - w, L.y - 7]]);
+      .concat([[L.x + 11, L.y - 7], [L.x - 11 - w, L.y - 7], [L.x + 11, L.y - 20], [L.x + 11, L.y + 6],
+               [L.x - 11 - w, L.y - 20], [L.x - 11 - w, L.y + 6], [L.x - w / 2, L.y - 26], [L.x - w / 2, L.y + 37]]);
     const fits = ([bx, by]) => bx >= 4 && by >= 4 && bx + w <= W - 4 && by + h <= H - 4 &&
       !taken.some(([tx, ty, tw, th, owner]) => owner !== L.id && bx < tx + tw && bx + w > tx && by < ty + th && by + h > ty);
-    let [bx, by] = cands.find(fits) || cands[0];
+    const spot = cands.find(fits);
+    // No free spot: a plain place name is left out rather than drawn over another
+    // label (the place is still in the tray and the step text). You / Home / closed stay.
+    if (!spot && !L.bold) return "";
+    let [bx, by] = spot || cands[0];
     bx = Math.max(4, Math.min(W - 4 - w, bx)); by = Math.max(4, Math.min(H - 4 - h, by));
     taken.push([bx, by, w, h]);
     return `<text x="${f(bx + w / 2)}" y="${f(by + 11)}" font-size="${L.bold ? 12.5 : 11.5}" font-weight="${L.bold ? 700 : 400}" text-anchor="middle" paint-order="stroke" style="fill:${L.color};stroke:${MC.bg};stroke-width:4px;stroke-linejoin:round">${esc(L.txt)}</text>`;
@@ -549,10 +1057,10 @@ function drawSketch() {
   // Home: orange rounded square with a house, like a destination pin
   if (pos.home) { const [hx, hy] = pos.home;
     g += `<rect x="${f(hx - 12)}" y="${f(hy - 12)}" width="24" height="24" rx="7" fill="${MC.home}" stroke="${MC.bg}" stroke-width="2.5"/>` +
-      `<path transform="translate(${f(hx - 7)},${f(hy - 7.5)}) scale(.58)" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="#fff"/>` + label("home", "Home", true, MC.text); }
+      `<path transform="translate(${f(hx - 7)},${f(hy - 7.5)}) scale(.58)" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="#fff"/>` + label("home", "Home", true, MC.text, false, 1); }
   Object.entries(pos).forEach(([id, [x, y]]) => taken.push([x - 12, y - 12, 24, 24, id]));   // a label may touch its own dot
   // Rider: ring dot (start-point style)
-  if (here && pos[here]) g += `<circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="15" fill="${MC.ring}"/><circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="7.5" fill="${MC.bg}" stroke="${MC.route}" stroke-width="3.5"/>` + label(here, `You · ${lms[here].name}`, true, MC.text, true);
+  if (here && pos[here]) g += `<circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="15" fill="${MC.ring}"/><circle cx="${f(pos[here][0])}" cy="${f(pos[here][1])}" r="7.5" fill="#fff" stroke="${MC.you}" stroke-width="4"/>` + label(here, `You · ${lms[here].name}`, true, MC.text, true, 2);
 
   // ---- chip: what's left (approximate)
   let chip = "", meters = null;
@@ -566,7 +1074,7 @@ function drawSketch() {
   if (meters != null) chip = `~${Math.max(1, Math.round(meters / 200))} min · ${meters} m`;
   else if (stepsLeft) chip = `${stepsLeft} step${stepsLeft > 1 ? "s" : ""} to Home`;
   // place the person-facing labels first (You, Home), then the rest
-  labels.sort((a, b) => (b.color === MC.route) - (a.color === MC.route) || (b.txt === "Home") - (a.txt === "Home"));
+  labels.sort((a, b) => (b.prio || 0) - (a.prio || 0));   // You, then Home, get the first free spots
   g += placeLabels();
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="sketchText"><rect width="${W}" height="${H}" fill="${MC.bg}"/>${g}</svg>` +
     (chip ? `<div class="mapchip"><i aria-hidden="true"></i>${esc(chip)}</div>` : "");

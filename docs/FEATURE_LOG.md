@@ -300,3 +300,117 @@ Same app, same providers (Scribe, Whisper, Groq `gpt-oss-120b`, ElevenLabs flash
   - Rider turns work through the offline rules.
   - The customer adds steps by typing, then publishes.
   - Missing keys show "ELEVENLABS_API_KEY / GROQ_API_KEY is not set", and the record buttons are disabled.
+
+---
+
+# Round 2 (finals, 13 Dec 2026)
+
+Plan with pros, cons and abuse cases for every feature: `round2/PLAN.md` (local only). Each feature below was reviewed by a separate read-only reviewer before it was kept.
+
+## F-33 · A private demo for every visitor (2026-12-11)
+- **Why:** In Round 1 every visitor shared the same two orders, so one judge's test could overwrite another's route mid-demo.
+- **Level:**
+  - The first visit sets an httpOnly cookie (`gk_sb`) and copies the demo orders into a private set with random IDs.
+  - Tokens from one private demo never open another's addresses, orders, photos or questions.
+  - "Reset my demo" resets only your own copy.
+  - The presenter opens a fixed stage demo at `/#stage` with `DEMO_ADMIN_CODE`. It never expires and has its own budget reserve.
+  - Copies idle for `SANDBOX_IDLE_HOURS` are removed; copies nobody used, after `SANDBOX_UNUSED_MINUTES`.
+  - When the caps are full, the stalest unused copy is removed first (same visitor first). If none qualifies, the visitor gets a clear "every demo slot is in use" message (429) instead of breaking someone else's.
+- **Abuse handled:** a script opening thousands of demos (caps + unused eviction), guessing IDs (random 64-bit IDs + tokens), one visitor wiping another (reset is scoped).
+
+## F-34 · Rate limits and a daily budget split per visitor (2026-12-11)
+- **Why:** A public link with paid voice and AI behind it can be drained by one person or a script.
+- **Level:**
+  - Limits per minute at three levels: per order or address token, per visitor, and a looser per-IP ceiling. A wrong token can't use up the real rider's allowance, because the token hash is part of the key.
+  - Client IP comes only from the socket, unless `TRUSTED_PROXY_HEADER` names a tunnel header. Spoofed `X-Forwarded-For` is ignored.
+  - Daily caps: Groq tokens, ElevenLabs characters, speech-to-text seconds. The stage demo keeps `BUDGET_STAGE_RESERVE` (40%); one visitor's demo can use at most `BUDGET_SANDBOX_SHARE` (15%).
+  - Speech-to-text is billed by the larger of the claimed length and the file size, so a false short length doesn't help.
+  - Spoken replies are capped at 600 characters.
+  - When a cap is hit the app switches to the offline rules, on-screen text or typing, and says so. It never stops working.
+  - Host status line shows the budget left.
+
+## F-35 · Hands-free mode for riders (2026-12-11)
+- **Why:** A rider on a bike can't keep tapping the screen.
+- **Level:**
+  - "Hands-free" switch above the mic. First use shows a short explanation (once).
+  - The app learns the background noise level, starts a take when someone speaks, and sends after 0.9 s of silence. A short pre-roll keeps the first word.
+  - Speaking clearly louder than the reply stops the reply and records the correction (barge-in).
+  - Short bumps (under 0.4 s) are ignored. Speech with no pause for 15 s is treated as noise; two of those turn hands-free off.
+  - Turns itself off after 2 min with no speech, when the tab is hidden, on arrival, if the mic is lost, or after 3 turns in a row that went nowhere. The mic is always released when it's off.
+- **Abuse handled:** a noisy street can't burn credits in a loop (noise runs, useless-turn counter, rate limits, budget).
+
+## F-36 · "Every call teaches the route" (2026-12-11)
+- **Why:** The customer's first recording never covers every way riders come.
+- **Level:**
+  - When a rider names a place that isn't in the route ("Big Bazaar ke paas hoon"), the rider gets a clear question with the route's own landmarks, and the customer gets a question in a "Riders asked you" inbox.
+  - The customer answers by voice or typing. The answer goes through the normal drafting path and becomes a **draft** step tagged "New · from a rider's question". Riders only get it after the customer checks it and taps Save.
+  - The rider's words are shown to the customer as a quote, escaped, and are never sent to the AI or turned into a step.
+  - Repeat questions about the same place merge; open questions are capped and expire.
+  - Handoffs also leave a question for the customer.
+
+## F-37 · Landmark photos (2026-12-11)
+- **Why:** "Amul" is easier to find when you've seen the shop.
+- **Level:**
+  - Customer adds a photo to any landmark. The browser shrinks it to 1280 px JPEG before upload.
+  - The server accepts only JPEG, removes all metadata (including GPS) anywhere in the file, rejects broken or huge images, and caps photos per address.
+  - The rider sees the photo of the next landmark ("Ye dhoondhiye"), and on choice buttons, only once the customer has saved.
+  - Photos are private files served only through the address owner's or the assigned rider's link. Deleting directions deletes the photos.
+
+## F-38 · Live rider status for the customer (2026-12-11)
+- **Why:** Removes the reverse "bhaiya kahan ho?" call.
+- **Level:** The customer sees "Rider is at Apollo Medical · Next: Shiv Mandir", updated every 6 s. Landmark-level only: no GPS, no transcript. Shows "Arrived" for 5 min after arrival, then hides. Hidden once the rider ends guidance.
+
+## F-39 · Captions, "Try saying" chips, rider polish (2026-12-11)
+- **Captions:** the instruction lights up word by word as it's spoken (off with Reduce Motion).
+- **Chips:** tested sentences built from this order's own landmarks, so they work on any route.
+- **Rider screen:** "2 steps left", an arrived screen with a check, vibration on Android when listening starts and when a step is confirmed, mic pulse while listening, 64 px choice buttons, Marathi for every mic error.
+- **Customer screen:** sticky "Save for riders" bar, a "1 rider question" badge in the header.
+
+## F-40 · A host app that looks real (2026-12-11)
+- **Why:** Makes "a delivery platform puts this inside its own app" obvious.
+- **Level:**
+  - Fictional "Dabba Express" host with an order picker, two phone frames side by side (role switch on narrow screens), and an order timeline driven by the live status.
+  - "This demo, so far": door reached without a call, median time to the door, corrections handled, questions answered, top handoff reason.
+  - "Try to break it" steps, first-run guide (once), QR code to open the rider view on a phone, with a warning if the link isn't HTTPS.
+  - Status line: voice in, AI + rules, voice out, budget left.
+
+## F-41 · Preflight check (2026-12-11)
+- **Why:** Find a dead key or a slow network before going on stage, not during.
+- **Level:** `scripts/preflight.py [tunnel-url]` prints OK / WARN / FAIL for the keys, the Groq models, the ElevenLabs voice and characters left, the app, one real rider turn (correct step, voice, time), the budget and the phone link. It never prints a key.
+
+## F-42 · Finals polish: a food-delivery look instead of a generic one (2026-12-11)
+- **Why:** The first Round 2 pages looked like a generic AI template. The demo should feel like a feature inside an app riders and customers already use.
+- **What it borrows, and why:**
+  - **Swiggy / Zomato:** chunky display headings (Bricolage Grotesque), small-caps section labels, dashed dividers, an order tracker on the host, a sticky bottom action bar, a green "live" banner, a compact "cart bar" for Discard / Save.
+  - **Instagram:** a row of round "story" rings for the places on this order. The rider's confirmed place has the gradient ring ("Aap yahan"); places already passed get a grey "seen" ring with a green tick; tapping a ring sends "I'm at X". Customers add a landmark photo through the same ring with a "+".
+  - **X:** earlier turns as a thread with a connector line and quiet icon actions (Listen, Edit, Delete).
+- **Design system:** `gk.css` rewritten with tokens for brand, green, warning, text and paper colours, light and dark mode, Plus Jakarta Sans for text and Mukta for Devanagari. Brand orange `#D2450B` keeps 4.5:1 contrast with white text.
+- **Host:** "dabba" brand bar with an order picker, one health pill, an orange order card with a tracker that follows the rider's live status.
+- **Checked:** 360, 390 and 1440 px, light and dark, long Marathi step, mic blocked, tapping a place, the "teesra nahi, chautha ghar" change card. No console errors.
+
+## F-43 · Steps riders are never told (2026-12-12)
+- **Why:** The AI can't invent a direction, but a customer can save an unsafe one in their own words ("patri cross karke aao"), and it would be read to every rider. The original brief says never suggest crossing railway tracks.
+- **What:** `app/safety.py` checks every step, clause by clause, in Hindi, Marathi and English for: crossing or walking on railway tracks (unless the step uses a bridge, foot over-bridge, subway or skywalk), climbing or jumping a wall or fence, and riding the wrong way. Telling riders *not* to ("patri cross mat karo") is fine.
+- **Where it applies:** the customer sees the step struck through with a red explanation in English and Hinglish; "Looks right" is hidden; Save for riders is refused (409). The resolver never speaks such a step or uses it as a closed road's alternate, even from an older saved route. It is left out of the rider's screen and the offline pack.
+- **Why word lists, not a model:** the same sentence always gets the same answer, and tests prove it (12 unsafe and 11 safe sentences, both demo routes clean).
+
+## F-44 · The rider's access ends at delivery (2026-12-12)
+- **Why:** A customer's home directions shouldn't stay on a rider's phone after the order.
+- **What:** orders have a status. When the platform marks one delivered, or gives it to another rider, the old rider link gets "410 Gone" with the reason on every call (order, turn, photos, voice, offline pack). The rider page checks every 20 s, then shows "Directions closed" and wipes the route, pack and voice from memory. A new rider gets a new link and a fresh session. The customer sees "Delivered · the rider's access has ended".
+- **Demo:** host buttons "Mark delivered", "Give to another rider", "New delivery here", for the visitor's own sandbox only (cookie + same-site check). Demo reset brings the orders back.
+
+## F-45 · "This shop has closed" reports (2026-12-12)
+- **Why:** Landmarks change: Amul shuts, a sign comes down. A rider is the first to notice.
+- **What:** "Amul band ho gaya", "Amul ab nahi raha", "अमूल बंद झालं", "Amul has closed down" are read as *gone*, which differs from "Amul dikh nahi raha" (can't see it) and "Flyover band hai" (closed road). The rider is asked what else they can see, and the customer gets one question: "A rider said Amul has closed. Is it still there?" with **Still there** / **It has closed** / **Not sure**.
+- **Nothing changes on a rider's word.** Only the customer's **It has closed** marks the place; riders are then never sent from or to it, and are told why. **It's back** undoes it.
+
+## F-46 · Night-time closings (2026-12-12)
+- **Why:** Mumbai lanes and society gates shut at night. Directions that work at noon fail at 11:30 pm.
+- **What:** a step can carry "closed 11 pm – 6 am" (Mumbai time). At those hours the rider gets the customer's other way, with the reason ("Is samay Market gali wala raasta band rehta hai (raat 11 baje se subah 6 baje tak). Customer ka doosra raasta: …"), or an honest "closed now" and the customer if there is no other way.
+- **Setting it:** the customer taps **Closed at night?** on a step, or says it while recording. Times from a recording are kept only if the customer actually said those hours ("raat 11 baje", "ग्यारह बजे"); otherwise they're dropped with a note.
+- **Demo:** GK-2077's Market gali is closed 11 pm – 6 am. The host's **Pretend it's 11:30 pm** sets a per-visitor demo clock; the rider screen shows "Demo time: 11:30 pm", so nobody is misled.
+
+## F-47 · Works with no signal at the station (2026-12-12)
+- **Why:** Station subways and foot over-bridges often have no signal, exactly where riders get lost.
+- **What:** while there is signal, the rider's phone fetches this order's saved steps (in the rider's language) and their voice clips. With no signal, tapping a place picks the step on the phone the same way the server would (`pickOfflineStep` in `gk.js`, tested against the same cases), including the night-time detour and closed roads the rider reported. Two shops with the same name get "which one? / call the customer", never a guess. The mic says "No signal: tap your place". When the signal returns, the app asks what the rider sees now instead of repeating old advice.
+- **Cost:** step voices are cached by their words on the server, so a step is paid for once per route and language, not once per trip.

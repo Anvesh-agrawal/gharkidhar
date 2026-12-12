@@ -41,6 +41,23 @@ class LocalStore:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(doc, ensure_ascii=False, indent=2), "utf-8")
 
+    async def delete_doc(self, path: str) -> None:
+        (self.root / f"{path}.json").unlink(missing_ok=True)
+
+    # Private binary objects (GharKidhar landmark photos). NOT under photos/, which
+    # the classic app serves publicly: these are only served through scoped endpoints.
+    async def save_blob(self, path: str, data: bytes, content_type: str = "") -> None:
+        p = self.root / "blobs" / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    async def get_blob(self, path: str) -> Optional[bytes]:
+        p = self.root / "blobs" / path
+        return p.read_bytes() if p.is_file() else None
+
+    async def delete_blob(self, path: str) -> None:
+        (self.root / "blobs" / path).unlink(missing_ok=True)
+
     async def get_route(self, code: str) -> Optional[dict]:
         return await self.get_doc(f"routes/{code}")
 
@@ -101,6 +118,35 @@ class SupabaseStore:
             raise StorageError(f"Supabase unreachable: {type(e).__name__}")
         if r.status_code not in (200, 201):
             raise StorageError(f"Supabase save failed: {r.status_code} {r.text[:200]}")
+
+    async def delete_doc(self, path: str) -> None:
+        await self._delete(f"{path}.json")
+
+    async def _delete(self, obj: str) -> None:
+        try:
+            await self.client.request("DELETE", f"{self.url}/storage/v1/object/{self.data_bucket}",
+                                      json={"prefixes": [obj]})
+        except httpx.HTTPError as e:
+            raise StorageError(f"Supabase unreachable: {type(e).__name__}")
+
+    async def save_blob(self, path: str, data: bytes, content_type: str = "") -> None:
+        try:
+            r = await self.client.post(f"{self.url}/storage/v1/object/{self.data_bucket}/blobs/{path}", content=data,
+                                       headers={"Content-Type": content_type or "application/octet-stream", "x-upsert": "true"})
+        except httpx.HTTPError as e:
+            raise StorageError(f"Supabase unreachable: {type(e).__name__}")
+        if r.status_code not in (200, 201):
+            raise StorageError(f"Supabase save failed: {r.status_code} {r.text[:200]}")
+
+    async def get_blob(self, path: str) -> Optional[bytes]:
+        try:
+            r = await self.client.get(f"{self.url}/storage/v1/object/{self.data_bucket}/blobs/{path}")
+        except httpx.HTTPError as e:
+            raise StorageError(f"Supabase unreachable: {type(e).__name__}")
+        return r.content if r.status_code == 200 else None
+
+    async def delete_blob(self, path: str) -> None:
+        await self._delete(f"blobs/{path}")
 
     async def get_route(self, code: str) -> Optional[dict]:
         return await self.get_doc(f"routes/{code}")

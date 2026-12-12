@@ -126,6 +126,40 @@ P = {
         "mr": ("नेटवर्क परत आलं. आत्ता तुम्हाला काय दिसत आहे?", "नेटवर्क परत आलं. आत्ता तुम्हाला काय दिसत आहे?"),
         "en": ("You're back online. What can you see right now?", "You're back online. What can you see right now?"),
     },
+    # B4: a step the customer marked as closed at certain hours (times pre-formatted per language;
+    # Hindi speech uses {from_d}/{to_d} in Devanagari).
+    "closed_now_alt": {
+        "hi": ("इस समय {via} वाला रास्ता बंद रहता है ({from_d} से {to_d} तक)। ग्राहक का दूसरा रास्ता:", "Is samay {via} wala raasta band rehta hai ({from_} se {to} tak). Customer ka doosra raasta:"),
+        "mr": ("{via} चा रस्ता या वेळी बंद असतो ({from_} ते {to}). ग्राहकाने सांगितलेला दुसरा रस्ता:", "{via} चा रस्ता या वेळी बंद असतो ({from_} ते {to}). ग्राहकाने सांगितलेला दुसरा रस्ता:"),
+        "en": ("The {via} way is closed at this hour ({from_} to {to}). The customer's other way:", "The {via} way is closed at this hour ({from_} to {to}). The customer's other way:"),
+    },
+    "closed_now_none": {
+        "hi": ("इस समय {via} वाला रास्ता बंद रहता है ({from_d} से {to_d} तक) और ग्राहक ने दूसरा रास्ता नहीं बताया है। ग्राहक से बात करें?", "Is samay {via} wala raasta band rehta hai ({from_} se {to} tak) aur customer ne doosra raasta nahi bataya hai. Customer se baat karein?"),
+        "mr": ("{via} चा रस्ता या वेळी बंद असतो ({from_} ते {to}) आणि ग्राहकाने दुसरा रस्ता सांगितलेला नाही. ग्राहकाशी बोलायचं?", "{via} चा रस्ता या वेळी बंद असतो ({from_} ते {to}) आणि ग्राहकाने दुसरा रस्ता सांगितलेला नाही. ग्राहकाशी बोलायचं?"),
+        "en": ("The {via} way is closed at this hour ({from_} to {to}) and the customer hasn't saved another way. Contact the customer?", "The {via} way is closed at this hour ({from_} to {to}) and the customer hasn't saved another way. Contact the customer?"),
+    },
+    # B3: the rider says a landmark has closed / is gone. The customer is asked; the route doesn't change.
+    "gone_noted": {
+        "hi": ("ठीक है, {name} के बारे में ग्राहक को बता दिया। अभी आपको क्या दिख रहा है — {opts}?", "Theek hai, {name} ke baare mein customer ko bata diya. Abhi aapko kya dikh raha hai — {opts}?"),
+        "mr": ("ठीक आहे, {name} बद्दल ग्राहकाला सांगितलं. आत्ता तुम्हाला काय दिसत आहे — {opts}?", "ठीक आहे, {name} बद्दल ग्राहकाला सांगितलं. आत्ता तुम्हाला काय दिसत आहे — {opts}?"),
+        "en": ("Okay, I've told the customer about {name}. What can you see now — {opts}?", "Okay, I've told the customer about {name}. What can you see now — {opts}?"),
+    },
+    "gone_noted_none": {
+        "hi": ("ठीक है, {name} के बारे में ग्राहक को बता दिया। अभी आपको क्या दिख रहा है?", "Theek hai, {name} ke baare mein customer ko bata diya. Abhi aapko kya dikh raha hai?"),
+        "mr": ("ठीक आहे, {name} बद्दल ग्राहकाला सांगितलं. आत्ता तुम्हाला काय दिसत आहे?", "ठीक आहे, {name} बद्दल ग्राहकाला सांगितलं. आत्ता तुम्हाला काय दिसत आहे?"),
+        "en": ("Okay, I've told the customer about {name}. What can you see now?", "Okay, I've told the customer about {name}. What can you see now?"),
+    },
+    # The CUSTOMER confirmed the landmark is gone: riders are never sent from or to it.
+    "lm_gone": {
+        "hi": ("ग्राहक ने बताया है कि {name} अब बंद हो गया है। अभी आपको क्या दिख रहा है — {opts}?", "Customer ne bataya hai ki {name} ab band ho gaya hai. Abhi aapko kya dikh raha hai — {opts}?"),
+        "mr": ("ग्राहकाने सांगितलं आहे की {name} आता बंद झालं आहे. आत्ता तुम्हाला काय दिसत आहे — {opts}?", "ग्राहकाने सांगितलं आहे की {name} आता बंद झालं आहे. आत्ता तुम्हाला काय दिसत आहे — {opts}?"),
+        "en": ("The customer says {name} has closed. What can you see now — {opts}?", "The customer says {name} has closed. What can you see now — {opts}?"),
+    },
+    "lm_gone_none": {
+        "hi": ("ग्राहक ने बताया है कि {name} अब बंद हो गया है, और उसके बिना का रास्ता अभी नहीं बताया है। ग्राहक से बात करें?", "Customer ne bataya hai ki {name} ab band ho gaya hai, aur uske bina ka raasta abhi nahi bataya hai. Customer se baat karein?"),
+        "mr": ("ग्राहकाने सांगितलं आहे की {name} आता बंद झालं आहे, आणि त्याशिवायचा रस्ता अजून सांगितलेला नाही. ग्राहकाशी बोलायचं?", "ग्राहकाने सांगितलं आहे की {name} आता बंद झालं आहे, आणि त्याशिवायचा रस्ता अजून सांगितलेला नाही. ग्राहकाशी बोलायचं?"),
+        "en": ("The customer says {name} has closed and hasn't saved a way around it yet. Contact the customer?", "The customer says {name} has closed and hasn't saved a way around it yet. Contact the customer?"),
+    },
     "or": {"hi": (" या ", " ya "), "mr": (" की ", " की "), "en": (" or ", " or ")},
 }
 

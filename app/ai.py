@@ -13,7 +13,7 @@ from typing import Optional
 
 import httpx
 
-from . import config
+from . import config, guard
 from .geo import Position
 
 # Devanagari LETTERS only (U+0905-U+0939 vowels/consonants, U+0958-U+0961 nukta forms).
@@ -54,6 +54,8 @@ async def _chat(system: str, user: str, temperature: float = 0.2, max_tokens: in
         body["reasoning_effort"] = "low"  # faster replies; directions don't need deep reasoning
     if not config.GROQ_API_KEY:
         raise AIError("GROQ_API_KEY missing")
+    if not guard.budget.allow("groq_tokens"):
+        raise AIError("daily AI budget used")
     try:
         async with httpx.AsyncClient(timeout=timeout) as c:
             r = await c.post("https://api.groq.com/openai/v1/chat/completions",
@@ -62,7 +64,9 @@ async def _chat(system: str, user: str, temperature: float = 0.2, max_tokens: in
         raise AIError(f"Groq unreachable: {type(e).__name__}")
     if r.status_code != 200:
         raise AIError(f"Groq error {r.status_code}: {r.text[:200]}")
-    content = r.json()["choices"][0]["message"].get("content") or ""
+    data = r.json()
+    guard.budget.add("groq_tokens", (data.get("usage") or {}).get("total_tokens") or (len(system) + len(user)) // 3 + max_tokens // 4)
+    content = data["choices"][0]["message"].get("content") or ""
     try:
         return json.loads(content)
     except json.JSONDecodeError:

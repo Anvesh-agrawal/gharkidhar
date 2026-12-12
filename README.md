@@ -21,9 +21,11 @@ Open **http://localhost:8000**. This is a fictional host app ("Dabba Express") w
 - **Desktop:** the customer view and the rider view sit side by side.
 - **Phone:** use the Customer / Rider switch.
 - **Order picker:** GK-1042 starts empty, so you record it yourself. GK-2077 comes with a different saved route that has two shops called Apollo Medical and a lane with an alternate way.
-- **Reset demo:** puts both orders back to their starting state.
+- **Your own demo:** every visitor gets a private copy of the orders (a cookie), so judges testing at the same time never see each other's changes. **Reset my demo** resets only your copy.
+- **Stage demo:** set `DEMO_ADMIN_CODE`, open http://localhost:8000/#stage and enter it, to present from a fixed demo that never expires.
+- **Before going on stage:** `.venv/bin/python scripts/preflight.py https://<tunnel>` checks keys, models, voice, one real rider turn and the phone link (OK / WARN / FAIL, never prints a key).
 
-API docs are at http://localhost:8000/docs. The first prototype (GPS steps and a 6-digit code) is still available at http://localhost:8000/classic.
+The first prototype (GPS steps and a 6-digit code, at `/classic`) and the API docs (`/docs`) are switched off because they have fewer safeguards. Turn them on for local testing with `CLASSIC_ENABLED=1` and `API_DOCS=1` in `.env.local`.
 
 ### Or with Docker (no keys needed)
 
@@ -61,7 +63,7 @@ The repo deploys as-is: `vercel.json` routes every request to `api/index.py`.
    - `ELEVENLABS_API_KEY`
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-   - `DEMO_PASSCODE`: any word you share with testers.
+   - `DEMO_PASSCODE`: a long random passcode you share with testers, such as four random words (`mango-kite-river-lamp`). A short word can be guessed.
 3. Deploy. Open the link, enter the passcode, and you're on the demo host.
 
 **On Vercel, the app:**

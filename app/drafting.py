@@ -13,7 +13,7 @@ import copy
 import json
 import re
 
-from . import ai
+from . import ai, hours
 from .lang import ORD_FORMS, overlap, same_meaning, signature, skeleton, words
 
 # ------------------------------------------------------------------ prompts
@@ -33,7 +33,9 @@ Return JSON:
                "facing_hi": "<same in Devanagari, names in English letters>",
                "text_hi_latn": "<the move, short, in the person's own Roman-script words>",
                "text_hi": "<same in Devanagari, landmark names in English letters>",
-               "source": "<the exact words from the transcript this segment comes from, copied verbatim>"}],
+               "source": "<the exact words from the transcript this segment comes from, copied verbatim>",
+               "closed_from": "<HH:MM 24h, ONLY if the person said this way is closed at certain hours, else ''>",
+               "closed_to": "<HH:MM 24h, else ''>"}],
  "destination": {"hi_latn": "<final door description>", "hi": "<Devanagari>"},
  "stuck_points": ["<keys of places where riders get stuck / call from>"]}
 
@@ -50,9 +52,27 @@ Rules:
 - Places where riders get stuck / call from go in stuck_points, even if no move from them was described.
 - If the person describes only part of the way, return only that part. Do not fill gaps.
 - If the person says two places share a name, create BOTH (different keys, each with its feature) and set "not_on_route": true
-  on the one the route does NOT pass. Use "feature" only to tell same-named places apart or where the person located a place."""
+  on the one the route does NOT pass. Use "feature" only to tell same-named places apart or where the person located a place.
+- If the person says a way is closed at some hours ("raat 11 baje ke baad market gali band hoti hai, tab depot ke peeche se aao"),
+  give that segment closed_from/closed_to ("23:00"/"06:00"; if no end time was said, use "06:00" for night closings),
+  and make the other way a second segment with the same from/to and its own via."""
 
 GAP_HINT = "\nThe person is answering this specific question: how do riders get from {frm} to {to}? Existing landmark keys you may reuse: {keys}."
+
+# A customer answering a rider's question from their inbox (F-36). The answer usually
+# starts at the place the rider named and ends at a place already in the route.
+ANSWER_HINT = ("\nThe person is answering a delivery rider's question about a place. Their answer describes how to go"
+               " from that place to a place already in their directions, or to HOME. Existing landmark keys you may"
+               " reuse (use the key, don't create a duplicate): {keys}.")
+ANSWER_RETRY = ("\nIMPORTANT: return at least one segment if the person described any move at all. The place they start"
+                " from is a landmark even if it is new; the place they end at is usually one of the existing keys.")
+
+
+def answer_hint(base: dict) -> str:
+    """Only the customer's own saved landmark names: the rider's words (even the place
+    name they said) never go to the model (F-36)."""
+    keys = json.dumps([{"key": lm["id"], "name": lm["name"]} for lm in (base or {}).get("landmarks", [])], ensure_ascii=False)
+    return ANSWER_HINT.format(keys=keys)
 
 CORRECT_SYSTEM = """A resident is correcting ONE detail of their saved delivery directions by voice.
 You get the current segments and the spoken correction. Find which segment and which phrase it changes.
@@ -187,10 +207,12 @@ def _next_id(prefix: str, existing: list[str]) -> str:
 
 # ------------------------------------------------------------------ extraction
 
-async def extract(transcript: str, base: dict | None = None, gap: dict | None = None) -> tuple[dict, list[str]]:
+async def extract(transcript: str, base: dict | None = None, gap: dict | None = None,
+                  hint: str = "") -> tuple[dict, list[str]]:
     """Returns (route_part, issues). route_part has landmarks/segments/destination
     merged onto `base` (for gap answers) with ids assigned. Raises ai.AIError if
-    Groq is unavailable (caller offers manual entry)."""
+    Groq is unavailable (caller offers manual entry). Temperature 0: the same words
+    give the same draft as far as the model allows (BUG-044)."""
     base = copy.deepcopy(base) if base else {"landmarks": [], "segments": [], "destination": {}}
     system = EXTRACT_SYSTEM
     user = f"TRANSCRIPT:\n{transcript}"
@@ -198,7 +220,8 @@ async def extract(transcript: str, base: dict | None = None, gap: dict | None = 
         names = {lm["id"]: lm["name"] for lm in base["landmarks"]}
         system += GAP_HINT.format(frm=names.get(gap["from"], "?"), to="HOME" if gap["to"] == "home" else names.get(gap["to"], "?"),
                                   keys=json.dumps([{"key": lm["id"], "name": lm["name"]} for lm in base["landmarks"]], ensure_ascii=False))
-    out = await ai._chat(system, user, 0.1, max_tokens=2500, timeout=40)
+    system += hint or ""
+    out = await ai._chat(system, user, 0.0, max_tokens=2500, timeout=40)
     return merge_extraction(out, transcript, base)
 
 
@@ -288,6 +311,13 @@ def merge_extraction(out: dict, transcript: str, base: dict) -> tuple[dict, list
                "text": {"hi_latn": text_l, "hi": text_d}, "confirmed": True, "check": ""}
         if overlap(src, transcript) < 0.7:
             seg["confirmed"], seg["check"] = False, "Couldn't find these words in your recording. Please check."
+        # Night-time closing (B4): kept only if the customer actually said those times.
+        closed = hours.valid({"from": raw.get("closed_from"), "to": raw.get("closed_to")})
+        if closed:
+            if hours.said_in(closed, f"{src} {transcript}"):
+                seg["closed"] = closed
+            else:
+                issues.append(f"Not saved: closing time for \"{text_l[:30]}\" (couldn't find those times in your words). Add it on the step if you want.")
         ok, why = grounded(f"{face_l} {text_l}", src or transcript)
         if not ok:
             seg["confirmed"], seg["check"] = False, f"Check this: {why}."

@@ -20,6 +20,7 @@ STEPS = [
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     store = LocalStore(tmp_path)
+    monkeypatch.setattr(main.config, "CLASSIC_ENABLED", True)   # the first prototype is off by default
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "make_store", lambda: store)
 

@@ -9,15 +9,23 @@ guesses a side of the tracks.
 import copy
 import re
 
-from . import phrases
+from . import hours, phrases, safety
 from .lang import skeleton, words
-from .rider_rules import STOP
+from .rider_rules import CLAUSE_SPLIT, NEG, STOP, expand_negation
 
 _FEATURE_NOISE = {skeleton(w) for w in ["saamne", "samne", "bagal", "paas", "pas", "wala", "wali", "wale", "bahar",
                                         "peeche", "andar", "side", "near", "next", "opposite"]}
 
 
 # ------------------------------------------------------------------ route helpers
+
+def _echo(text: str) -> str:
+    """A few of the rider's own words that the reply repeats back (a closed road, an
+    unknown shop): letters, digits and spaces only, short, so the voice can't be made
+    to read out links or long messages (security review, finding 10)."""
+    t = re.sub(r"[^\w\s\u0900-\u097F'-]", " ", str(text or ""))
+    return re.sub(r"\s+", " ", t).strip()[:40]
+
 
 def lm_by_id(route: dict) -> dict:
     return {lm["id"]: lm for lm in route.get("landmarks", [])}
@@ -36,7 +44,20 @@ def option_label(route: dict, lid: str) -> str:
     return lm.get("name", lid)
 
 
-def outgoing(route: dict, lid: str, blocked: list[str]) -> dict | None:
+def unusable(route: dict) -> set[str]:
+    """Saved steps that are never read to a rider: unsafe ones (safety.py) and ones from or
+    to a landmark the CUSTOMER confirmed is gone (B3). A rider's word alone never does this."""
+    gone = {lm["id"] for lm in route.get("landmarks", []) if lm.get("gone_at")}
+    return {s["id"] for s in route.get("segments", [])
+            if s.get("from") in gone or s.get("to") in gone or safety.segment_unsafe(s)}
+
+
+def closed_now(route: dict, now_min: int | None) -> set[str]:
+    """Steps closed at this hour by the customer's own night-time note (B4)."""
+    return {s["id"] for s in route.get("segments", []) if hours.is_closed(s.get("closed"), now_min)}
+
+
+def outgoing(route: dict, lid: str, blocked) -> dict | None:
     segs = [s for s in route.get("segments", []) if s.get("from") == lid and s.get("confirmed", True)]
     primary = [s for s in segs if not s.get("alternate_for") and s["id"] not in blocked]
     if primary:
@@ -120,9 +141,25 @@ def new_session(rev: int, lang: str, now_iso: str, sid: str) -> dict:
 
 # ------------------------------------------------------------------ main entry
 
-def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -> tuple[dict, dict]:
-    """Returns (result, new_session). Never mutates the inputs."""
+def resolve(route: dict | None, session: dict, it: dict, transcript: str = "",
+            now_min: int | None = None) -> tuple[dict, dict]:
+    """Returns (result, new_session). Never mutates the inputs.
+    now_min: minutes after midnight (Mumbai), for the customer's night-time notes."""
     s = copy.deepcopy(session)
+    lms = lm_by_id(route or {})
+    # B3: landmarks the rider says have closed. Noted once per trip (and reported to the
+    # customer by the caller); kept out of this trip's questions. The route is unchanged.
+    new_gone = [i for i in dict.fromkeys(it.get("gone") or []) if i in lms and i not in (s.get("gone") or [])]
+    if new_gone:
+        s["gone"] = (s.get("gone") or []) + new_gone
+    result, s = _resolve(route, s, it, transcript, now_min)
+    if new_gone:
+        result["gone_ids"] = new_gone
+        result["reason"] = result.get("reason") or "landmark_gone"
+    return result, s
+
+
+def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: int | None) -> tuple[dict, dict]:
     lang = s.get("lang", "hi")
     if not route or not route.get("segments"):
         return _result("handoff_offer", lang, phrases.say("no_route", lang), reason="no_route", offer_handoff=True), s
@@ -131,29 +168,63 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
     intent = it.get("intent", "unclear")
     pend = s.get("pending") or None
     denied = [i for i in it.get("denied", []) if i in lms]
+    never = unusable(route)
+    shut = closed_now(route, now_min)
+    gone_lms = {lm["id"] for lm in route.get("landmarks", []) if lm.get("gone_at")}
+    skip_opts = tuple(gone_lms | set(s.get("gone") or []))
+
+    def starts(exclude=()):
+        return start_options(route, exclude=tuple(exclude) + skip_opts)
+
+    def times(c: dict) -> dict:
+        return {"from_": hours.say_time(c["from"], lang), "to": hours.say_time(c["to"], lang),
+                "from_d": hours.say_time_dev(c["from"]) if lang == "hi" else hours.say_time(c["from"], lang),
+                "to_d": hours.say_time_dev(c["to"]) if lang == "hi" else hours.say_time(c["to"], lang)}
 
     def at(lid: str, prefix: tuple[str, str] | None = None):
         s["pending"] = None
-        seg = outgoing(route, lid, s["blocked"])
+        if lid in gone_lms:
+            # The customer confirmed this place is gone: never send the rider from it.
+            s["position"], s["active_segment"] = None, None
+            opts = starts(exclude=(lid,))
+            if opts:
+                s["pending"] = {"kind": "locate", "options": opts, "attempts": 0}
+                return _result("clarify", lang, phrases.say("lm_gone", lang, name=lm_name(route, lid), opts=[option_label(route, i) for i in opts]),
+                               options=_opts(route, opts), question_kind="locate", reason="landmark_closed", landmark_ids=[lid])
+            return _result("handoff_offer", lang, phrases.say("lm_gone_none", lang, name=lm_name(route, lid)),
+                           reason="landmark_closed", offer_handoff=True, landmark_ids=[lid])
+        seg = outgoing(route, lid, list(s["blocked"]) + sorted(never | shut))
+        primary_shut = next((x for x in route["segments"] if x["from"] == lid and not x.get("alternate_for")
+                             and x["id"] in shut and x["id"] not in never), None)
         if seg:
             s["position"], s["active_segment"] = lid, seg["id"]
             sp, dp = instruction(route, seg, lang)
+            if primary_shut and seg.get("alternate_for") and not prefix:
+                c = hours.valid(primary_shut["closed"])
+                prefix = phrases.say("closed_now_alt", lang, via=primary_shut.get("via") or lm_name(route, primary_shut["to"]), **times(c))
             if prefix:
                 sp, dp = f"{prefix[0]} {sp}", f"{prefix[1]} {dp}"
-            return _result("instruct", lang, (sp, dp), segment_id=seg["id"], landmark_ids=[lid])
+            r = _result("instruct", lang, (sp, dp), segment_id=seg["id"], landmark_ids=[lid])
+            if primary_shut and seg.get("alternate_for"):
+                r["reason"] = "closed_at_this_hour"
+            return r
         s["position"], s["active_segment"] = lid, None
-        if any(x["from"] == lid for x in route["segments"]):  # every way out is blocked
+        if primary_shut:
+            c = hours.valid(primary_shut["closed"])
+            return _result("handoff_offer", lang, phrases.say("closed_now_none", lang, via=primary_shut.get("via") or lm_name(route, primary_shut["to"]), **times(c)),
+                           reason="segment_closed_now", offer_handoff=True, landmark_ids=[lid])
+        if any(x["from"] == lid and x["id"] not in never for x in route["segments"]):  # every way out is blocked
             seg_b = next(x for x in route["segments"] if x["from"] == lid)
             return _result("handoff_offer", lang, phrases.say("blocked_none", lang, via=seg_b.get("via") or lm_name(route, seg_b["to"])),
                            reason="segment_blocked_no_alternate", offer_handoff=True, landmark_ids=[lid])
         if not incoming(route, lid):
             # Known place but the customer never said how to go on from it: point to
             # where the saved directions DO start.
-            starts = start_options(route, exclude=(lid,))
-            if starts:
-                s["pending"] = {"kind": "locate", "options": starts[:1], "attempts": 0}
-                return _result("clarify", lang, phrases.say("gap_before", lang, from_=lm_name(route, starts[0])),
-                               options=_opts(route, starts[:1]), landmark_ids=[lid], question_kind="locate",
+            st = starts(exclude=(lid,))
+            if st:
+                s["pending"] = {"kind": "locate", "options": st[:1], "attempts": 0}
+                return _result("clarify", lang, phrases.say("gap_before", lang, from_=lm_name(route, st[0])),
+                               options=_opts(route, st[:1]), landmark_ids=[lid], question_kind="locate",
                                offer_handoff=True, reason="missing_segment")
         return _result("handoff_offer", lang, phrases.say("gap_after", lang, from_=lm_name(route, lid)),
                        reason="missing_segment", offer_handoff=True, landmark_ids=[lid])
@@ -165,7 +236,7 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         if pend and pend.get("kind") == kind:
             attempts = pend.get("attempts", 0) + 1
         if attempts >= 2:
-            allopts = [i for i in start_options(route)] + [l for l in lms if l not in start_options(route)]
+            allopts = [i for i in starts()] + [l for l in lms if l not in starts() and l not in skip_opts]
             s["pending"] = {"kind": kind, "options": allopts, "attempts": attempts}
             return _result("offer_choices", lang, phrases.say("offer_choices", lang), options=_opts(route, allopts),
                            offer_typing=True, offer_handoff=True, question_kind=kind, reason="repeated_unclear")
@@ -181,7 +252,7 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
 
     # --- answers to an open question by feature ("School wala") ---
     if pend and pend.get("options") and intent not in ("arrived", "repeat", "blocked", "ack") and not it.get("at"):
-        hit = _feature_match(route, pend["options"], transcript)
+        hit = _feature_match(route, pend["options"], transcript, it.get("denied"))
         if hit:
             return at(hit), s
 
@@ -212,10 +283,10 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
                     b = phrases.say("report_next", lang, to=lm_name(route, seg["to"]))
                     a = (f"{a[0]} {b[0]}", f"{a[1]} {b[1]}")
                 return _result("ack", lang, a, segment_id=seg["id"], landmark_ids=[s["position"]] if s["position"] else []), s
-        return ask("locate", "vague", start_options(route)), s
+        return ask("locate", "vague", starts()), s
 
     if intent == "no":
-        return ask("locate", "not_seen", start_options(route)), s
+        return ask("locate", "not_seen", starts()), s
 
     if intent == "blocked":
         b = it.get("blocked") or {}
@@ -223,7 +294,7 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         if not segs and s.get("active_segment"):
             segs = [s["active_segment"]]
         if not segs:
-            via = (b.get("mention") or "").strip() or "—"
+            via = _echo(b.get("mention")) or "—"
             return _result("handoff_offer", lang, phrases.say("blocked_none", lang, via=via),
                            reason="segment_blocked_unknown", offer_handoff=True), s
         for x in segs:
@@ -233,6 +304,7 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         via = bseg.get("via") or lm_name(route, bseg.get("to"))
         pos = s.get("position") or (bseg["from"] if s.get("active_segment") == bseg["id"] else None)
         alt = next((y for y in route["segments"] if y["id"] not in s["blocked"] and pos and y["from"] == pos
+                    and y["id"] not in never and y["id"] not in shut and y.get("confirmed", True)
                     and (y.get("alternate_for") == bseg["id"] or y.get("to") == bseg.get("to"))), None)
         if alt:
             s["position"], s["active_segment"], s["pending"] = pos, alt["id"], None
@@ -243,6 +315,18 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         return _result("handoff_offer", lang, phrases.say("blocked_none", lang, via=via),
                        reason="segment_blocked_no_alternate", offer_handoff=True, blocked_segment_id=bseg["id"]), s
 
+    if intent == "gone" and not it.get("at"):
+        # "Amul band ho gaya": tell the customer (caller), ask what else the rider sees.
+        names = [lm_name(route, i) for i in (it.get("gone") or []) if i in lms][:1] or ["—"]
+        opts = starts()
+        if opts:
+            r = ask("locate", "gone_noted", opts, name=names[0])
+            r["reason"] = "landmark_gone"
+            return r, s
+        s["pending"] = {"kind": "locate", "options": [], "attempts": 0}
+        return _result("clarify", lang, phrases.say("gone_noted_none", lang, name=names[0]), question_kind="locate",
+                       reason="landmark_gone", offer_handoff=True), s
+
     groups = [[i for i in g if i in lms and i not in denied] for g in it.get("at", [])]
     groups = [g for g in groups if g]
     if intent == "location" and groups:
@@ -250,7 +334,7 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         # feature of one Apollo, not a second place.
         for k, g in enumerate(groups):
             if len(g) > 1:
-                hit = _feature_match(route, g, transcript)
+                hit = _feature_match(route, g, transcript, denied)
                 if hit:
                     feat = {skeleton(w) for w in words(lms[hit].get("feature", ""))}
                     groups = [[hit] if j == k else x for j, x in enumerate(groups)
@@ -266,12 +350,12 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
         g = distinct[0]
         if len(g) > 1 and len({lms[i]["name"].strip().lower() for i in g}) > 1:
             # Several DIFFERENT places fit ("station" -> East Gate / West Gate): ask which.
-            hit = _feature_match(route, g, transcript)
+            hit = _feature_match(route, g, transcript, denied)
             if hit:
                 return at(hit), s
             return ask("locate", "which_of", g), s
         if len(g) > 1:
-            hit = _feature_match(route, g, transcript)
+            hit = _feature_match(route, g, transcript, denied)
             if hit:
                 return at(hit), s
             name = lms[g[0]]["name"]
@@ -296,33 +380,50 @@ def resolve(route: dict | None, session: dict, it: dict, transcript: str = "") -
 
     if intent == "destination":
         tgt = next((g[0] for g in it.get("going_to", []) if g and g[0] in lms), None)
-        r = ask("locate", "not_seen", start_options(route))
+        r = ask("locate", "not_seen", starts())
         if tgt:
             r["speak"], r["display"] = phrases.say("destination", lang, to=lm_name(route, tgt))
         return r, s
 
     if intent in ("not_seen", "passed"):
-        opts = [i for i in start_options(route, exclude=tuple(denied))] or start_options(route)
+        opts = [i for i in starts(exclude=tuple(denied))] or starts()
         return ask("locate", "not_seen", opts), s
 
     if it.get("unknown_places"):
-        place = str(it["unknown_places"][0])[:40]
-        starts = start_options(route)
-        if len(starts) == 1:
-            r = ask("locate", "gap_before", starts, from_=lm_name(route, starts[0]))
-            r["speak"], r["display"] = phrases.say("gap_before", lang, from_=lm_name(route, starts[0]))
+        place = _echo(it["unknown_places"][0])
+        st = starts()
+        if len(st) == 1:
+            r = ask("locate", "gap_before", st, from_=lm_name(route, st[0]))
+            r["speak"], r["display"] = phrases.say("gap_before", lang, from_=lm_name(route, st[0]))
+            r["reason"], r["unknown_place"] = "unknown_place", place
             return r, s
-        return ask("locate", "unknown_place", starts, place=place), s
+        r = ask("locate", "unknown_place", st, place=place)
+        r["reason"], r["unknown_place"] = "unknown_place", place
+        return r, s
 
     if intent == "vague":
-        return ask("locate", "vague", start_options(route)), s
+        return ask("locate", "vague", starts()), s
 
-    return ask("locate", "unclear", start_options(route)), s
+    return ask("locate", "unclear", starts()), s
 
 
-def _feature_match(route: dict, ids: list[str], transcript: str) -> str | None:
+def _affirmed_words(transcript: str) -> list[str]:
+    """Words the rider did NOT negate: "Bus Depot nahi, Apollo ke saamne" keeps only
+    the second clause. A feature must never be matched on something the rider denied."""
+    out = []
+    for clause in CLAUSE_SPLIT.split(expand_negation(transcript or "")):
+        ws = words(clause or "")
+        if ws and not any(w in NEG for w in ws):
+            out += ws
+    return out
+
+
+def _feature_match(route: dict, ids: list[str], transcript: str, denied: list[str] | None = None) -> str | None:
     lms = lm_by_id(route)
-    said = {skeleton(w) for w in words(transcript)} - STOP - _FEATURE_NOISE
+    said = {skeleton(w) for w in _affirmed_words(transcript)} - STOP - _FEATURE_NOISE
+    for d in denied or []:   # names of places the rider said they are NOT at
+        for n in [lms.get(d, {}).get("name", "")] + list(lms.get(d, {}).get("aliases") or []):
+            said -= {skeleton(w) for w in words(n)}
     if not said:
         return None
     hits = []

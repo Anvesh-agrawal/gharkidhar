@@ -195,3 +195,65 @@ These are goals for a future partner pilot, not results.
 | 30% fewer direction calls per 100 deliveries | `handoffs` with reason |
 | Shorter time from reaching the property to handing over the order | `guidance_ms` per completed guidance |
 | — | `completed`, `turns`, `interruptions` |
+
+---
+
+## 10. Round 2 (finals) checks, 11 Dec 2026
+
+**Offline tests:** `.venv/bin/python -m pytest -q` → **121 passed** (140 after the finals polish below). This includes a Node test of the hands-free state machine (13 cases, `tests/js/handsfree_test.js`), which is skipped if Node isn't installed.
+
+**Live providers** (`scripts/live_check.py`, ElevenLabs-generated speech, not a human):
+- **19/19** rider voice turns picked the expected step, with the Round 2 limits and private demos on.
+- Server time per voice turn: median **1.25 s**, max 2.4 s.
+- Run with `BUDGET_SANDBOX_SHARE=0.6`, so one private demo's budget share didn't switch Groq off halfway. On the day, use the stage demo, which can use the whole budget.
+
+**Preflight** (`scripts/preflight.py`): all OK on this laptop. One WARN: the ElevenLabs key can't read voice settings, but spoken replies work.
+
+**Browser, simulated mic** (Web Audio oscillator fed in as the microphone):
+- **Hands-free:** sends after a pause; a 150 ms bump doesn't send.
+- **Talking over the reply:** a correction over a playing reply stops it. A horn while a reply is loading keeps that reply.
+- **Mic release:** tapping while "thinking" no longer sticks. A hidden tab frees the mic.
+- **Learning loop:** "Big Bazaar ke paas hoon" asks the rider a question and puts a question in the customer's inbox. A typed answer becomes a draft step with the "New · from a rider's question" tag.
+- **Photos:** a photo added to Shiv Mandir appears on the rider's next step.
+- **Live card:** shows "Rider is at Apollo Medical · Next: Shiv Mandir".
+- **Captions** follow the voice.
+- **Arrived screen** and the "steps left" counter work in Marathi.
+- **Denied mic:** shows a Marathi message and opens typing.
+
+**Layout:**
+- **Sizes:** 360 px (rider, customer), 390 px (host + QR dialog), 1440 px dark (host). No sideways scroll.
+- **Mic labels:** all 18 (6 states × 3 languages) measured to fit at 360 px.
+
+**Reviews:** three passes by the read-only reviewer (`~/.claude/agents/gk-reviewer.md`):
+- **Backend pass:** 13 findings, all fixed (BUG-035).
+- **Frontend pass:** 17 findings, all fixed (BUG-038).
+- **Re-check:** 1 major and 5 minor findings, all fixed (BUG-039).
+- **Final verdict:** ship.
+
+**Not verified:**
+- A real iPhone or Android with a human voice: hands-free echo, two recorders running at once, audio routing to the earpiece.
+- The size of iOS mp4 recordings, which affects speech-to-text billing.
+- Real street noise.
+- Real screen readers.
+- A Cloudflare tunnel with `TRUSTED_PROXY_HEADER=cf-connecting-ip`.
+
+Run the phone checklist in `round2/PLAN.md` §8 twice before the demo.
+
+### Finals polish (11 Dec 2026, later)
+- **Security review:** 14 attacks written as tests by a read-only reviewer. After the fixes, 11 are blocked and the other 3 (measurements) show no effect. Details in BUG-040.
+- **Offline tests:** **140 passed** after the second review (BUG-043); the hands-free Node test passes.
+- **Live, real providers (generated speech, not a human):** two spoken rider turns through Groq Whisper with the new response format, and one customer clip through ElevenLabs Scribe. All three heard correctly; 9 s of audio was billed as 8 s. "Shiv Mandir ke saamne hoon" picked step s3 in about 1.3 s on the server. "Apollo Medical ke paas hoon, school wala" exposed BUG-042 (fixed, now tested offline; not re-run live).
+- **Preflight:** all OK (typed turn 767 ms).
+- **Layout after the redesign:** rider and customer at 360 px light and dark, long Marathi step, blocked mic (Marathi message, typing opens), tapping a place, the "chautha ghar" change card, host at 1440 px light and dark. No sideways scroll, no console errors.
+- **Not verified:** the same list as above, plus the redesign on a real phone.
+
+
+### Missing pieces B1–B5 and BUG-044 (12 Dec 2026)
+- **Offline tests:** **220 passed** (140 before + 79 in `tests/test_b_features.py` + the offline step-choice Node test, `tests/js/offline_test.js`). The tests check the chosen step id, the 410 status and the inbox state, not just wording. Mumbai time is pinned to noon in tests (`tests/conftest.py`) so they pass at night too.
+- **Browser, local server with keys (1440 px and 360 px, dark):**
+  - GK-2077 at the demo's 11:30 pm: tapping Bus Depot gave the service-road step with the reason, and the rider screen showed "Demo ka samay: 11:30 pm".
+  - Signal switched off in the page: the offline banner appeared; Bus Depot gave the night detour from the saved pack (5 steps, 5 voice clips fetched beforehand); Apollo Medical asked which one; the mic said "no signal". Signal back: "Network wapas aa gaya. Abhi aapko kya dikh raha hai?"
+  - Mark delivered: the rider screen closed, and the customer and host showed Delivered. New delivery and Give to another rider: a new link that works, and the old link answers "given to another rider".
+  - A typed "patri cross karke" step: struck through with the red explanation, no "Looks right", Save refused. The hours editor fits at 360 px.
+- **Reviewer:** "fix first" with 6 major and 9 minor problems (BUG-047), all fixed. A re-check found 1 blocker and 2 major gaps in those fixes (BUG-048), also fixed. A third look with 47 new phrasings found more gaps in the railway check and one regression (also BUG-048), all fixed and now tests. **329 tests pass**, plus both Node tests. In the browser: marking Shiv Mandir closed removed it from the rider's places at the next status check, and the closed screen cleared the customer's name and address.
+- **Not verified:** none of B1–B5 on a real phone; the offline mode with a real loss of signal (simulated in the page only); the answer-drafting retry with the live model (BUG-044b is tested with a stand-in); the transcription retry against a real provider outage.

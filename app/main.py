@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ai, config, geo, gk_api, voice
+from . import ai, config, geo, gk_api, guard, voice
 from .storage import LocalStore, StorageError, make_store
 
 log = logging.getLogger("gharkidr")
@@ -45,10 +45,13 @@ async def lifespan(_app: FastAPI):
     except Exception as e:  # never let a storage hiccup stop the demo
         log.warning("Storage '%s' unavailable (%s) — falling back to local files in ./data", store.name, e)
         store = LocalStore(config.LOCAL_DATA_DIR)
+    await gk_api.load_stage()
     yield
 
 
-app = FastAPI(title="GharKidhar", lifespan=lifespan)
+app = FastAPI(title="GharKidhar", lifespan=lifespan,
+              docs_url="/docs" if config.API_DOCS else None, redoc_url="/redoc" if config.API_DOCS else None,
+              openapi_url="/openapi.json" if config.API_DOCS else None)
 gk_api.init(lambda: store)
 app.include_router(gk_api.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -65,7 +68,6 @@ def _pass_token() -> str:
 _OPEN = ("/gate", "/api/health", "/static/gk/gk.css", "/favicon.ico")
 
 
-@app.middleware("http")
 async def passcode_gate(request: Request, call_next):
     path = request.url.path
     if not config.DEMO_PASSCODE or path in _OPEN:
@@ -102,14 +104,155 @@ async def gate_form():
 async def gate_submit(request: Request, passcode: str = Form("")):
     if not config.DEMO_PASSCODE:
         return RedirectResponse("/", status_code=303)
-    if not secrets.compare_digest(passcode.strip(), config.DEMO_PASSCODE):
+    if not secrets.compare_digest(passcode.strip().encode(), config.DEMO_PASSCODE.encode()):
+        # Only WRONG guesses are counted, so a flood of guesses through the shared
+        # tunnel can't keep out a judge who has the passcode (review 2, finding 1).
+        # This limit keeps floods off the page; it does NOT protect a short passcode
+        # (a right guess always passes). Use a long random one.
+        ip = guard.client_ip(request)
+        if config.RATE_LIMITS and guard.limiter.check(f"gate|{ip}", 30 if guard.is_local(ip) else 10):
+            return _too_many(30)
         return _gate_page("That passcode isn't right.")
     r = RedirectResponse("/", status_code=303)
     r.set_cookie("gk_pass", _pass_token(), max_age=30 * 24 * 3600, httponly=True, samesite="lax",
                  secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     return r
-config.LOCAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=config.LOCAL_DATA_DIR), name="media")
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    """Per-IP and per-order/address limits on everything that can spend Groq or
+    ElevenLabs credits (F-34). Checked before the request body is even read."""
+    path = request.url.path
+    if path.startswith("/api/"):
+        cred = request.headers.get("x-rider-token") or request.headers.get("x-owner-token") or ""
+        sb = request.cookies.get("gk_sb", "")
+        sb = sb if len(sb) == 32 and all(ch in "0123456789abcdef" for ch in sb) else ""
+        sb_t, cred_t = guard.tag(sb), guard.tag(cred)
+        # Only cookies and links that belong to a real demo get their own allowance, and a
+        # request is "known" only if every credential it carries is real: a made-up token
+        # sent with a real cookie counts as anonymous too (findings 1-2).
+        known_sb, known_cred = guard.is_known(sb_t), guard.is_known(cred_t)
+        ip = guard.client_ip(request)
+        guard.payer_ip.set("" if guard.is_local(ip) else ip)
+        wait = guard.check_request(request.method, path, ip,
+                                   client=(sb_t if known_sb else "") or cred_t, token=cred_t,
+                                   known=known_cred if cred else known_sb)
+        if wait:
+            return _too_many(wait)
+    return await call_next(request)
+
+
+def _too_many(wait: float) -> JSONResponse:
+    return JSONResponse({"detail": "Too many requests. Wait a few seconds and try again.",
+                         "retry_after": round(wait)}, status_code=429,
+                        headers={"Retry-After": str(max(1, round(wait)))})
+
+
+app.middleware("http")(passcode_gate)
+
+
+# The first prototype is off unless CLASSIC_ENABLED (finding 5).
+_CLASSIC = ("/classic", "/record", "/r/", "/api/routes", "/api/ask", "/media/", "/api/config")
+
+
+@app.middleware("http")
+async def classic_switch(request: Request, call_next):
+    if not config.CLASSIC_ENABLED and request.url.path.startswith(_CLASSIC):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    return await call_next(request)
+
+
+# ------------------------------------------------------------------ request size (finding 6)
+# Bodies are refused when they're bigger than the route could ever need, before they
+# are read into memory. Uploads are capped again, exactly, by the endpoints.
+def _body_limit(path: str) -> int:
+    if path.endswith("/turn"):
+        return 600_000            # one short rider clip (gk_api.RIDER_MAX_BYTES) + form fields
+    if path.endswith("/transcribe") or "/inbox/" in path or path.endswith("/draft/correct"):
+        return 1_700_000          # one customer recording (gk_api.CUSTOMER_MAX_BYTES) + form fields
+    if "/photos/" in path:
+        return 1_700_000          # one photo (photos.MAX_BYTES) + form overhead
+    if path.startswith("/api/routes"):
+        return 9_000_000          # classic prototype photos (only when CLASSIC_ENABLED)
+    return 64_000                 # JSON and small forms
+
+
+class _TooBig(Exception):
+    pass
+
+
+class BodyLimit:
+    def __init__(self, app_):
+        self.app = app_
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            return await self.app(scope, receive, send)
+        limit = _body_limit(scope["path"])
+        cl = dict(scope.get("headers") or []).get(b"content-length")
+        if cl is not None:
+            try:
+                too_big = int(cl) > limit
+            except ValueError:
+                too_big = True
+            if too_big:
+                return await self._refuse(send)
+        seen = 0
+        started = False
+
+        async def counted():
+            nonlocal seen
+            msg = await receive()
+            if msg.get("type") == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > limit:
+                    raise _TooBig()
+            return msg
+
+        async def watch(msg):
+            nonlocal started
+            if msg.get("type") == "http.response.start":
+                started = True
+            await send(msg)
+
+        try:
+            await self.app(scope, counted, watch)
+        except _TooBig:
+            if not started:
+                await self._refuse(send)
+
+    @staticmethod
+    async def _refuse(send):
+        body = b'{"detail":"Request too large."}'
+        await send({"type": "http.response.start", "status": 413,
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+        await send({"type": "http.response.body", "body": body})
+
+
+@app.middleware("http")
+async def fresh_pages(request: Request, call_next):
+    """Pages and their scripts are re-checked on every load (cheap: ETag/304), so a
+    phone that opened the demo yesterday never runs yesterday's JavaScript. API
+    responses carry tokens and private photos: never cached or stored."""
+    resp = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+    elif path.startswith("/static/") or not path.startswith("/media/"):
+        resp.headers.setdefault("Cache-Control", "no-cache")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    return resp
+
+
+app.add_middleware(BodyLimit)
+
+
+# Only the classic app's public photos are served as files. (BUG-032: this used to
+# serve the WHOLE data folder, including the documents that hold every access token.)
+(config.LOCAL_DATA_DIR / "photos").mkdir(parents=True, exist_ok=True)
+app.mount("/media/photos", StaticFiles(directory=config.LOCAL_DATA_DIR / "photos"), name="media")
 
 
 # ------------------------------------------------------------------ helpers
