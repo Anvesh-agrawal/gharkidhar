@@ -511,3 +511,8 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - Tracking could redraw over another page if the user left mid-poll; it now re-checks after the fetch and only writes when something changed. The whole page is no longer an `aria-live` region.
 - Address menu opened off-screen when scrolled (now inside the sticky header). Quantity buttons are 44 px tall. A retried "delivered" (410) shows Delivered.
 
+## BUG-065 · Earlier visitors saw placeholder names on the new ordering site (2026-12-13)
+- **Symptom:** on the live link, a browser that had opened the app before F-61 showed "Meera", rider "Rider", and two saved addresses both called "Home".
+- **Cause:** each visitor's private copy is built once; the new names in `demo_data.py` only reached new visitors.
+- **Fix (`app/gk_api.py`, `_demo_payload`):** an old copy is upgraded once when it is read (rider name, restaurant fields, customer name, address label). Saved directions, tokens and questions are untouched. Test `test_older_visitor_copies_get_the_proper_names`.
+

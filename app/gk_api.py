@@ -560,6 +560,17 @@ async def _demo_payload(sb: dict) -> dict:
     for base_oid in demo_data.ORDERS:
         o = await get_doc(f"gk/orders/{sb['orders'][base_oid]}")
         a = await get_doc(f"gk/addresses/{o['address_id']}")
+        # Visitors who opened the app before the ordering site existed have copies with the
+        # old placeholder names ("Meera", "Rider", two addresses both called "Home"). Bring
+        # those up to the current names once; anything the visitor did is left alone.
+        seed_o, seed_a = demo_data.ORDERS[base_oid], demo_data.ADDRESSES[demo_data.ORDERS[base_oid]["address_id"]]
+        if o.get("rider_name") in (None, "", "Rider") or "restaurant" not in o:
+            o["rider_name"] = seed_o["rider_name"]
+            o.setdefault("restaurant", seed_o.get("restaurant", "")); o.setdefault("total", None); o.setdefault("placed_at", None)
+            await save_doc(f"gk/orders/{o['id']}", o)
+        if a.get("customer_name") != seed_a["customer_name"] and a.get("customer_name", "").replace(" (demo)", "") == seed_a["customer_name"].split()[0]:
+            a["customer_name"], a["label"] = seed_a["customer_name"], seed_a["label"]
+            await save_doc(f"gk/addresses/{a['id']}", a)
         orders.append({"order_id": o["id"], "display_id": o.get("display_id") or base_oid, "items": o["items"],
                        "restaurant": o.get("restaurant", ""), "total": o.get("total"), "placed_at": o.get("placed_at"),
                        "rider_name": o.get("rider_name", ""), "address_label": a.get("label", ""),

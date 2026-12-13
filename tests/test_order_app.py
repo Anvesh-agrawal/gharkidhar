@@ -113,3 +113,20 @@ def test_no_key_names_reach_the_customers_screen(c, monkeypatch):
     assert "API_KEY" not in r.json()["error"] and "GROQ" not in r.json()["error"].upper()
     page = c.get("/embed/customer").text
     assert "API_KEY is not set" not in page
+
+
+def test_older_visitor_copies_get_the_proper_names(c):
+    """A visitor from before the ordering site has "Meera" / "Rider" stored: they are
+    upgraded once, and their saved directions are kept."""
+    import asyncio
+    from app import gk_api
+    o = demo(c)["GK-1042"]
+    publish_railway(c, o)
+    async def age():
+        od = await gk_api.get_doc(f"gk/orders/{o['order_id']}"); ad = await gk_api.get_doc(f"gk/addresses/{o['address_id']}")
+        od["rider_name"] = "Rider"; od.pop("restaurant", None); ad["customer_name"], ad["label"] = "Meera", "Home"
+        await gk_api.save_doc(f"gk/orders/{o['order_id']}", od); await gk_api.save_doc(f"gk/addresses/{o['address_id']}", ad)
+    asyncio.run(age())
+    now = orders(c.get("/api/gk/demo"))["GK-1042"]
+    assert (now["customer_name"], now["rider_name"], now["restaurant"]) == ("Meera Kulkarni", "Ravi Pawar", "Saffron Table")
+    assert now["has_route"] and now["owner_token"] == o["owner_token"]
