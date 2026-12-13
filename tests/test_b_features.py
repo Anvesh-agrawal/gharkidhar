@@ -874,3 +874,71 @@ def test_an_open_way_is_not_read_as_closed():
               "मार्केट गली बंद नहीं है", "Market gali isn't closed", "the market lane is not blocked"):
         it = interpret_rules(t, R2["landmarks"], R2["segments"])
         assert not (it.get("blocked") or {}).get("segment_ids"), t
+
+
+# ------------------------------------------------------------------ repeat re-checks the step (fact-check, 13 Dec)
+
+def _turns(route):
+    def turn(s, text, now):
+        it = interpret_rules(text, route["landmarks"], route["segments"])
+        r, s = resolve(route, s, it, text, now)
+        if r["action"] not in ("ack", "repeat"):
+            s["last_result"] = r
+        return r, s
+    return turn
+
+
+def test_phir_se_after_the_lane_closes_gives_the_night_detour_not_the_old_step():
+    R = copy.deepcopy(demo_data.SECOND_ROUTE)
+    turn, s = _turns(R), new_session(1, "hi", "2026-12-13T00:00:00+00:00", "t")
+    r, s = turn(s, "Bus Depot pe hoon", 22 * 60 + 58)
+    assert r["action"] == "instruct" and r["segment_id"] == "s1"
+    r, s = turn(s, "phir se bolo", 22 * 60 + 59)                   # still open: the same step
+    assert r["action"] == "repeat" and r["segment_id"] == "s1"
+    r, s = turn(s, "phir se bolo", 23 * 60 + 1)                    # Market gali closed at 11 pm
+    assert r["action"] == "instruct" and r["segment_id"] == "s5" and r["reason"] == "closed_at_this_hour"
+
+
+def test_haan_samjha_after_the_lane_closes_moves_to_the_detour():
+    R = copy.deepcopy(demo_data.SECOND_ROUTE)
+    turn, s = _turns(R), new_session(1, "hi", "2026-12-13T00:00:00+00:00", "t")
+    r, s = turn(s, "Bus Depot pe hoon", 22 * 60 + 58)
+    assert r["segment_id"] == "s1"
+    r, s = turn(s, "haan samjha", 23 * 60 + 1)
+    assert r["segment_id"] == "s5" and r["action"] == "instruct"
+
+
+def test_repeat_never_replays_a_step_through_a_place_the_customer_confirmed_is_gone():
+    R = copy.deepcopy(demo_data.SECOND_ROUTE)
+    turn, s = _turns(R), new_session(1, "hi", "2026-12-13T00:00:00+00:00", "t")
+    r, s = turn(s, "Bus Depot pe hoon", 12 * 60)
+    assert r["segment_id"] == "s1"
+    next(lm for lm in R["landmarks"] if lm["id"] == "l3")["gone_at"] = "2026-12-13T10:00:00+00:00"   # Shiv Mandir
+    for said in ("phir se bolo", "haan samjha"):
+        r, s = turn(s, said, 12 * 60)
+        assert r.get("segment_id") not in ("s1", "s5"), (said, r)
+
+
+def test_phir_se_through_the_api_after_the_demo_clock_passes_11_pm(c):
+    o = demo(c)["GK-2077"]
+    rd = Rider(c, o)
+    assert rd.say("Bus Depot pe hoon")["segment_id"] == "s1"       # noon (pinned in tests)
+    assert c.post("/api/gk/demo/clock", json={"time": "23:30"}).status_code == 200
+    r = rd.say("phir se bolo")
+    assert r["action"] == "instruct" and r["segment_id"] == "s5"
+    assert rd.say("phir se bolo")["segment_id"] == "s5"            # and the detour is now the step to repeat
+
+
+def test_a_tap_on_the_riders_place_after_11_pm_gives_the_detour(c):
+    """What a stale Repeat sends (the rider's latest place as a tap, with the route version,
+    labelled with the Repeat button's words): the server picks the step again from there."""
+    o = demo(c)["GK-2077"]
+    rd = Rider(c, o)
+    assert rd.say("Apollo Medical, Depot wala")["segment_id"] == "s2"    # server has the rider at Apollo
+    rev = rd.state()["route"]["rev"]
+    assert c.post("/api/gk/demo/clock", json={"time": "23:01"}).status_code == 200
+    rd.seq += 1
+    r = c.post(f"/api/gk/orders/{o['order_id']}/turn", headers=rider(o),
+               data={"turn_id": f"t-{rd.seq:04d}-x", "seq": rd.seq, "choice": "l1", "rev": rev, "text": "Phir se"}).json()
+    assert r["action"] == "instruct" and r["segment_id"] == "s5" and r["reason"] == "closed_at_this_hour"
+    assert r["position"] == "l1" and r["transcript"] == "Phir se"

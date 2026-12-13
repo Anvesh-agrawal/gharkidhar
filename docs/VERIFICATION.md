@@ -270,3 +270,12 @@ Run the phone checklist in `round2/PLAN.md` §8 twice before the demo.
   - Customer: coverage line ("Riders can be guided from …"), the "Gate ke andar?" nudge opening the last step's edit box with "Gate ke andar: " ready; consent line above Save at 360 px with Discard and Save on one row; Delete cleared directions, draft and questions.
 - **Reviewer:** round 1 of this tier: blocker (BUG-051), all fixed. Round 2: 2 blockers, 2 major (BUG-052), all fixed and now tests. Round 3: 2 blockers, 1 major (BUG-053), all fixed and now tests. Round 4: 3 blockers, 1 major (BUG-054), all fixed and now tests. Round 5: 2 blockers (BUG-055), fixed and now tests. Round 6: both round-5 fixes clean; one older gap ("Amul se West Gate tak aaya"), fixed and now tests.
 - **Not verified:** these changes on a real phone; with the live AI (no Groq calls were spent on them); the slow-replay at 0.85× on a phone speaker.
+
+### Repeat re-check and rider privacy (13 Dec 2026, finals morning)
+- Two gaps found while fact-checking the handoff file (BUG-056): "phir se bolo" / "haan samjha" / the Repeat button could replay a step that had closed for the night or whose shop the customer confirmed gone; and the rider's browser received the customer's spoken corrections (not shown). Both fixed.
+- **Offline tests:** **369 passed**, three runs in a row (8 new, including one for a test-only flake, BUG-057). Node: arrows 73, offline step choice, hands-free. Wrong-direction set, rules only: **216 of 216 right, 0 wrong**.
+- **Browser, keyless test server:** GK-2077 "Bus Depot pe hoon" at noon gave s1; demo clock set to 11:30 pm without reloading the rider; **Repeat** gave s5 with "Is samay Market gali wala raasta band rehta hai…"; a second Repeat replayed s5 locally.
+- **Browser, reviewer's case:** online at Apollo (s2), offline tap at Bus Depot (s1) at 10:58 pm, clock to 11:01 pm: Repeat sent Bus Depot as a tap and got s5; a second Repeat played locally with no request.
+- **Browser, language switch:** online at Apollo (s2), offline tap at Bus Depot (s1), switch to Marathi: sent Bus Depot as a tap, got s1 in Marathi; history shows "पुन्हा".
+- **Not verified:** on a real phone; with the live AI (no paid calls made). The language-switch fix was not sent back to the reviewer agent.
+

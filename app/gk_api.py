@@ -192,6 +192,9 @@ def _public_landmarks(lms: list) -> list:
     return out
 
 
+CUSTOMER_ONLY = {"source", "edits", "check", "from_question"}
+
+
 def rider_route_view(route: Optional[dict]) -> Optional[dict]:
     """What the rider's screen may show. Unsafe steps and steps through a place the
     customer confirmed is gone are left out (they are never spoken either), and the
@@ -199,7 +202,10 @@ def rider_route_view(route: Optional[dict]) -> Optional[dict]:
     if not route:
         return None
     never = unusable(route)
-    segs = [{k: v for k, v in x.items() if k != "source"} for x in route.get("segments", []) if x["id"] not in never]
+    # The customer's own words stay on the customer's side: the raw recording text, their
+    # spoken corrections (edits[].said), review notes and which rider question a step came
+    # from (fact-check, 13 Dec: these were sent to the rider's browser, though not shown).
+    segs = [{k: v for k, v in x.items() if k not in CUSTOMER_ONLY} for x in route.get("segments", []) if x["id"] not in never]
     route = dict(route, segments=[x for x in route.get("segments", []) if x["id"] not in never])   # the sketch too
     return {"rev": route.get("rev"), "landmarks": _public_landmarks(route.get("landmarks", [])), "segments": segs,
             "destination": route.get("destination", {}), "sketch": sketch(route), "published_at": route.get("published_at")}

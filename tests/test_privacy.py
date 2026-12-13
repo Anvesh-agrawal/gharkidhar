@@ -92,3 +92,31 @@ def test_deleting_one_copy_keeps_the_shared_sample_listen_clips(c, tmp_path, mon
     voice._cache_path("v1", readback, "hi").write_bytes(b"ID3")
     c.delete(f"/api/gk/addresses/{o['address_id']}/directions", headers=owner(o))
     assert voice._cache_path("v1", readback, "hi").exists()
+
+
+def test_rider_view_drops_the_customers_own_words_and_review_notes():
+    """Fact-check, 13 Dec: the raw words were stripped, but spoken corrections (edits[].said),
+    review notes (check) and the rider question a step came from were still sent."""
+    import copy
+    route = copy.deepcopy(demo_data.SECOND_ROUTE)
+    route["segments"][0].update(source="raw words", edits=[{"field": "text", "said": "teesra nahi"}],
+                                check="please check", from_question="q123")
+    v = gk_api.rider_route_view(route)
+    assert all(not set(s) & gk_api.CUSTOMER_ONLY for s in v["segments"])
+    assert v["segments"][0]["text"] == route["segments"][0]["text"]       # the step itself is kept
+
+
+def test_a_spoken_correction_never_reaches_the_riders_phone(c):
+    import json
+    o = demo(c)["GK-1042"]
+    aid = o["address_id"]
+    a = c.post(f"/api/gk/addresses/{aid}/draft", json={"text": demo_data.DEMO_SCRIPT}, headers=owner(o)).json()["address"]
+    r = c.post(f"/api/gk/addresses/{aid}/draft/correct", json={"text": "Teesra nahi, chautha ghar.", "version": a["draft"]["version"]},
+               headers=owner(o)).json()
+    a = c.post(f"/api/gk/addresses/{aid}/draft/pending/{r['pending']['id']}",
+               json={"action": "confirm", "version": r["address"]["draft"]["version"]}, headers=owner(o)).json()["address"]
+    assert c.post(f"/api/gk/addresses/{aid}/publish", json={"version": a["draft"]["version"]}, headers=owner(o)).status_code == 200
+    st = Rider(c, o).state()
+    assert st["route"]["segments"] and all(not set(s) & gk_api.CUSTOMER_ONLY for s in st["route"]["segments"])
+    assert "Teesra nahi" not in json.dumps(st, ensure_ascii=False)
+    assert any("chautha" in s["text"]["hi_latn"].lower() for s in st["route"]["segments"])   # the corrected step is there

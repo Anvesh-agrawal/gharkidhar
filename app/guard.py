@@ -334,8 +334,9 @@ class Budget:
                 self.spend.pop(k, None)
 
     def reset(self):
+        """Tests only: a clean meter for today, without reloading today's saved file."""
         with self.lock:
-            self.day = ""
+            self.day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
             self.used = {k: 0.0 for k in self.KINDS}
             self.public = {k: 0.0 for k in self.KINDS}
             self.by = {}

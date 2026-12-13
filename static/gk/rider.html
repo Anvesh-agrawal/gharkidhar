@@ -527,9 +527,16 @@ async function setLang(l, persist) {
   renderClock(); renderTrust();
   if (persist) loadPack();
   if (persist) {
+    // An offline tap moved the rider on the phone only; the server's session (which replaces
+    // `sess` here) still has the older place. Keep the phone's place (reviewer, 13 Dec).
+    const pos = sess?.position, phoneAhead = !!(lastResult && (lastResult.offline || stepStale(lastResult)));
     try { sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: l }, headers: H })).session; } catch { }
     if (!lastResult) renderStart();
-    else if (lastResult.lang !== l && lastResult.segment_id) { player.unlock(); submit({ text: "repeat" }); }  // same step, new language
+    else if (lastResult.lang !== l && lastResult.segment_id) {   // same step, new language
+      player.unlock();
+      if (phoneAhead && pos) submit({ choice: pos, lids: pos, text: T("repeat") });
+      else submit({ text: "repeat" });
+    }
   }
 }
 
@@ -911,9 +918,24 @@ $("#typeForm").onsubmit = e => {
   const t = $("#typeText").value.trim(); if (!t) return;
   $("#typeText").value = ""; submit({ text: t });
 };
+// The step on screen closed for the night, or the customer removed it, since it was
+// given: Repeat must not replay the old audio. Ask again instead (fact-check, 13 Dec).
+function stepStale(r) {
+  const id = r && r.segment_id;
+  if (!id || !route) return false;
+  const seg = (route.segments || []).find(x => x.id === id);
+  return !seg || closedAt(seg.closed, nowMin()) || (r.route_rev != null && route.rev !== r.route_rev);
+}
 $("#replayBtn").onclick = () => {
   player.unlock();
   if ($("#mic").dataset.state === "thinking" || hf.waiting) return;   // a new step is on its way; don't drop it
+  if (stepStale(lastResult)) {
+    // Ask again from where the rider last was (that place may have been an offline tap the
+    // server never saw). Like a tap on that place: no AI call, old-version taps are caught,
+    // and with no signal it picks the step on the phone.
+    if (sess?.position) return submit({ choice: sess.position, lids: sess.position, text: T("repeat") });
+    return submit({ text: "repeat" });
+  }
   if (lastResult && lastResult.segment_id === again.seg) again.n++;
   const rate = replayRate();
   if (lastAudio && lastResult && lastAudio.id === lastResult.turn_id) { currentTurn = lastAudio.id; player.play(b64bytes(lastAudio.b64), lastAudio.id, isCurrent, rate); return; }

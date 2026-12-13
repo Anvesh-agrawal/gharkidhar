@@ -793,3 +793,18 @@ def test_language_switch_survives_a_refresh(c):
     restored = rd.state()["session"]["last_result"]
     assert restored["lang"] == "mr" and restored["display"] == again["display"] and restored["action"] == "instruct"
     assert restored["turn_id"] == "lang-mr-1"          # Replay after a refresh plays the Marathi audio
+
+
+def test_budget_reset_does_not_reload_the_days_saved_file(monkeypatch, tmp_path):
+    """Flake seen 13 Dec ("23 == 3"): on a slow run the meter had saved its file, and reset()
+    made the next count reload it. Forces the save so the old behaviour fails every time."""
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    guard.set_payer("")
+    guard.budget.reset()
+    guard.budget._saved = -1e9                      # as if the last save was long ago: this add writes the file
+    guard.budget.add("stt_seconds", 20)
+    assert (tmp_path / guard.budget._file().name).exists()
+    guard.budget.reset()
+    guard.budget.add("stt_seconds", 3)
+    assert guard.budget.status()["stt_seconds"]["used"] == 3
+    guard.budget.reset()

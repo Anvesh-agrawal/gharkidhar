@@ -283,8 +283,17 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
         s["ended"], s["ended_reason"], s["pending"] = True, "arrived", None
         return _result("arrived", lang, phrases.say("arrived", lang), landmark_ids=[]), s
 
+    def gone_stale(seg_id) -> bool:
+        """A step given earlier that may no longer be read: it closed for the night since,
+        the customer confirmed a place on it is gone, or the rider said it's blocked."""
+        return bool(seg_id) and (seg_id in never or seg_id in shut or seg_id in (s.get("blocked") or []))
+
     if intent == "repeat":
         last = s.get("last_result")
+        # "Phir se bolo" after the step closed (11 pm) or its shop was confirmed gone:
+        # never replay it; answer afresh from where the rider is (fact-check, 13 Dec).
+        if last and gone_stale(last.get("segment_id")) and s.get("position"):
+            return at(s["position"]), s
         if last and last.get("speak"):
             r = dict(last); r["action"] = "repeat"
             seg = next((x for x in route["segments"] if x["id"] == last.get("segment_id")), None)
@@ -298,6 +307,8 @@ def _resolve(route: dict | None, s: dict, it: dict, transcript: str, now_min: in
     if intent == "ack":
         if pend and pend.get("kind") in ("confirm", "locate") and len(pend.get("options") or []) == 1:
             return at(pend["options"][0]), s
+        if s.get("active_segment") and gone_stale(s["active_segment"]) and s.get("position"):
+            return at(s["position"]), s           # "haan samjha" to a step that has since closed
         if s.get("active_segment"):
             seg = next((x for x in route["segments"] if x["id"] == s["active_segment"]), None)
             if seg:
