@@ -486,3 +486,8 @@ An independent agent reviewed the de-cluttered screens from 31 screenshots and r
 - **Status pill:** hidden while voice in, AI and voice out all work. It appears only when something is off or the day's budget is under 25%, so the presenter still gets a warning.
 - **Existing private demos keep the old names** until "Reset my demo"; new visitors get the new ones.
 
+## F-60 · Runs on a second laptop straight from GitHub (2026-12-13)
+- **Why:** the user wanted to start the project on another laptop by giving another Claude one link.
+- **What:** the repo was made **private**, and `.env.local` (Groq, ElevenLabs, stage code) is committed at the user's explicit request, after a warning that anyone with repo access can read the keys and that they stay in git history. README has "Run it on a new laptop": clone, venv, pip install, run, preflight.
+- **Guard:** the public Vercel preview builds from this repo, so `app/config.py` no longer reads key files when `VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` is set (`.vercelignore` already skipped the file; this is a second lock). New `tests/test_config_keys.py`.
+

@@ -7,12 +7,27 @@ Directions for the last stretch to an Indian home, by voice, in Hindi, Marathi, 
 
 The language model only says what a person **meant**. Each direction a rider hears is a step the customer confirmed for **that** order.
 
+## Run it on a new laptop (keys included)
+
+This repo is **private** and includes a working `.env.local` (Groq, ElevenLabs and the stage code), so a fresh clone runs with voice and AI on. Never make the repo public while that file is in it. The hosted Vercel preview never reads it (see `app/config.py`).
+
+Needs Python 3.11+ (built on 3.13), git, and GitHub access to this repo (`gh auth login` as the repo owner or a collaborator).
+
+```bash
+gh repo clone Anvesh-agrawal/gharkidr && cd gharkidr
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Then open **http://localhost:8000** and check everything with `.venv/bin/python scripts/preflight.py` (all OK; it never prints a key). For the mic on a phone you need HTTPS: `./scripts/phone_test.sh` prints a public link and QR code. Handing this to another Claude? Tell it to read `HANDOFF.md` first.
+
 ## Run it
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env.local        # fill in the keys below
+cp .env.example .env.local        # only if .env.local is missing; fill in the keys below
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
