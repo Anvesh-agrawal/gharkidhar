@@ -16,7 +16,7 @@ cp .env.example .env.local        # fill in the keys below
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open **http://localhost:8000**. This is a fictional host app ("Dabba Express") with two demo orders.
+Open **http://localhost:8000**. This is a fictional host app ("Beige") with two demo orders.
 
 - **Desktop:** the customer view and the rider view sit side by side.
 - **Phone:** use the Customer / Rider switch.

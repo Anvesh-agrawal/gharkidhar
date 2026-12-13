@@ -1,4 +1,4 @@
-/* GharKidhar inside "Dabba Express" — a food-delivery app look.
+/* GharKidhar inside "Beige" — a food-delivery app look.
    - Type: Anek Latin + Anek Devanagari (Ek Type), one family designed across both scripts, so
      Hindi and English lines read as one voice. Weights 400-700; no letter-spaced capitals.
    - One brand colour for the one main action on a screen; flat cards with a hairline border;
@@ -17,7 +17,7 @@
   --ink-3: #9A9CA3;          /* hints only, never body text */
   --line: #ECEBE7;
   --line-strong: #D8D6D0;
-  --brand: #D2450B;          /* Dabba chilli orange: the one action colour */
+  --brand: #D2450B;          /* chilli orange: the one action colour */
   --brand-ink: #FFFFFF;
   --brand-soft: #FDEDE4;
   --brand-2: #F2661C;        /* brighter partner for rings and highlights */

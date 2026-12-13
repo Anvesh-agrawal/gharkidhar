@@ -1,6 +1,6 @@
 # Plugging GharKidhar into a delivery app
 
-One page for a platform team (food delivery, quick commerce, pharmacy, a restaurant's own riders). GharKidhar is a feature inside the platform's customer and rider apps, not a separate app. The demo's host page ("Dabba Express") plays the platform.
+One page for a platform team (food delivery, quick commerce, pharmacy, a restaurant's own riders). GharKidhar is a feature inside the platform's customer and rider apps, not a separate app. The demo's host page ("Beige") plays the platform.
 
 **Today's prototype vs a real integration.** The four calls below are what a platform needs. The prototype has each of them working, but some only through demo endpoints (marked *demo*). A production version would expose the same behaviour as a server-to-server API with the platform's own auth.
 

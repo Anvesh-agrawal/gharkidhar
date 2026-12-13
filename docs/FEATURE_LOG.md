@@ -480,3 +480,9 @@ An independent agent reviewed the de-cluttered screens from 31 screenshots and r
 - **Phone header (host):** no stray divider, and no "Rider on phone" QR button on a phone.
 - **Checked:** 390 px light and dark, 1100×760, 1280×720, 1440; 369 tests, arrows 73, hands-free and offline tests pass.
 
+## F-59 · Host renamed "Beige"; no "demo" on the order or either app (2026-12-13, branch `ui-cleanup`)
+- **Host brand:** the fictional restaurant/delivery app is now **Beige** (logo wordmark "beige", page title "Beige · GharKidhar", tracker "Beige kitchen"). Was "Dabba Express".
+- **No "demo" labels for judges:** the sample customers are "Meera" and "Farhan" (were "Meera (demo)", "Farhan (demo)"), the rider "Rider"; the customer's sample-script box says "Sample words to try"; the rider's pretend-clock chip says "Samay / वेळ / Time: 11:30 pm". The host's own demo tools (Reset my demo, the Platform tab, the QR dialog) still say demo, because they are.
+- **Status pill:** hidden while voice in, AI and voice out all work. It appears only when something is off or the day's budget is under 25%, so the presenter still gets a warning.
+- **Existing private demos keep the old names** until "Reset my demo"; new visitors get the new ones.
+

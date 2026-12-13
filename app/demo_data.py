@@ -11,7 +11,7 @@ use it so they don't depend on the language model.
 import copy
 import secrets
 
-HOST = {"name": "Dabba Express", "note": "Fictional food-delivery host app"}
+HOST = {"name": "Beige", "note": "Fictional food-delivery host app"}
 
 DEMO_SCRIPT = ("Station ke East Gate pe ho toh Station Road flyover se west side aao. West Gate ke bahar Amul hai. "
                "Amul ki taraf muh karke khade ho, toh left wali gali mein teesra ghar mera hai.")
@@ -119,7 +119,7 @@ SECOND_ROUTE = {
 }
 
 ADDRESSES = {
-    "addr-a": {"label": "Home", "customer_name": "Meera (demo)",
+    "addr-a": {"label": "Home", "customer_name": "Meera",
                "address_text": "Flat 3, Gulmohar Chawl, Lane 2, Saraswati Nagar (West)",
                "station": "Saraswati Nagar", "demo_script": DEMO_SCRIPT, "seed_route": None,
                # The delivery pin (context only; never used to decide which side the rider is on).
@@ -128,14 +128,14 @@ ADDRESSES = {
                # sample script uses -> real spots around the station. Shown as "suggested".
                "places": {"east gate": [19.16539, 72.85007], "west gate": [19.16553, 72.84908], "amul": [19.16513, 72.84887]},
                "via_places": {"flyover": [19.16558, 72.84957]}},
-    "addr-b": {"label": "Home", "customer_name": "Farhan (demo)",
+    "addr-b": {"label": "Home", "customer_name": "Farhan",
                "address_text": "Room 12, Shanti Niwas, behind Shiv Mandir, Kalyani Pada",
                "station": "", "demo_script": "", "seed_route": SECOND_ROUTE, "pin": [19.18615, 72.84572],
                "places": {}, "via_places": {}},
 }
 ORDERS = {
-    "GK-1042": {"address_id": "addr-a", "items": "2 × Veg Thali", "rider_name": "Rider (demo)"},
-    "GK-2077": {"address_id": "addr-b", "items": "1 × Masala Dosa", "rider_name": "Rider (demo)"},
+    "GK-1042": {"address_id": "addr-a", "items": "2 × Veg Thali", "rider_name": "Rider"},
+    "GK-2077": {"address_id": "addr-b", "items": "1 × Masala Dosa", "rider_name": "Rider"},
 }
 
 

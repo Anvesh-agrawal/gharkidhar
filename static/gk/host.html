@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if (location.protocol === "file:") location.replace("http://localhost:8000/");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dabba Express · GharKidhar demo</title>
+<title>Beige · GharKidhar</title>
 <meta name="theme-color" content="#F6F5F2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
@@ -141,7 +141,7 @@
     .frame { border: 0; border-radius: 0; box-shadow: none; }
     .hostbar .in { padding: 8px 12px; gap: 6px 8px; }
     .brand small, .health, .pillbtn .lbl, .deliver span { display: none; }
-    /* Two rows on a phone: [logo · dabba ······ ? QR ↺] then [order ▾ | Customer Rider] */
+    /* Two rows on a phone: [logo · beige ······ ? QR ↺] then [order ▾ | Customer Rider] */
     .brand { order: 0; } .hostbar .grow { order: 1; } .pillbtn, #stageTag { order: 2; }
     .pillbtn { min-width: 44px; justify-content: center; padding: 6px 10px; }
     .deliver { order: 3; flex: 1 1 190px; min-width: 0; padding-left: 10px; }   /* wide enough to start the second row */
@@ -168,7 +168,7 @@
 <body>
 <header class="hostbar">
   <div class="in">
-    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 2h6v2h-1v1.06A7 7 0 0 1 19.94 11H4.06A7 7 0 0 1 10 5.06V4H9zM3 13h18v2H3zm1 4h16a1 1 0 0 1-1 1v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-1a1 1 0 0 1-1-1z"/></svg></span><div><b>dabba</b><small>GharKidhar inside · fictional app</small></div></div>
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 2h6v2h-1v1.06A7 7 0 0 1 19.94 11H4.06A7 7 0 0 1 10 5.06V4H9zM3 13h18v2H3zm1 4h16a1 1 0 0 1-1 1v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-1a1 1 0 0 1-1-1z"/></svg></span><div><b>beige</b><small>GharKidhar inside · fictional app</small></div></div>
     <div class="deliver"><span>Delivering to</span><label class="sr-only" for="orderPick">Demo order</label><select id="orderPick"></select></div>
     <div class="seg" id="roleSwitch" role="group" aria-label="View">
       <button type="button" data-role="customer" aria-pressed="true">Customer</button>
@@ -218,7 +218,7 @@
         </div>
         <div class="nightrow">
           <button class="toggle" type="button" id="nightBtn" aria-pressed="false">Pretend it's 11:30 pm</button>
-          <p class="note">For night-time closings. The rider screen says it's demo time.</p>
+          <p class="note">For night-time closings. The rider screen shows the pretend time.</p>
         </div>
       </div>
       <div role="tabpanel" id="tabNum" aria-labelledby="tabNumB" hidden>
@@ -384,15 +384,16 @@ async function health() {
   const ai = c.language_model, vin = c.transcription, vout = c.speech;
   const low = ["groq_tokens", "tts_chars", "stt_seconds"].map(left).filter(x => x !== null);
   const minLeft = low.length ? Math.min(...low) : null;
-  // One pill: "Voice + AI on" when everything works; otherwise only what is off. Details on hover.
+  // Nothing on screen while everything works. A pill appears only when something is off
+  // or the day's budget is low, so the presenter notices before a judge does. Details on hover.
   const parts = [`Voice in: ${vin.rider_ready ? "on" : vin.budget_used_up ? "budget used" : "off"}`,
                  `Understanding: ${ai.ready ? "AI + rules" : ai.budget_used_up ? "rules only (AI budget used)" : "rules only"}`,
                  `Voice out: ${vout.ready ? "on" : vout.budget_used_up ? "budget used" : "off"}`];
   if (minLeft !== null) parts.push(`Daily budget: ${minLeft}% left`);
   const off = [!vin.rider_ready && "Voice in off", !ai.ready && "Rules only", !vout.ready && "Voice out off"].filter(Boolean);
   const lowBudget = minLeft !== null && minLeft < 25;
-  const label = off.length ? off.join(" · ") : lowBudget ? `Budget ${minLeft}% left` : "Voice + AI on";
-  const html = `<span title="${esc(parts.join("\n"))}">${dot(!off.length, lowBudget || off.length > 0)}${esc(label)}</span><span class="sr-only">${esc(parts.join(". "))}</span>`;
+  const label = off.length ? off.join(" · ") : lowBudget ? `Budget ${minLeft}% left` : "";
+  const html = label ? `<span title="${esc(parts.join("\n"))}">${dot(!off.length, true)}${esc(label)}</span><span class="sr-only">${esc(parts.join(". "))}</span>` : "";
   if (html !== lastHealth) { lastHealth = html; $("#health").innerHTML = html; }   // screen readers hear changes only
 }
 let lastHealth = "";
@@ -401,7 +402,7 @@ let lastHealth = "";
 function renderTrack(live) {
   const L = live && live[0];
   if ((L && L.state === "delivered") || (cur && cur.status === "delivered")) {
-    $("#track").innerHTML = [["Order placed", "Dabba Express kitchen"], ["Picked up", "Rider assigned"], ["Rider on the way", ""],
+    $("#track").innerHTML = [["Order placed", "Beige kitchen"], ["Picked up", "Rider assigned"], ["Rider on the way", ""],
       ["Last 200 m · GharKidhar", "Saved directions used"], ["Delivered", "Rider's access to the directions ended"]]
       .map(([b, sub]) => `<li class="done"><span class="d" aria-hidden="true"></span><b>${esc(b)}</b><span>${esc(sub)}</span></li>`).join("");
     $("#ordTag").textContent = "Delivered"; $("#ordSub").textContent = "The rider's link to the customer's directions is closed.";
@@ -410,7 +411,7 @@ function renderTrack(live) {
   }
   const at = L && L.at, arrived = L && L.state === "arrived";
   const rows = [
-    ["done", "Order placed", "Dabba Express kitchen"],
+    ["done", "Order placed", "Beige kitchen"],
     ["done", "Picked up", "Rider assigned"],
     [L ? "done" : "now", "Rider on the way", L ? "Near the address" : "Map pin gets them close"],
     [arrived ? "done" : L ? "now" : "", "Last 200 m · GharKidhar", arrived ? "Rider says they've reached" : at ? `Rider confirmed: ${at}${L.next ? " → next " + L.next : ""}` : L ? "Rider is finding the way" : "Rider asks what they see; gets your saved directions"],
