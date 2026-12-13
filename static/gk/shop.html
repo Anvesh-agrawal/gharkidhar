@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beige · Food delivery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
+<link rel="stylesheet" href="/static/gk/gk.css">
+<style>
+  /* Beige: the customer's ordering site. Directions to the door are one step of checkout. */
+  body { background: var(--paper); }
+  .shell { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .ic { width: 18px; height: 18px; flex: none; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
+  .top .shell { display: flex; align-items: center; gap: 18px; height: 68px; position: relative; }
+  .logo { display: flex; align-items: center; gap: 9px; flex: none; white-space: nowrap; font: 800 24px/1 var(--font-display, var(--font)); letter-spacing: -.02em; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
+  .logo i { width: 34px; height: 34px; border-radius: 10px; background: var(--brand-fill); display: grid; place-items: center; }
+  .loc { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 6px 8px; border-radius: 10px; cursor: pointer; color: var(--ink); text-align: left; min-width: 0; font: inherit; }
+  .loc:hover { background: var(--card-2); }
+  .loc b { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 4px; }
+  .loc span { display: block; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  .loc .pin { color: var(--brand); width: 22px; height: 22px; }
+  .search { flex: 1; position: relative; max-width: 460px; margin-left: auto; }
+  .search input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card-2); padding: 0 14px 0 42px; font: inherit; color: var(--ink); }
+  .search input:focus { outline: 2px solid var(--brand); outline-offset: 1px; background: var(--card); }
+  .search svg { position: absolute; left: 14px; top: 13px; color: var(--ink-2); }
+  .navbtn { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); font: 600 15px var(--font); color: var(--ink); cursor: pointer; }
+  .navbtn:hover { background: var(--card-2); }
+  .navbtn .n { min-width: 20px; height: 20px; border-radius: 10px; background: var(--brand-fill); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
+  .me { width: 40px; height: 40px; border-radius: 50%; background: var(--dark); color: var(--dark-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+  .locmenu { position: absolute; top: calc(100% - 4px); left: 14px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 16px 40px rgba(27,28,31,.14); padding: 8px; width: min(380px, calc(100vw - 32px)); z-index: 30; }
+  .locmenu h3 { font-size: 13px; color: var(--ink-2); font-weight: 600; margin: 6px 10px 4px; }
+  .locmenu button { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 10px; border-radius: 10px; cursor: pointer; font: inherit; color: var(--ink); align-items: flex-start; }
+  .locmenu button:hover, .locmenu button[aria-checked="true"] { background: var(--card-2); }
+  .locmenu small { display: block; color: var(--ink-2); font-size: 13px; }
+  .locmenu .tick { margin-left: auto; color: var(--ok); }
+
+  h1.page { font: 800 30px/1.15 var(--font-display, var(--font)); letter-spacing: -.02em; margin: 28px 0 4px; }
+  h2.sec { font: 700 22px/1.2 var(--font-display, var(--font)); letter-spacing: -.01em; margin: 32px 0 14px; }
+  .muted { color: var(--ink-2); }
+
+  /* home */
+  .promo { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 24px; }
+  .promo > div { border-radius: 20px; padding: 26px 28px; position: relative; overflow: hidden; min-height: 168px; display: flex; flex-direction: column; justify-content: center; }
+  .promo .a { background: #1B1C1F; color: #fff; }
+  .promo .b { background: #FBE3D2; color: #4A1F08; }
+  .promo h3 { font: 800 27px/1.12 var(--font-display, var(--font)); letter-spacing: -.02em; margin: 0 0 8px; max-width: 16ch; }
+  .promo p { margin: 0; font-size: 15px; opacity: .82; max-width: 34ch; }
+  .promo .art { position: absolute; right: -18px; bottom: -22px; width: 190px; height: 190px; }
+  .cats { display: flex; gap: 22px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cat { background: none; border: 0; cursor: pointer; font: 600 14.5px var(--font); color: var(--ink); display: grid; gap: 8px; justify-items: center; flex: none; padding: 0; }
+  .cat .ph { width: 92px; height: 92px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; transition: transform .15s; }
+  .cat .ph svg { width: 74px; height: 74px; }
+  .cat:hover .ph { transform: translateY(-2px); }
+  .cat[aria-pressed="true"] .ph { border: 2px solid var(--brand); }
+  .cat[aria-pressed="true"] { color: var(--brand-text); }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip { height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line-strong); background: var(--card); font: 600 14px var(--font); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chip[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); border-color: var(--dark); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 26px 22px; }
+  .rcard { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--ink); display: block; }
+  .rcard .cover { height: 172px; border-radius: 18px; position: relative; overflow: hidden; display: grid; place-items: center; transition: transform .18s; }
+  .rcard:hover .cover { transform: scale(.985); }
+  .rcard .cover svg { width: 150px; height: 150px; }
+  .rcard .offer { position: absolute; left: 0; bottom: 14px; background: var(--brand-fill); color: #fff; font-weight: 700; font-size: 13px; padding: 4px 10px 4px 12px; border-radius: 0 8px 8px 0; }
+  .rcard .eta { position: absolute; right: 10px; bottom: 12px; background: #fff; color: #1B1C1F; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 8px; }
+  .rcard .row1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .rcard h3 { font: 700 18.5px/1.2 var(--font-display, var(--font)); margin: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rate { display: inline-flex; align-items: center; gap: 3px; background: var(--ok-fill); color: #fff; font-weight: 700; font-size: 13px; padding: 2px 7px; border-radius: 7px; flex: none; }
+  .rate svg { width: 12px; height: 12px; }
+  .rcard p { margin: 3px 0 0; color: var(--ink-2); font-size: 14.5px; display: flex; justify-content: space-between; gap: 10px; }
+  .rcard p span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { padding: 48px 0; text-align: center; color: var(--ink-2); }
+
+  /* restaurant */
+  .back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--ink-2); font: 600 14.5px var(--font); cursor: pointer; padding: 6px 0; margin-top: 18px; }
+  .back:hover { color: var(--ink); }
+  .rhead { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px; margin-top: 8px; display: flex; gap: 20px; align-items: center; }
+  .rhead .cover { width: 104px; height: 104px; border-radius: 16px; display: grid; place-items: center; flex: none; }
+  .rhead .cover svg { width: 92px; height: 92px; }
+  .rhead h1 { font: 800 28px/1.15 var(--font-display, var(--font)); letter-spacing: -.02em; margin: 0 0 4px; }
+  .rhead .meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; color: var(--ink-2); font-size: 14.5px; margin-top: 8px; }
+  .rhead .meta b { color: var(--ink); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .menu { max-width: 820px; }
+  .dish { display: flex; gap: 18px; justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .dish:last-child { border-bottom: 0; }
+  .dish h4 { font: 700 17.5px/1.25 var(--font); margin: 6px 0 2px; }
+  .dish .price { font-weight: 600; font-size: 15.5px; }
+  .dish .desc { color: var(--ink-2); font-size: 14.5px; margin: 6px 0 0; max-width: 52ch; }
+  .best { color: var(--brand-text); font-weight: 700; font-size: 12.5px; margin-left: 8px; }
+  .vm { width: 16px; height: 16px; border: 1.6px solid #0B7A50; border-radius: 4px; display: inline-grid; place-items: center; vertical-align: -2px; }
+  .vm::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #0B7A50; }
+  .vm.nv { border-color: #A3391C; } .vm.nv::after { background: #A3391C; border-radius: 1px; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; height: 8px; }
+  .dish .pic { position: relative; width: 132px; flex: none; text-align: center; }
+  .dish .pic .ph { width: 132px; height: 116px; border-radius: 16px; display: grid; place-items: center; }
+  .dish .pic .ph svg { width: 104px; height: 104px; }
+  .add, .qty { position: absolute; left: 50%; transform: translateX(-50%); bottom: -16px; width: 112px; height: 44px; border-radius: 10px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: 0 4px 12px rgba(27,28,31,.10); font: 800 15px var(--font); color: var(--ok); cursor: pointer; }
+  .add:hover { background: var(--ok-soft); }
+  .qty { display: flex; align-items: center; justify-content: space-between; padding: 0; overflow: hidden; background: var(--ok-fill); border-color: var(--ok-fill); color: #fff; cursor: default; }
+  .qty button { width: 38px; height: 100%; background: none; border: 0; color: #fff; font: 700 19px/1 var(--font); cursor: pointer; }
+  .qty button:hover { background: rgba(255,255,255,.14); }
+  .cartbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 15; width: min(560px, calc(100vw - 28px)); background: var(--ok-fill); color: #fff; border: 0; border-radius: 14px; height: 58px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; font: 700 16px var(--font); cursor: pointer; box-shadow: 0 14px 34px rgba(11,122,80,.32); }
+  .cartbar small { display: block; font-weight: 500; font-size: 12.5px; opacity: .9; }
+  .cartbar span:last-child { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* checkout */
+  .co { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 26px; align-items: start; margin-top: 8px; padding-bottom: 60px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; margin-bottom: 16px; }
+  .panel > h2 { font: 700 18.5px/1.25 var(--font-display, var(--font)); margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .stepno { width: 26px; height: 26px; border-radius: 8px; background: var(--dark); color: var(--dark-ink); font: 700 13.5px var(--font); display: grid; place-items: center; flex: none; }
+  .stepno.ok { background: var(--ok-fill); }
+  .panel .sub { color: var(--ink-2); font-size: 14.5px; margin: 6px 0 0 36px; }
+  .addrrow { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 0 36px; }
+  .addrrow .grow { flex: 1; min-width: 0; }
+  .addrrow b { font-size: 16px; }
+  .addrrow p { margin: 2px 0 0; color: var(--ink-2); font-size: 14.5px; }
+  .link { background: none; border: 0; color: var(--brand-text); font: 700 14.5px var(--font); cursor: pointer; padding: 4px 0; }
+  .link:hover { text-decoration: underline; }
+  .gk { margin: 14px 0 0; }
+  .gk iframe { width: 100%; border: 0; display: block; min-height: 220px; background: transparent; }
+  .saved { margin: 14px 0 0 36px; display: flex; gap: 12px; align-items: center; background: var(--ok-soft); border-radius: 12px; padding: 12px 14px; }
+  .saved .tick { width: 28px; height: 28px; border-radius: 50%; background: var(--ok-fill); color: #fff; display: grid; place-items: center; flex: none; }
+  .saved b { display: block; font-size: 15px; }
+  .saved span { color: var(--ink-2); font-size: 13.5px; }
+  .saved .link { margin-left: auto; white-space: nowrap; }
+  .gkby { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 0 36px; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .item:last-of-type { border-bottom: 0; }
+  .item .nm { flex: 1; min-width: 0; font-weight: 600; font-size: 15.5px; }
+  .item .q { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 10px; height: 44px; color: var(--ok); font-weight: 700; }
+  .item .q button { width: 40px; height: 100%; background: none; border: 0; color: var(--ok); font: 700 17px/1 var(--font); cursor: pointer; }
+  .item .q span { min-width: 18px; text-align: center; font-size: 14.5px; }
+  .item .pr { width: 70px; text-align: right; font-weight: 600; font-size: 15px; }
+  .bill dl { margin: 12px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; font-size: 15px; }
+  .bill dt { color: var(--ink-2); } .bill dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .bill .free { color: var(--ok); font-weight: 600; }
+  .bill .tot { border-top: 1px dashed var(--line-strong); padding-top: 12px; margin-top: 4px; font-weight: 800; font-size: 17px; color: var(--ink); }
+  .pay label { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15.5px; font-weight: 600; }
+  .pay label:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .pay input { width: 18px; height: 18px; accent-color: var(--brand); }
+  .pay small { display: block; color: var(--ink-2); font-weight: 400; font-size: 13.5px; }
+  .place { width: 100%; height: 56px; border-radius: 14px; border: 0; background: var(--brand-fill); color: #fff; font: 800 17px var(--font); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+  .place:hover { filter: brightness(.96); } .place:disabled { opacity: .6; cursor: default; }
+  .nudge { font-size: 13.5px; color: var(--ink-2); margin: 10px 2px 0; text-align: center; }
+  aside.right { position: sticky; top: 88px; }
+
+  /* tracking */
+  .hero { background: var(--dark); color: var(--dark-ink); border-radius: 22px; padding: 26px 28px; margin-top: 24px; display: flex; gap: 22px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .hero.done { background: var(--ok-fill); }
+  .hero h1 { font: 800 30px/1.12 var(--font-display, var(--font)); letter-spacing: -.02em; margin: 0 0 6px; }
+  .hero p { margin: 0; opacity: .85; font-size: 15.5px; }
+  .hero .by { text-align: right; }
+  .hero .by b { display: block; font: 800 28px/1.1 var(--font-display, var(--font)); }
+  .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+  .stages li { font-size: 13.5px; font-weight: 600; color: var(--ink-3); padding-top: 12px; position: relative; }
+  .stages li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .stages li.on { color: var(--ink); } .stages li.on::before { background: var(--ok-fill); }
+  .stages li.now::before { background: var(--brand-fill); } .stages li.now { color: var(--brand-text); }
+  .who { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .who .av { width: 48px; height: 48px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-text); font-weight: 800; display: grid; place-items: center; flex: none; }
+  .who b { display: block; font-size: 16px; } .who span { color: var(--ink-2); font-size: 14px; }
+  .qr { display: flex; gap: 18px; align-items: center; margin-top: 14px; }
+  .qr img { width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--line); background: #fff; flex: none; }
+  .qr p { margin: 0 0 10px; color: var(--ink-2); font-size: 14.5px; }
+  .btn2 { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--dark); color: var(--dark-ink); font: 700 15px var(--font); text-decoration: none; border: 0; cursor: pointer; }
+  .btn2.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); }
+  footer.ft { border-top: 1px solid var(--line); margin-top: 40px; padding: 22px 0 90px; color: var(--ink-2); font-size: 13.5px; }
+
+  @media (max-width: 900px) {
+    .shell { padding: 0 14px; }
+    .top .shell { height: 60px; gap: 10px; }
+    .search { display: none; } .navbtn span.t { display: none; } .navbtn { padding: 0 12px; margin-left: auto; }
+    .loc { flex: 1; } .loc span { max-width: 38vw; } .logo { font-size: 21px; } .me { display: none; }
+    .promo { grid-template-columns: 1fr; } .promo > div { min-height: 140px; padding: 22px; } .promo h3 { font-size: 23px; max-width: 62%; } .promo p { max-width: 60%; } .promo .art { width: 140px; height: 140px; }
+    h1.page { font-size: 25px; } h2.sec { font-size: 20px; margin-top: 26px; }
+    .cat .ph { width: 74px; height: 74px; } .cat .ph svg { width: 60px; height: 60px; } .cats { gap: 14px; }
+    .grid { grid-template-columns: 1fr; gap: 22px; }
+    .rhead { padding: 16px; gap: 14px; } .rhead .cover { width: 76px; height: 76px; } .rhead .cover svg { width: 66px; height: 66px; } .rhead h1 { font-size: 23px; }
+    .dish .pic, .dish .pic .ph { width: 116px; } .dish .pic .ph { height: 104px; }
+    .co { grid-template-columns: 1fr; gap: 0; padding-bottom: 110px; }
+    aside.right { position: static; }
+    .panel { padding: 16px; border-radius: 16px; }
+    .panel .sub, .addrrow, .saved, .gkby { margin-left: 0; }
+    .placebar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); z-index: 15; box-shadow: var(--shadow-up); }
+    .placebar .nudge { display: none; }
+    .hero { padding: 20px; } .hero h1 { font-size: 24px; } .hero .by { text-align: left; }
+    .qr { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="shell">
+  <button class="logo" id="logo" type="button" aria-label="Beige home"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="#fff" d="M4 11h16a8 8 0 0 1-5 7.4V20H9v-1.6A8 8 0 0 1 4 11zm3-5c0-1 1-1.5 1-2.5S7 2 7 2h2s1 .7 1 1.7S9 5.2 9 6.2 10 8 10 8H8S7 7 7 6zm5 0c0-1 1-1.5 1-2.5S12 2 12 2h2s1 .7 1 1.7-1 1.5-1 2.5 1 1.8 1 1.8h-2s-1-1-1-2z"/></svg></i>beige</button>
+  <button class="loc" id="locBtn" type="button" aria-haspopup="true" aria-expanded="false">
+    <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+    <div style="min-width:0"><b><span id="locLabel" style="display:inline;color:inherit;font-size:inherit;max-width:none">Home</span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg></b><span id="locText">&nbsp;</span></div>
+  </button>
+  <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><input id="q" type="search" placeholder="Search for a restaurant or a dish" aria-label="Search for a restaurant or a dish" autocomplete="off"></div>
+  <button class="navbtn" id="cartBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 6h-2a4 4 0 0 0-8 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2zm6 16H6V8h2v2h2V8h4v2h2V8h2z"/></svg><span class="t">Cart</span><span class="n hidden" id="cartN">0</span></button>
+  <span class="me" id="me" aria-hidden="true"></span>
+  <div class="locmenu hidden" id="locMenu" role="menu"></div>
+</div></header>
+
+<main class="shell" id="view"></main>
+<div id="floating"></div>
+<footer class="ft"><div class="shell">Beige · food from the kitchens around you. Riders reach your door with directions saved by GharKidhar.</div></footer>
+
+<script src="/static/gk/gk.js"></script>
+<script>
+"use strict";
+// ---------------------------------------------------------------- food art (drawn, so nothing loads from elsewhere)
+const PLATE = '<circle cx="60" cy="60" r="52" fill="#FFFFFF"/><circle cx="60" cy="60" r="52" fill="none" stroke="#E3DFD6" stroke-width="2"/><circle cx="60" cy="60" r="40" fill="#F8F5EE"/>';
+const BOWL = (rim, fill) => `<circle cx="60" cy="60" r="50" fill="${rim}"/><circle cx="60" cy="60" r="43" fill="${fill}"/>`;
+const DOTS = (pts, r, fill) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join("");
+const ART = {
+  thali: '<circle cx="60" cy="60" r="54" fill="#C9CED6"/><circle cx="60" cy="60" r="49" fill="#E6E9EE"/><circle cx="38" cy="42" r="14" fill="#B9BEC7"/><circle cx="38" cy="42" r="11" fill="#E2A52B"/><circle cx="70" cy="34" r="14" fill="#B9BEC7"/><circle cx="70" cy="34" r="11" fill="#6F9A3B"/><circle cx="90" cy="58" r="14" fill="#B9BEC7"/><circle cx="90" cy="58" r="11" fill="#C5531A"/><ellipse cx="72" cy="84" rx="20" ry="14" fill="#FFFDF8"/><circle cx="40" cy="76" r="17" fill="#E3BC80"/><circle cx="40" cy="76" r="17" fill="none" stroke="#C99A55" stroke-width="1.5"/>' + DOTS([[36, 72], [45, 80], [38, 83]], 2, "#B9853F"),
+  dosa: PLATE + '<g transform="rotate(-28 60 60)"><rect x="14" y="44" width="92" height="30" rx="15" fill="#E2A13C"/><rect x="20" y="48" width="80" height="9" rx="4.5" fill="#F0BE62"/><rect x="26" y="62" width="60" height="4" rx="2" fill="#C98526"/></g><circle cx="88" cy="88" r="12" fill="#E9E5DC"/><circle cx="88" cy="88" r="9" fill="#FBFAF4"/><circle cx="32" cy="30" r="11" fill="#E9E5DC"/><circle cx="32" cy="30" r="8" fill="#C7441E"/>',
+  idli: PLATE + '<ellipse cx="44" cy="50" rx="17" ry="14" fill="#FFFFFF" stroke="#E6E1D6"/><ellipse cx="74" cy="46" rx="17" ry="14" fill="#FFFFFF" stroke="#E6E1D6"/><ellipse cx="56" cy="76" rx="17" ry="14" fill="#FFFFFF" stroke="#E6E1D6"/><circle cx="88" cy="80" r="13" fill="#D8D3C8"/><circle cx="88" cy="80" r="10" fill="#D9862A"/>',
+  biryani: BOWL("#7A4A28", "#F1C86B") + DOTS([[44, 46], [70, 40], [82, 62], [52, 74], [66, 84], [38, 64]], 5, "#A85B22") + DOTS([[58, 52], [74, 74], [46, 58], [62, 66]], 2.5, "#5E8F35") + '<ellipse cx="78" cy="48" rx="9" ry="7" fill="#FFFDF7"/><circle cx="78" cy="48" r="3.5" fill="#F2B632"/><path d="M40 80q10-8 20 0" stroke="#8C3F1B" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  curry: BOWL("#FFFFFF", "#DB6A22") + '<circle cx="60" cy="60" r="50" fill="none" stroke="#E3DFD6" stroke-width="2"/><rect x="40" y="42" width="13" height="13" rx="2.5" fill="#FFF8EC" transform="rotate(12 46 48)"/><rect x="64" y="48" width="13" height="13" rx="2.5" fill="#FFF8EC" transform="rotate(-18 70 54)"/><rect x="50" y="68" width="13" height="13" rx="2.5" fill="#FFF8EC" transform="rotate(30 56 74)"/><rect x="72" y="70" width="11" height="11" rx="2.5" fill="#FFF8EC"/><path d="M34 62q14-14 26 0t26-2" stroke="#FFE8CC" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>' + DOTS([[46, 62], [80, 44], [62, 84]], 2.5, "#4F8A2E"),
+  dal: BOWL("#FFFFFF", "#5A2E1C") + '<circle cx="60" cy="60" r="50" fill="none" stroke="#E3DFD6" stroke-width="2"/><path d="M36 58q12-12 24 0t24 0" stroke="#F4E3CF" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="60" cy="74" r="6" fill="#F2B632"/>' + DOTS([[44, 74], [76, 46], [80, 72]], 2.5, "#6FA23D"),
+  naan: PLATE + '<path d="M30 40q24-20 52 0q10 22-10 42q-26 14-44-8q-8-16 2-34z" fill="#EBC78A"/><path d="M30 40q24-20 52 0q10 22-10 42q-26 14-44-8q-8-16 2-34z" fill="none" stroke="#CFA25B" stroke-width="1.5"/>' + DOTS([[46, 48], [66, 44], [74, 62], [52, 70], [62, 58], [42, 62]], 3.2, "#A8733A") + DOTS([[56, 50], [68, 72], [46, 74]], 1.8, "#4F8A2E"),
+  rice: BOWL("#FFFFFF", "#FBF8EF") + '<circle cx="60" cy="60" r="50" fill="none" stroke="#E3DFD6" stroke-width="2"/>' + DOTS([[44, 50], [64, 44], [78, 60], [52, 72], [68, 78], [40, 66], [58, 58]], 2, "#8B6A3A") + DOTS([[70, 50], [48, 62]], 2.5, "#5E8F35"),
+  noodles: BOWL("#23303A", "#F1C453") + '<path d="M28 52q16-14 32 0t32 0M26 64q17-14 34 0t34 0M32 76q14-12 28 0t28 0M38 42q11-9 22 0t22 0" stroke="#D89A22" stroke-width="3.5" fill="none" stroke-linecap="round"/>' + DOTS([[46, 48], [74, 70], [60, 84]], 3.5, "#D4502A") + DOTS([[70, 46], [44, 72], [82, 58]], 3, "#4F8A2E"),
+  momo: PLATE + [[60, 34], [84, 52], [76, 80], [44, 80], [36, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#FFFDF8" stroke="#E2DCCF"/><path d="M${x - 7} ${y}q7-9 14 0" stroke="#D5CEBF" stroke-width="1.5" fill="none"/>`).join("") + '<circle cx="60" cy="60" r="10" fill="#E6E1D6"/><circle cx="60" cy="60" r="7.5" fill="#C7341E"/>',
+  chaat: PLATE + '<circle cx="60" cy="60" r="30" fill="#D9641E"/>' + DOTS([[50, 52], [68, 50], [58, 68], [72, 66], [46, 66]], 4, "#F3D9A0") + DOTS([[60, 46], [76, 58], [50, 74], [66, 76]], 3, "#FFFFFF") + DOTS([[54, 60], [70, 72], [44, 56]], 2.5, "#4F8A2E") + '<ellipse cx="34" cy="34" rx="13" ry="10" fill="#E9BE7C" stroke="#C99A55"/><ellipse cx="88" cy="86" rx="13" ry="10" fill="#E9BE7C" stroke="#C99A55"/>',
+  puri: PLATE + [[42, 44], [68, 40], [82, 62], [56, 66], [40, 76], [70, 84]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#E4B565" stroke="#C48F3C"/><circle cx="${x}" cy="${y}" r="5" fill="#5C7F2E"/>`).join(""),
+  sweet: BOWL("#FFFFFF", "#E9B76A") + '<circle cx="60" cy="60" r="50" fill="none" stroke="#E3DFD6" stroke-width="2"/><circle cx="46" cy="54" r="15" fill="#7A3A14"/><circle cx="74" cy="56" r="15" fill="#8A4318"/><circle cx="60" cy="76" r="15" fill="#7A3A14"/><circle cx="41" cy="49" r="4" fill="#A45A2A"/><circle cx="69" cy="51" r="4" fill="#B0652F"/><circle cx="55" cy="71" r="4" fill="#A45A2A"/>',
+  kulfi: PLATE + '<rect x="42" y="20" width="36" height="62" rx="16" fill="#F6E7C6"/><rect x="42" y="20" width="36" height="62" rx="16" fill="none" stroke="#E2CC9C" stroke-width="1.5"/><rect x="56" y="80" width="8" height="26" rx="4" fill="#C99A55"/>' + DOTS([[52, 36], [66, 48], [54, 62], [68, 30]], 2.5, "#6FA23D") + DOTS([[62, 38], [50, 50], [64, 66]], 2, "#E0902B"),
+  lassi: '<circle cx="60" cy="60" r="46" fill="#D9E3E8"/><circle cx="60" cy="60" r="40" fill="#FFF6DF"/><path d="M40 58q10-10 20 0t20 0" stroke="#F5DFA8" stroke-width="4" fill="none" stroke-linecap="round"/>' + DOTS([[52, 46], [70, 52], [60, 72]], 2.5, "#E0902B") + DOTS([[66, 44], [50, 68]], 2, "#6FA23D"),
+  coffee: '<circle cx="60" cy="60" r="50" fill="#C9CED6"/><circle cx="60" cy="60" r="42" fill="#E6E9EE"/><circle cx="60" cy="60" r="30" fill="#B9BEC7"/><circle cx="60" cy="60" r="26" fill="#8A5A34"/><path d="M48 58q6-8 12 0t12 0" stroke="#E8CFA8" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  pav: PLATE + '<circle cx="48" cy="66" r="24" fill="#C8491B"/>' + DOTS([[42, 60], [54, 72], [50, 58]], 3, "#F2C14E") + DOTS([[40, 72], [58, 62]], 2.5, "#4F8A2E") + '<rect x="70" y="30" width="26" height="24" rx="8" fill="#E9BE7C" stroke="#C99A55"/><rect x="74" y="58" width="26" height="24" rx="8" fill="#E9BE7C" stroke="#C99A55"/>',
+  soup: BOWL("#FFFFFF", "#A4421C") + '<circle cx="60" cy="60" r="50" fill="none" stroke="#E3DFD6" stroke-width="2"/>' + DOTS([[46, 52], [70, 48], [78, 68], [54, 74]], 3, "#E8B14A") + DOTS([[60, 60], [44, 68], [72, 80]], 2.5, "#4F8A2E") + '<path d="M40 44l8 4M72 40l-6 6M80 56l-8 2" stroke="#E9C78A" stroke-width="3" stroke-linecap="round"/>',
+  fry: PLATE + DOTS([[44, 46], [62, 42], [78, 52], [50, 64], [68, 66], [82, 74], [58, 82], [40, 76]], 9, "#B8461B") + DOTS([[44, 46], [68, 66], [58, 82]], 3, "#D9772E") + DOTS([[54, 52], [74, 62], [48, 78]], 2.5, "#4F8A2E"),
+};
+const art = k => `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="38" ry="5" fill="rgba(27,28,31,.08)"/>${ART[k] || ART.curry}</svg>`;
+
+// ---------------------------------------------------------------- the kitchens
+const D = (id, name, price, veg, a, desc, best) => ({ id, name, price, veg, art: a, desc, best: !!best });
+const RESTAURANTS = [
+  { id: "saffron", name: "Saffron Table", cuisines: "North Indian · Thali", area: "Saraswati Nagar", km: 1.2, rating: 4.5, eta: "25–30 min", mins: 30, tint: "#FBE9D7", art: "thali", veg: false, cats: ["thali", "curry", "sweet"],
+    menu: [["Thalis", [D("st1", "Veg Thali", 189, true, "thali", "Dal, two sabzis, rice, 3 phulkas, salad and a sweet.", true), D("st2", "Special Punjabi Thali", 249, true, "thali", "Paneer butter masala, dal makhani, jeera rice, 2 butter naans, raita and gulab jamun.")]],
+           ["Mains", [D("sm1", "Paneer Butter Masala", 229, true, "curry", "Soft paneer in a tomato and cashew gravy.", true), D("sm2", "Dal Makhani", 179, true, "dal", "Black lentils simmered overnight, finished with butter."), D("sm3", "Butter Chicken", 259, false, "curry", "Tandoori chicken in a smooth makhani gravy.")]],
+           ["Breads and rice", [D("sb1", "Butter Naan (2)", 70, true, "naan", "Baked in the tandoor, brushed with butter."), D("sb2", "Jeera Rice", 119, true, "rice", "Basmati tempered with cumin.")]],
+           ["Sweets and drinks", [D("sd1", "Gulab Jamun (2)", 69, true, "sweet", "Served warm."), D("sd2", "Sweet Lassi", 79, true, "lassi", "Thick curd, churned fresh.")]]] },
+  { id: "dakshin", name: "Dakshin Tiffin House", cuisines: "South Indian · Breakfast", area: "Kalyani Pada", km: 0.9, rating: 4.6, eta: "20–25 min", mins: 25, tint: "#E6F1E2", art: "dosa", veg: true, cats: ["dosa"],
+    menu: [["Dosas", [D("dd1", "Masala Dosa", 119, true, "dosa", "Crisp dosa with potato masala, sambar and two chutneys.", true), D("dd2", "Mysore Masala Dosa", 139, true, "dosa", "Spread with red chilli-garlic chutney."), D("dd3", "Ghee Podi Dosa", 129, true, "dosa", "Roasted in ghee with gunpowder podi.")]],
+           ["Tiffin", [D("dt1", "Idli Sambar (3)", 79, true, "idli", "Steamed rice cakes with sambar and coconut chutney.", true), D("dt2", "Medu Vada (2)", 69, true, "puri", "Crisp urad dal vadas."), D("dt3", "Kesari Bath", 59, true, "sweet", "Semolina sweet with saffron and cashew.")]],
+           ["Drinks", [D("dk1", "Filter Coffee", 49, true, "coffee", "Decoction coffee in a steel tumbler.")]]] },
+  { id: "nawab", name: "Nawab's Dum Biryani", cuisines: "Biryani · Mughlai", area: "Station Road", km: 2.1, rating: 4.4, eta: "30–35 min", mins: 35, tint: "#FBEFC9", art: "biryani", veg: false, cats: ["biryani"],
+    menu: [["Biryani", [D("nb1", "Hyderabadi Chicken Dum Biryani", 269, false, "biryani", "Cooked on dum with saffron and fried onions. Comes with raita and salan.", true), D("nb2", "Veg Dum Biryani", 199, true, "biryani", "Seasonal vegetables and paneer, same dum."), D("nb3", "Egg Biryani", 219, false, "biryani", "Two boiled eggs, masala rice.")]],
+           ["Starters", [D("ns1", "Chicken 65", 219, false, "fry", "Fried chicken tossed with curry leaves and chilli.")]],
+           ["Sides and sweets", [D("nx1", "Mirchi ka Salan", 69, true, "dal", "Peanut and sesame gravy with green chillies."), D("nx2", "Double ka Meetha", 89, true, "sweet", "Bread pudding with saffron milk.")]]] },
+  { id: "chowpatty", name: "Chowpatty Chaat Co.", cuisines: "Street food · Chaat", area: "Market Road", km: 0.7, rating: 4.3, eta: "20–25 min", mins: 25, tint: "#FDE5D8", art: "pav", veg: true, cats: ["chaat"],
+    menu: [["Mumbai favourites", [D("cc1", "Pav Bhaji", 139, true, "pav", "Butter bhaji with two toasted pavs.", true), D("cc2", "Vada Pav (2)", 45, true, "pav", "With dry garlic chutney and fried chilli."), D("cc3", "Chole Bhature", 159, true, "chaat", "Two bhaturas, chole, pickle and onions.")]],
+           ["Chaat", [D("ch1", "Pani Puri (6)", 49, true, "puri", "Teekha and meetha pani packed separately."), D("ch2", "Sev Puri", 69, true, "chaat", "Six puris, potato, three chutneys, sev."), D("ch3", "Dahi Puri", 79, true, "chaat", "Sweet curd over crisp puris.")]]] },
+  { id: "wok", name: "Wok & Steam", cuisines: "Chinese · Momos", area: "Link Road", km: 2.6, rating: 4.2, eta: "30–35 min", mins: 35, tint: "#E4EDF3", art: "noodles", veg: false, cats: ["noodles", "momo"],
+    menu: [["Noodles and rice", [D("wn1", "Veg Hakka Noodles", 169, true, "noodles", "Wok-tossed with cabbage, carrot and spring onion.", true), D("wn2", "Chicken Fried Rice", 199, false, "rice", "Egg, chicken and spring onion."), D("wn3", "Schezwan Noodles", 179, true, "noodles", "Hot, with house schezwan sauce.")]],
+           ["Momos and starters", [D("wm1", "Steamed Veg Momos (6)", 129, true, "momo", "With red chilli dip.", true), D("wm2", "Chilli Paneer", 219, true, "fry", "Paneer, capsicum and onion in a soy-chilli glaze."), D("wm3", "Manchow Soup", 109, true, "soup", "Topped with fried noodles.")]]] },
+  { id: "kulfi", name: "Kulfi Katta", cuisines: "Desserts · Beverages", area: "Saraswati Nagar", km: 0.5, rating: 4.7, eta: "15–20 min", mins: 20, tint: "#F1E7F3", art: "kulfi", veg: true, cats: ["sweet"],
+    menu: [["Kulfi", [D("kk1", "Malai Kulfi", 69, true, "kulfi", "Slow-reduced milk on a stick.", true), D("kk2", "Kesar Pista Kulfi", 79, true, "kulfi", "Saffron and pistachio.")]],
+           ["Sweets", [D("ks1", "Rasmalai (2)", 99, true, "lassi", "Soft chenna discs in saffron milk."), D("ks2", "Gulab Jamun (2)", 69, true, "sweet", "Served warm.")]],
+           ["Drinks", [D("kd1", "Mango Lassi", 99, true, "lassi", "Alphonso pulp and thick curd."), D("kd2", "Masala Chaas", 45, true, "lassi", "Buttermilk with roasted cumin and coriander.")]]] },
+];
+const CATS = [["thali", "Thali", "thali"], ["dosa", "Dosa", "dosa"], ["biryani", "Biryani", "biryani"], ["curry", "North Indian", "curry"], ["noodles", "Chinese", "noodles"], ["momo", "Momos", "momo"], ["chaat", "Chaat", "pav"], ["sweet", "Desserts", "sweet"]];
+const DISH = {}; RESTAURANTS.forEach(r => r.menu.forEach(([, ds]) => ds.forEach(d => { DISH[d.id] = { ...d, rid: r.id }; })));
+const REST = Object.fromEntries(RESTAURANTS.map(r => [r.id, r]));
+const FREE_ABOVE = 299, DELIVERY = 35, PLATFORM = 6;
+
+// ---------------------------------------------------------------- state
+const rupee = n => "₹" + Number(n).toLocaleString("en-IN");
+const KEY = "beige-shop-v1";
+let S = { addr: null, rid: null, q: {}, track: null, pay: "upi" };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+let acct = null, filters = { cat: null, veg: false, top: false, fast: false, q: "" }, gkOpen = false, justSaved = false;
+const cur = () => acct.orders.find(o => o.display_id === S.addr) || acct.orders[0];
+const area = o => o.address_text.split(",").slice(-1)[0].trim();
+const lines = () => Object.entries(S.q).filter(([id, n]) => n > 0 && DISH[id]).map(([id, n]) => ({ ...DISH[id], n }));
+const count = () => lines().reduce((a, l) => a + l.n, 0);
+const bill = () => {
+  const items = lines().reduce((a, l) => a + l.n * l.price, 0);
+  const delivery = items >= FREE_ABOVE || !items ? 0 : DELIVERY, tax = Math.round(items * .05);
+  return { items, delivery, tax, platform: items ? PLATFORM : 0, total: items + delivery + tax + (items ? PLATFORM : 0) };
+};
+function setQty(id, n) {
+  const d = DISH[id]; if (!d) return;
+  if (S.rid && S.rid !== d.rid && count() > 0) {
+    if (!confirm(`Your cart has items from ${REST[S.rid].name}. Start a new cart with ${REST[d.rid].name}?`)) return;
+    S.q = {};
+  }
+  S.rid = d.rid; if (n <= 0) delete S.q[id]; else S.q[id] = Math.min(n, 20);
+  if (!count()) S.rid = null;
+  save(); paintCart();
+}
+
+// ---------------------------------------------------------------- routing
+function go(v, id, replace) {
+  const u = new URL(location.href); u.search = v === "home" ? "" : "?v=" + v + (id ? "&id=" + encodeURIComponent(id) : "");
+  history[replace ? "replaceState" : "pushState"]({}, "", u); render(); scrollTo(0, 0);
+}
+addEventListener("popstate", render);
+function render() {
+  const p = new URLSearchParams(location.search), v = p.get("v") || "home";
+  $("#floating").innerHTML = "";
+  if (v === "rest" && REST[p.get("id")]) return viewRest(REST[p.get("id")]);
+  if (v === "checkout") return count() ? viewCheckout() : go("home", null, true);
+  if (v === "track" && S.track) return viewTrack();
+  viewHome();
+}
+
+// ---------------------------------------------------------------- header
+function paintHead() {
+  const o = cur();
+  $("#locLabel").textContent = o.address_label || "Home"; $("#locText").textContent = o.address_text;
+  $("#me").textContent = acct.orders[0].customer_name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  $("#locMenu").innerHTML = "<h3>Saved addresses</h3>" + acct.orders.map(a => `<button type="button" role="menuitemradio" aria-checked="${a.display_id === o.display_id}" data-addr="${esc(a.display_id)}">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="margin-top:3px"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    <div><b>${esc(a.address_label || "Home")}</b><small>${esc(a.address_text)}</small><small>${a.has_route ? "Directions for riders saved" : "No directions for riders yet"}</small></div>
+    ${a.display_id === o.display_id ? '<svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>' : ""}</button>`).join("");
+}
+function paintCart() {
+  const n = count(); $("#cartN").textContent = n; $("#cartN").classList.toggle("hidden", !n);
+  const v = new URLSearchParams(location.search).get("v");
+  if (v === "rest") { $$("[data-dish]").forEach(el => { el.innerHTML = stepper(el.dataset.dish); }); paintBar(); }
+  if (v === "checkout") { if (!n) return go("home", null, true); paintCheckout(); }
+}
+function paintBar() {
+  const n = count(), b = bill();
+  $("#floating").innerHTML = n ? `<button class="cartbar" type="button" id="toCart"><span>${n} item${n > 1 ? "s" : ""} · ${rupee(b.items)}<small>${esc(REST[S.rid].name)}</small></span><span>View cart <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg></span></button>` : "";
+}
+$("#locBtn").onclick = e => { e.stopPropagation(); const m = $("#locMenu"); m.classList.toggle("hidden"); $("#locBtn").setAttribute("aria-expanded", String(!m.classList.contains("hidden"))); };
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-addr]");
+  if (a) { S.addr = a.dataset.addr; save(); gkOpen = false; justSaved = false; paintHead(); render(); }
+  if (!e.target.closest("#locMenu") || a) { $("#locMenu").classList.add("hidden"); $("#locBtn").setAttribute("aria-expanded", "false"); }
+});
+$("#logo").onclick = () => go("home");
+$("#cartBtn").onclick = () => count() ? go("checkout") : S.track ? go("track") : toast("Your cart is empty");
+$("#q").oninput = e => { filters.q = e.target.value.trim().toLowerCase(); if ((new URLSearchParams(location.search).get("v") || "home") !== "home") go("home"); else paintGrid(); };
+
+// ---------------------------------------------------------------- home
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 17.3 6.2 3.7-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.4 14l-1.6 7z"/></svg>';
+function viewHome() {
+  const o = cur(), first = acct.orders[0].customer_name.split(" ")[0];
+  $("#view").innerHTML = `
+    ${S.track ? `<div class="panel" style="margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${trackOrder().status === "delivered" ? "Your last order was delivered" : "Your order is on the way"}</b><div class="muted" style="font-size:14.5px">${esc(trackOrder().restaurant)} · ${esc(trackOrder().items)}</div></div><button class="btn2" type="button" data-go="track">${trackOrder().status === "delivered" ? "View order" : "Track order"}</button></div>` : ""}
+    <div class="promo">
+      <div class="a"><h3>Tell your rider the way once.</h3><p>Save directions to your door at checkout. Every rider after that hears them at your gate, with no calls.</p><div class="art">${art("thali")}</div></div>
+      <div class="b"><h3>Free delivery above ${rupee(FREE_ABOVE)}</h3><p>On every kitchen near ${esc(area(o))}, all day.</p><div class="art">${art("biryani")}</div></div>
+    </div>
+    <h2 class="sec">${esc(first)}, what's on your mind?</h2>
+    <div class="cats" id="cats">${CATS.map(([k, label, a]) => `<button class="cat" type="button" data-cat="${k}" aria-pressed="${filters.cat === k}"><span class="ph">${art(a)}</span>${label}</button>`).join("")}</div>
+    <h2 class="sec">Restaurants delivering to ${esc(area(o))}</h2>
+    <div class="chips">
+      <button class="chip" type="button" data-f="veg" aria-pressed="${filters.veg}"><span class="vm" aria-hidden="true"></span> Pure veg</button>
+      <button class="chip" type="button" data-f="top" aria-pressed="${filters.top}">Rated 4.4+</button>
+      <button class="chip" type="button" data-f="fast" aria-pressed="${filters.fast}">Under 30 min</button>
+    </div>
+    <div class="grid" id="grid"></div>`;
+  paintGrid();
+}
+function paintGrid() {
+  const g = $("#grid"); if (!g) return;
+  const q = filters.q;
+  const list = RESTAURANTS.filter(r => (!filters.cat || r.cats.includes(filters.cat)) && (!filters.veg || r.veg) && (!filters.top || r.rating >= 4.4) && (!filters.fast || r.mins < 30)
+    && (!q || (r.name + " " + r.cuisines).toLowerCase().includes(q) || r.menu.some(([, ds]) => ds.some(d => d.name.toLowerCase().includes(q)))));
+  g.innerHTML = list.length ? list.map(r => `<button class="rcard" type="button" data-rest="${r.id}">
+      <div class="cover" style="background:${r.tint}">${art(r.art)}<span class="offer">Free delivery above ${rupee(FREE_ABOVE)}</span><span class="eta">${r.eta}</span></div>
+      <div class="row1"><h3>${esc(r.name)}</h3><span class="rate">${r.rating.toFixed(1)} ${STAR}</span></div>
+      <p><span>${esc(r.cuisines)}</span><span>${r.km} km</span></p><p><span>${esc(r.area)}</span></p></button>`).join("")
+    : `<div class="empty" style="grid-column:1/-1">No kitchen matches that. Clear a filter or search for something else.</div>`;
+}
+
+// ---------------------------------------------------------------- restaurant
+const stepper = id => { const n = S.q[id] || 0; return n ? `<div class="qty" role="group" aria-label="Quantity"><button type="button" data-dec="${id}" aria-label="Remove one">−</button><span>${n}</span><button type="button" data-inc="${id}" aria-label="Add one">+</button></div>` : `<button class="add" type="button" data-inc="${id}">ADD</button>`; };
+function viewRest(r) {
+  $("#view").innerHTML = `<button class="back" type="button" data-go="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg> All restaurants</button>
+    <div class="rhead"><div class="cover" style="background:${r.tint}">${art(r.art)}</div><div style="min-width:0"><h1>${esc(r.name)}</h1><div class="muted">${esc(r.cuisines)}</div>
+      <div class="meta"><span class="rate">${r.rating.toFixed(1)} ${STAR}</span><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg>${r.eta}</b><span>${esc(r.area)} · ${r.km} km</span></div></div></div>
+    <div class="menu">${r.menu.map(([sec, ds]) => `<h2 class="sec">${esc(sec)}</h2>${ds.map(d => `<div class="dish"><div style="min-width:0"><span class="vm ${d.veg ? "" : "nv"}" role="img" aria-label="${d.veg ? "Vegetarian" : "Non-vegetarian"}"></span>${d.best ? '<span class="best">Bestseller</span>' : ""}
+        <h4>${esc(d.name)}</h4><div class="price">${rupee(d.price)}</div><p class="desc">${esc(d.desc)}</p></div>
+        <div class="pic"><div class="ph" style="background:${r.tint}">${art(d.art)}</div><div data-dish="${d.id}">${stepper(d.id)}</div></div></div>`).join("")}`).join("")}</div><div style="height:90px"></div>`;
+  paintBar();
+}
+
+// ---------------------------------------------------------------- checkout
+function viewCheckout() {
+  const o = cur(); gkOpen = gkOpen || !o.has_route || justSaved;
+  $("#view").innerHTML = `<button class="back" type="button" data-go="rest" data-id="${esc(S.rid)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg> ${esc(REST[S.rid].name)}</button>
+    <h1 class="page" style="margin-top:6px">Checkout</h1>
+    <div class="co"><div>
+      <section class="panel" aria-labelledby="h-addr"><h2 id="h-addr"><span class="stepno ok">1</span>Delivery address</h2>
+        <div class="addrrow"><div class="grow"><b>${esc(o.address_label || "Home")}</b><p>${esc(o.customer_name)} · ${esc(o.address_text)}</p></div><button class="link" type="button" id="chAddr">Change</button></div></section>
+      <section class="panel" aria-labelledby="h-gk" id="gkPanel"></section>
+      <section class="panel" aria-labelledby="h-items"><h2 id="h-items"><span class="stepno">3</span>Your order from ${esc(REST[S.rid].name)}</h2><div id="items" style="margin-top:8px"></div>
+        <button class="link" type="button" data-go="rest" data-id="${esc(S.rid)}" style="margin-top:6px">+ Add more items</button></section>
+    </div>
+    <aside class="right">
+      <section class="panel bill" aria-labelledby="h-bill"><h2 id="h-bill">Bill details</h2><dl id="bill"></dl></section>
+      <section class="panel pay" aria-labelledby="h-pay"><h2 id="h-pay">Pay on delivery</h2>
+        <label><input type="radio" name="pay" value="upi" ${S.pay !== "cash" ? "checked" : ""}><span>UPI at the door<small>Scan the rider's QR code when your order arrives</small></span></label>
+        <label><input type="radio" name="pay" value="cash" ${S.pay === "cash" ? "checked" : ""}><span>Cash<small>Please keep change ready</small></span></label></section>
+      <div class="placebar"><button class="place" type="button" id="place"><span>Place order</span><span id="placeTot"></span></button><p class="nudge" id="nudge"></p></div>
+    </aside></div>`;
+  paintGk(); paintCheckout();
+}
+function paintCheckout() {
+  const b = bill();
+  $("#items").innerHTML = lines().map(l => `<div class="item"><span class="vm ${l.veg ? "" : "nv"}" aria-hidden="true"></span><span class="nm">${esc(l.name)}</span>
+    <span class="q" role="group" aria-label="Quantity of ${esc(l.name)}"><button type="button" data-dec="${l.id}" aria-label="Remove one">−</button><span>${l.n}</span><button type="button" data-inc="${l.id}" aria-label="Add one">+</button></span><span class="pr">${rupee(l.n * l.price)}</span></div>`).join("");
+  $("#bill").innerHTML = `<dt>Item total</dt><dd>${rupee(b.items)}</dd>
+    <dt>Delivery fee${b.delivery ? ` <small>(free above ${rupee(FREE_ABOVE)})</small>` : ""}</dt><dd class="${b.delivery ? "" : "free"}">${b.delivery ? rupee(b.delivery) : "Free"}</dd>
+    <dt>Platform fee</dt><dd>${rupee(b.platform)}</dd><dt>GST and restaurant charges</dt><dd>${rupee(b.tax)}</dd>
+    <dt class="tot">To pay</dt><dd class="tot">${rupee(b.total)}</dd>`;
+  $("#placeTot").textContent = rupee(b.total);
+  $("#nudge").textContent = cur().has_route ? "Your rider will hear your saved directions at the gate." : "No directions yet. You can still order; your rider may call you for the way.";
+}
+function paintGk() {
+  const o = cur(), el = $("#gkPanel"); if (!el) return;
+  const head = `<h2 id="h-gk"><span class="stepno ${o.has_route ? "ok" : ""}">2</span>Directions to your door</h2>`;
+  if (o.has_route && !gkOpen) {
+    el.innerHTML = head + `<div class="saved"><span class="tick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span><div><b>Saved for ${esc(o.address_label || "Home")}</b><span>Your rider hears these at the gate. Nothing to repeat.</span></div><button class="link" type="button" id="gkToggle">View or edit</button></div>`;
+  } else {
+    el.innerHTML = head + `<p class="sub">${o.has_route ? "These are saved to this address and used for every order." : "Riders usually call from the main road. Say the way once, as you would on the phone. We save it to this address for every order."}</p>
+      <div class="gk"><iframe id="gkFrame" title="Directions to your door" allow="microphone; autoplay" src="/embed/customer?in=checkout#aid=${encodeURIComponent(o.address_id)}&t=${encodeURIComponent(o.owner_token)}"></iframe></div>
+      <p class="gkby">Directions by GharKidhar · only the rider on your order can hear them, until it's delivered.${o.has_route ? ' <button class="link" type="button" id="gkToggle" style="font-size:12.5px">Hide</button>' : ""}</p>`;
+    fitFrame($("#gkFrame"));
+  }
+}
+// The directions view is our own page on the same site: size the frame to its content.
+function fitFrame(f) {
+  if (!f) return;
+  f.addEventListener("load", () => {
+    try {
+      const doc = f.contentDocument, app = doc.getElementById("app") || doc.body;
+      const fit = () => { f.style.height = Math.max(220, Math.ceil(app.getBoundingClientRect().height) + 28) + "px"; };
+      new ResizeObserver(fit).observe(app); fit();
+    } catch { f.style.height = "640px"; }
+  });
+}
+addEventListener("message", async e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== "gk-saved") return;
+  const had = cur().has_route;
+  try { acct = await api("/api/gk/demo"); } catch { return; }
+  paintHead();
+  if (cur().has_route && !had) { justSaved = true; toast(`Directions saved to ${cur().address_label || "Home"}`); }
+  const h = $("#h-gk span"); if (h) h.classList.toggle("ok", cur().has_route);
+  if ($("#nudge")) paintCheckout();
+});
+
+async function place() {
+  const b = $("#place"), o = cur(), t = bill();
+  b.disabled = true; b.firstElementChild.textContent = "Placing your order…";
+  try {
+    acct = await api(`/api/gk/demo/orders/${encodeURIComponent(o.display_id)}/place`, { method: "POST", json: { restaurant: REST[S.rid].name, items: lines().map(l => `${l.n} × ${l.name}`).join(", ").slice(0, 200), total: t.total } });
+    S.track = o.display_id; S.q = {}; S.rid = null; gkOpen = false; justSaved = false; save(); paintHead(); paintCart(); go("track");
+  } catch (err) { b.disabled = false; b.firstElementChild.textContent = "Place order"; toast(err.message || "Could not place the order. Try again."); }
+}
+
+// ---------------------------------------------------------------- tracking
+const trackOrder = () => acct.orders.find(o => o.display_id === S.track) || acct.orders[0];
+let trackTimer = null;
+function viewTrack(lite) {
+  const o = trackOrder(), done = o.status === "delivered";
+  const placed = o.placed_at ? new Date(o.placed_at) : new Date(), secs = (Date.now() - placed) / 1000;
+  const stage = done ? 4 : secs < 6 ? 0 : secs < 18 ? 1 : 2;
+  const by = new Date(placed.getTime() + 30 * 60000).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const first = (o.rider_name || "Your rider").split(" ")[0];
+  const names = ["Order confirmed", "Being prepared", "On the way", "Delivered"];
+  const title = done ? "Delivered. Enjoy your meal!" : stage === 0 ? "Order confirmed" : stage === 1 ? `${esc(o.restaurant)} is preparing your order` : `${esc(first)} is on the way`;
+  const heroHtml = `<div><h1>${title}</h1><p>Order #${esc(o.display_id)} · ${esc(o.restaurant)} · ${esc(o.items)}</p></div>${done ? "" : `<div class="by"><p>Arriving by</p><b>${by}</b></div>`}`;
+  const statusHtml = `<h2>Order status</h2><ol class="stages">${names.map((n, i) => `<li class="${done || i < stage ? "on" : i === stage ? "now" : ""}">${n}</li>`).join("")}</ol>
+        <div class="who"><span class="av">${esc((o.rider_name || "R").split(" ").map(w => w[0]).join("").slice(0, 2))}</span><div><b>${esc(o.rider_name || "Delivery partner")}</b><span>Delivery partner · ${done ? "delivered your order" : stage < 2 ? "assigned to your order" : `heading to ${esc(o.address_label || "Home")}`}</span></div></div>`;
+  if (lite) {
+    if (!$("#trHero")) return;                        // the user has left tracking
+    if ($("#trHero").dataset.h !== heroHtml) { $("#trHero").innerHTML = heroHtml; $("#trHero").dataset.h = heroHtml; }
+    if ($("#trStatus").dataset.h !== statusHtml) { $("#trStatus").innerHTML = statusHtml; $("#trStatus").dataset.h = statusHtml; }
+    return;
+  }
+  $("#view").innerHTML = `
+    <div class="hero ${done ? "done" : ""}" id="trHero">${heroHtml}</div>
+    <div class="co" style="margin-top:18px"><div>
+      <section class="panel" id="trStatus" role="status">${statusHtml}</section>
+      <section class="panel"><h2>Directions to your door</h2><p class="sub" style="margin-left:0">${o.has_route ? `${esc(first)} hears these at your gate. A question about a place you didn't mention shows up here.` : "You haven't added directions for this address. Add them now and your rider gets them right away."}</p>
+        <div class="gk"><iframe id="gkFrame" title="Directions to your door" allow="microphone; autoplay" src="/embed/customer?in=checkout#aid=${encodeURIComponent(o.address_id)}&t=${encodeURIComponent(o.owner_token)}"></iframe></div></section>
+    </div>
+    <aside class="right">
+      ${done ? "" : `<section class="panel"><h2>Beige Partner app</h2><div class="qr"><img alt="QR code that opens this order in the Beige Partner app" src="/api/gk/demo/qr?order=${encodeURIComponent(o.display_id)}&k=${encodeURIComponent(o.rider_token.slice(-6))}">
+        <div><p>See this order as ${esc(first)} does. Scan with a phone, or open it here.</p><a class="btn2" target="_blank" rel="noopener" href="/partner#oid=${encodeURIComponent(o.order_id)}&t=${encodeURIComponent(o.rider_token)}">Open rider app</a></div></div></section>`}
+      <section class="panel bill"><h2>Order summary</h2><dl><dt>${esc(o.items)}</dt><dd></dd><dt>Delivering to</dt><dd>${esc(o.address_label || "Home")}</dd><dt class="tot">${done ? "Paid" : "To pay at the door"}</dt><dd class="tot">${o.total != null ? rupee(o.total) : ""}</dd></dl></section>
+      <button class="btn2 ghost" type="button" data-go="home" style="width:100%;justify-content:center">${done ? "Order again" : "Back to restaurants"}</button>
+    </aside></div>`;
+  fitFrame($("#gkFrame"));
+  clearInterval(trackTimer);
+  const sig = () => { const x = trackOrder(); return [x.status, x.has_route, x.rider_token].join("|"); };
+  let last = sig(), n = 0;
+  trackTimer = setInterval(async () => {
+    if (new URLSearchParams(location.search).get("v") !== "track") return clearInterval(trackTimer);
+    if (document.hidden) return;
+    if (++n % 2 === 0) { try { acct = await api("/api/gk/demo"); } catch { } }
+    if (new URLSearchParams(location.search).get("v") !== "track") return clearInterval(trackTimer);   // left while that was loading
+    const now = sig();
+    if (now !== last) { last = now; paintHead(); viewTrack(); } else viewTrack(true);
+  }, 2500);
+}
+
+// ---------------------------------------------------------------- clicks
+$("#view").addEventListener("click", e => {
+  const t = e.target.closest("button, a"); if (!t) return;
+  if (t.dataset.rest) return go("rest", t.dataset.rest);
+  if (t.dataset.go) return go(t.dataset.go, t.dataset.id);
+  if (t.dataset.inc) return setQty(t.dataset.inc, (S.q[t.dataset.inc] || 0) + 1);
+  if (t.dataset.dec) return setQty(t.dataset.dec, (S.q[t.dataset.dec] || 0) - 1);
+  if (t.dataset.cat) { filters.cat = filters.cat === t.dataset.cat ? null : t.dataset.cat; $$("#cats .cat").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.cat === filters.cat))); return paintGrid(); }
+  if (t.dataset.f) { filters[t.dataset.f] = !filters[t.dataset.f]; t.setAttribute("aria-pressed", String(filters[t.dataset.f])); return paintGrid(); }
+  if (t.id === "gkToggle") { gkOpen = !gkOpen; if (!gkOpen) justSaved = false; return paintGk(); }
+  if (t.id === "chAddr") { e.stopPropagation(); $("#locMenu").classList.remove("hidden"); scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (t.id === "place") return place();
+});
+$("#view").addEventListener("change", e => { if (e.target.name === "pay") { S.pay = e.target.value; save(); } });
+$("#floating").addEventListener("click", e => { if (e.target.closest("#toCart")) go("checkout"); });
+
+(async () => {
+  try { acct = await api("/api/gk/demo"); }
+  catch (e) { $("#view").innerHTML = `<div class="empty">Beige couldn't load right now. ${esc(e.message || "")} Refresh to try again.</div>`; return; }
+  if (!acct.orders.some(o => o.display_id === S.addr)) S.addr = acct.orders[0].display_id;
+  if (S.track && !acct.orders.some(o => o.display_id === S.track && o.placed_at)) S.track = null;
+  if (S.rid && !REST[S.rid]) { S.rid = null; S.q = {}; }
+  save(); paintHead(); paintCart(); render();
+})();
+</script>
+</body>
+</html>

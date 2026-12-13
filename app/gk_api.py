@@ -561,6 +561,8 @@ async def _demo_payload(sb: dict) -> dict:
         o = await get_doc(f"gk/orders/{sb['orders'][base_oid]}")
         a = await get_doc(f"gk/addresses/{o['address_id']}")
         orders.append({"order_id": o["id"], "display_id": o.get("display_id") or base_oid, "items": o["items"],
+                       "restaurant": o.get("restaurant", ""), "total": o.get("total"), "placed_at": o.get("placed_at"),
+                       "rider_name": o.get("rider_name", ""), "address_label": a.get("label", ""),
                        "address_id": a["id"], "address_text": a["address_text"], "customer_name": a["customer_name"],
                        "owner_token": a["owner_token"], "rider_token": o["rider_token"],
                        "has_route": bool(a.get("published")), "status": o.get("status", "active"),
@@ -631,6 +633,47 @@ async def demo_order_action(display_id: str, body: OrderAct, request: Request, r
             order.update({"rider_token": secrets.token_urlsafe(24), "status": "active", "delivered_at": None, "session": None})
             if sb.get("stage"):
                 guard.stage_tags.add(guard.tag(order["rider_token"]))
+        await save_doc(f"gk/orders/{oid}", order)
+    _set_cookie(response, request, sb["id"], sb.get("stage", False))
+    return await _demo_payload(sb)
+
+
+class PlaceIn(BaseModel):
+    restaurant: str = Field(..., min_length=1, max_length=60)
+    items: str = Field(..., min_length=1, max_length=200)
+    total: int = Field(..., ge=0, le=200000)
+
+
+def _plain(s: str) -> str:
+    """One line of ordinary text: what a cart sends for a restaurant name or an item list."""
+    return re.sub(r"[\x00-\x1f<>]", " ", s).strip()
+
+
+@router.post("/demo/orders/{display_id}/place")
+async def demo_order_place(display_id: str, body: PlaceIn, request: Request, response: Response):
+    """The ordering site's "Place order": a new delivery to this address, for THIS visitor
+    only. The address keeps its saved directions; the order gets what was bought and,
+    if an earlier delivery used the rider link, a fresh link (same rule as reopen)."""
+    _same_site(request)
+    sb = await _my_sandbox(request)
+    if not sb or display_id not in sb.get("orders", {}):
+        raise HTTPException(404, "No such order")
+    restaurant, items = _plain(body.restaurant), _plain(body.items)
+    if not restaurant or not items:
+        raise HTTPException(422, "Nothing to order")
+    oid = sb["orders"][display_id]
+    async with _lock(oid):
+        order = await _order(oid)
+        # Any earlier order on this address had its own rider link: a new order never
+        # reuses it, even if that rider only opened the order and asked nothing (review, 13 Dec).
+        if order.get("status") == "delivered" or order.get("session") or order.get("placed_at"):
+            order.setdefault("old_riders", []).append({"tag": guard.tag(order["rider_token"]), "why": "delivered", "at": _now()})
+            order["old_riders"] = order["old_riders"][-10:]
+            order.update({"rider_token": secrets.token_urlsafe(24), "session": None})
+            if sb.get("stage"):
+                guard.stage_tags.add(guard.tag(order["rider_token"]))
+        order.update({"status": "active", "delivered_at": None, "restaurant": restaurant, "items": items,
+                      "total": body.total, "placed_at": _now()})
         await save_doc(f"gk/orders/{oid}", order)
     _set_cookie(response, request, sb["id"], sb.get("stage", False))
     return await _demo_payload(sb)
@@ -748,7 +791,7 @@ async def demo_qr(request: Request, order: str):
         raise HTTPException(404, "Open the demo first")
     o = await get_doc(f"gk/orders/{sb['orders'][order]}")
     base = config.APP_URL or _public_base(request)
-    url = f"{base}/embed/rider#oid={o['id']}&t={o['rider_token']}"
+    url = f"{base}/partner#oid={o['id']}&t={o['rider_token']}"
     import io
     import qrcode
     import qrcode.image.svg
@@ -893,9 +936,8 @@ async def make_draft(aid: str, body: DraftIn, request: Request):
             STATUS["language_model"] = ""
         except ai.AIError as e:
             STATUS["language_model"] = str(e)[:120]
-            msg = ("Automatic reading is off: GROQ_API_KEY is not set. Add the steps by typing them below."
-                   if not config.GROQ_API_KEY else
-                   "Couldn't read the directions automatically right now. Add the steps by typing them below.")
+            # No key names on the customer's screen (user test, 13 Dec); /api/health says which part is off.
+            msg = "We can't turn directions into steps automatically right now. Add them one step at a time below."
             return {"ok": False, "manual": True, "error": msg,
                     "address": address_view(addr)}
         route = suggest_positions(addr, route)
@@ -1580,7 +1622,7 @@ async def get_order(oid: str, request: Request):
     order = await _order(oid)
     _rider(order, request)
     addr = await _address(order["address_id"])
-    return {"order": {k: order.get(k) for k in ("id", "items", "partner")} | {"display_id": order.get("display_id") or order["id"],
+    return {"order": {k: order.get(k) for k in ("id", "items", "partner", "restaurant", "total", "rider_name")} | {"display_id": order.get("display_id") or order["id"],
                                                                          "status": order.get("status", "active")},
             "address": {k: addr.get(k) for k in ("label", "address_text", "customer_name")},
             "route": rider_route_view(addr.get("published")),
@@ -1868,6 +1910,21 @@ async def end_guidance(oid: str, request: Request):
             s.update({"ended": True, "ended_reason": "rider_ended", "pending": None})
         await save_doc(f"gk/orders/{oid}", order)
     return {"ok": True, "session": session_view(s)}
+
+
+@router.post("/orders/{oid}/delivered")
+async def rider_delivered(oid: str, request: Request):
+    """The rider's app marks the order delivered. From then on this rider link is closed
+    (B2): the customer's directions don't stay on the rider's phone."""
+    async with _lock(oid):
+        order = await _order(oid)
+        _rider(order, request)
+        if order.get("status") != "delivered":
+            order.update({"status": "delivered", "delivered_at": _now()})
+            if order.get("session"):
+                order["session"].update({"ended": True, "ended_reason": "delivered", "pending": None})
+            await save_doc(f"gk/orders/{oid}", order)
+    return {"ok": True, "status": "delivered"}
 
 
 @router.get("/orders/{oid}/audio")

@@ -327,7 +327,19 @@ def _float(v: Optional[str]) -> Optional[float]:
 
 @app.get("/", include_in_schema=False)
 async def page_home():
-    # GharKidhar demo host (fictional delivery app with customer + rider views)
+    # The customer's food-ordering site (fictional "Beige"); directions are part of checkout.
+    return FileResponse(STATIC / "gk" / "shop.html")
+
+
+@app.get("/partner", include_in_schema=False)
+async def page_partner():
+    # The rider's delivery app; "Ask the way" opens the GharKidhar rider view for that order.
+    return FileResponse(STATIC / "gk" / "partner.html")
+
+
+@app.get("/host", include_in_schema=False)
+async def page_host():
+    # Presenter page: customer and rider views side by side, "Why this reply?", stage tools.
     return FileResponse(STATIC / "gk" / "host.html")
 
 

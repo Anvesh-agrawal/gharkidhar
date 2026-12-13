@@ -148,6 +148,8 @@ RULES = [
     ("POST", r"^/api/gk/addresses/[^/]+/draft/segments/[^/]+/hours$", "edit", 20, 60),
     ("POST", r"^/api/gk/addresses/[^/]+/landmarks/[^/]+/gone$", "edit", 20, 60),
     ("POST", r"^/api/gk/demo/orders/[^/]+$", "demoact", 0, 20),
+    ("POST", r"^/api/gk/demo/orders/[^/]+/place$", "demoact", 0, 20),
+    ("POST", r"^/api/gk/orders/[^/]+/delivered$", "handoff", 6, 12),
     ("POST", r"^/api/gk/demo/clock$", "demoact", 0, 20),
     ("GET", r"^/api/gk/addresses/[^/]+/live$", "poll", 60, 120),
     ("POST", r"^/api/gk/orders/[^/]+/interrupt$", "interrupt", 20, 40),

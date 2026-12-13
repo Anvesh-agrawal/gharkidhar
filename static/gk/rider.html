@@ -10,7 +10,11 @@
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
   body { padding-bottom: calc(166px + env(safe-area-inset-bottom)); }
-  body.typing { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+  body.typing { padding-bottom: calc(232px + env(safe-area-inset-bottom)); }
+  /* Voice input off: the bar is [Repeat] [type here] [Send]; no mic, no floating box. */
+  body.novoice, body.novoice.typing { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  body.novoice .hfrow, body.novoice #mic, body.novoice #typeBtn { display: none; }
+  body.novoice .typebox { flex: 1; min-width: 0; margin: 0; }
   .wrap { max-width: 520px; padding: 12px 14px 24px; }
 
   /* ---- header: who you're delivering to (rider-app style) ---- */
@@ -62,6 +66,8 @@
   .big:lang(mr), .big.dv { line-height: 1.42; }   /* Devanagari needs room for matras */
   .big.calm { font-size: 21px; font-weight: 600; line-height: 1.4; }   /* waiting, not an error */
   .sub { font-size: 15.5px; color: var(--ink-2); margin: 10px 0 0; }
+  .langnote { display: flex; gap: 7px; align-items: flex-start; margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+  .langnote .icon { width: 16px; height: 16px; flex: none; margin-top: 2px; }
   .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
   .opts button { min-height: 64px; border: 0; background: var(--brand-soft); box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--ink);
     border-radius: 16px; font-weight: 700; font-size: 17px; cursor: pointer; padding: 8px 12px; text-align: center; }
@@ -183,10 +189,12 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .level { position: absolute; left: 20px; right: 20px; bottom: 7px; height: 4px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
   .level i { display: block; height: 100%; width: 0; background: #fff; }
-  .typebox { position: fixed; left: 0; right: 0; bottom: calc(138px + env(safe-area-inset-bottom)); z-index: 9; padding: 0 12px; }
-  .typebox .in { max-width: 496px; margin: 0 auto; display: flex; gap: 8px; background: var(--card); border-radius: 999px; padding: 6px 6px 6px 8px;
-    box-shadow: 0 10px 30px rgba(27,28,31,.16); border: 1px solid var(--line); }
-  .typebox input[type=text] { border-radius: 999px; min-height: 46px; box-shadow: none; background: var(--card-2); }
+  /* The typing row sits inside the bottom bar, above the mic row. It used to float over the
+     page and, at 360 px, covered the middle of a landmark button (user test, 13 Dec). */
+  .typebox { max-width: 496px; margin: 0 auto 8px; }
+  .typebox .in { max-width: none; margin: 0; display: flex; gap: 8px; background: var(--card-2); border-radius: 999px; padding: 5px 5px 5px 6px; }
+  .typebox input[type=text] { min-width: 0; }
+  .typebox input[type=text] { border-radius: 999px; min-height: 46px; box-shadow: none; background: var(--card); }
   .typebox .btn { flex: none; white-space: nowrap; border-radius: 999px; }
   /* hands-free switch, above the bar on the right */
   .hfrow { max-width: 496px; margin: -2px auto 6px; display: flex; justify-content: flex-end; gap: 8px; }
@@ -245,6 +253,7 @@
     <ol class="arrows hidden" id="arrows" role="img"></ol>
     <p class="big" id="bigText" aria-live="polite"></p>
     <p class="sub" id="subText"></p>
+    <p class="langnote hidden" id="langNote"></p>
     <div class="opts" id="opts"></div>
     <div class="recov" id="recov"></div>
     <div class="handoff hidden" id="handoffBox" role="status"></div>
@@ -270,12 +279,12 @@
   <p class="note" id="dest"></p>
 </main>
 
-<div class="typebox hidden" id="typebox">
-  <form class="in" id="typeForm"><label for="typeText" class="sr-only">Type what you can see</label>
-    <input type="text" id="typeText" autocomplete="off" maxlength="300" placeholder="Jo dikh raha hai, likhiye…"><button class="btn small" type="submit">Send</button></form>
-</div>
 <nav class="bar" aria-label="Voice controls">
   <div class="sheetbar">
+    <div class="typebox hidden" id="typebox">
+      <form class="in" id="typeForm"><label for="typeText" class="sr-only">Type what you can see</label>
+        <input type="text" id="typeText" autocomplete="off" maxlength="300" placeholder="Jo dikh raha hai, likhiye…"><button class="btn small" type="submit">Send</button></form>
+    </div>
     <div class="hfrow"><button class="hf" id="hfBtn" type="button" aria-pressed="false"><span id="hfLbl">Hands-free</span><span class="sw" aria-hidden="true"></span></button></div>
     <div class="in">
       <button class="barbtn" id="replayBtn" type="button" aria-label="Repeat the last step"></button>
@@ -318,6 +327,7 @@ const UI = {
         hfGo: "Shuru karo", hfCancel: "Rehne do", arrivedSub: "Directions khatam. Apne app mein delivered mark kijiye.", stepsLeft: n => n === 1 ? "Aakhri step" : `${n} step baaki`,
         turn: { left: "Left", right: "Right", straight: "Seedha", uturn: "Ulta mudo" }, turnThen: "phir",
         slowNet: "Network slow hai. Jawab aa raha hai. Neeche apni jagah tap karke bhi bata sakte hain.",
+        ownWords: "",
         trust: (w, n) => `Customer ki apni batayi directions · ${w} save ki` + (n ? ` · ${n} baar ghar tak pahunche` : ""),
         ago: { now: "abhi", m: n => `${n} min pehle`, h: n => `${n} ghante pehle`, d: n => n === 1 ? "kal" : `${n} din pehle` } },
   mr: { speak: "जागा सांगा", listening: "पाठवा", thinking: "शोधतोय…", speaking: "थांबवा",
@@ -334,6 +344,7 @@ const UI = {
         hfGo: "सुरू करा", hfCancel: "राहू द्या", arrivedSub: "दिशा संपल्या. तुमच्या अ‍ॅपमध्ये डिलिव्हर्ड मार्क करा.", stepsLeft: n => n === 1 ? "शेवटची पायरी" : `${n} पायऱ्या बाकी`,
         turn: { left: "डावीकडे", right: "उजवीकडे", straight: "सरळ", uturn: "मागे वळा" }, turnThen: "मग",
         slowNet: "नेटवर्क हळू आहे. उत्तर येत आहे. खाली तुमची जागा टॅप करूनही सांगू शकता.",
+        ownWords: "ही पायरी ग्राहकाच्या स्वतःच्या शब्दांत (हिंदी) आहे. मराठीत सेव्ह केलेली नाही.",
         trust: (w, n) => `ग्राहकाने स्वतः सांगितलेल्या दिशा · ${w} सेव्ह केल्या` + (n ? ` · ${n} वेळा घरापर्यंत पोहोचले` : ""),
         ago: { now: "आत्ताच", m: n => `${n} मिनिटांपूर्वी`, h: n => `${n} तासांपूर्वी`, d: n => n === 1 ? "काल" : `${n} दिवसांपूर्वी` } },
   en: { speak: "Say a landmark", listening: "Tap to send", thinking: "Finding step…", speaking: "Stop",
@@ -350,6 +361,7 @@ const UI = {
         hfGo: "Turn on", hfCancel: "Not now", arrivedSub: "Directions ended. Mark it delivered in your app.", stepsLeft: n => n === 1 ? "Last step" : `${n} steps left`,
         turn: { left: "Left", right: "Right", straight: "Straight", uturn: "U-turn" }, turnThen: "then",
         slowNet: "Slow network. The reply is on its way. You can also tap your place below.",
+        ownWords: "This step is in the customer's own words (Hindi). No English version is saved.",
         trust: (w, n) => `Confirmed by the customer · saved ${w}` + (n ? ` · reached the door ${n}×` : ""),
         ago: { now: "just now", m: n => `${n} min ago`, h: n => `${n} h ago`, d: n => n === 1 ? "yesterday" : `${n} days ago` } },
 };
@@ -516,8 +528,11 @@ function caps(c) {
   capsNow = c;
   $("#caps").textContent = [!voiceIn ? T("voiceOff") : "", !voiceOut ? T("sayOff") : ""].filter(Boolean).join(" · ");
   $("#caps").title = `Voice in: ${voiceIn ? c.transcription.rider : "off"} · Understanding: ${c.language_model.ready ? "Groq + rules" : "rules only"} · Voice out: ${voiceOut ? "ElevenLabs" : "off"}`;
-  if (!voiceIn) { $("#hfBtn").title = "Voice input is off"; hf.disable("ended"); openType(); }
-  else $("#hfBtn").title = "";
+  // Voice input off: typing takes the mic's place in the bar. Not focused, so the phone's
+  // keyboard doesn't cover the landmark buttons, which are the other way to answer.
+  document.body.classList.toggle("novoice", !voiceIn);
+  if (!voiceIn) { $("#hfBtn").title = "Voice input is off"; hf.disable("ended"); $("#replayBtn").after($("#typebox")); openType(false); }
+  else { $("#hfBtn").title = ""; if ($("#typebox").parentElement !== $(".sheetbar")) { $(".sheetbar").prepend($("#typebox")); $("#typebox").classList.add("hidden"); document.body.classList.remove("typing"); $("#typeBtn").setAttribute("aria-expanded", "false"); } }
   syncVoice();
 }
 // Mic, Hands-free and Repeat work only when voice input is on and the customer has saved
@@ -863,6 +878,15 @@ function show({ kind, label, big, sub, options, typing, handoff, reason, langOf,
   bt.classList.toggle("dv", /[\u0900-\u097F]/.test(big || ""));
   bt.classList.toggle("calm", !!calm);
   $("#subText").textContent = sub || ""; $("#subText").lang = "hi";
+  // A step with no saved wording in the rider's language is shown in the customer's own
+  // (Hindi) words, never re-worded on the spot. Say so, or a Marathi/English screen with a
+  // Hindi step looks like a mistake (user test, 13 Dec).
+  const L = langOf || lang, ln = $("#langNote");
+  const has = b => !b || typeof b === "string" || !Object.values(b).some(v => v && String(v).trim()) || !!(b[L] && String(b[L]).trim());
+  const own = !!seg && L !== "hi" && !(has(seg.text) && has(seg.facing));
+  ln.classList.toggle("hidden", !own); ln.lang = L;
+  ln.innerHTML = own ? `${ICON.info || ""}<span>${esc((UI[L] || UI.hi).ownWords)}</span>` : "";
+  if (own) bt.lang = "hi";
   $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${hasPhoto(o.id) ? `<img alt="" data-photo="${esc(o.id)}">` : ""}${esc(o.label)}</button>`).join("");
   $$("#opts img[data-photo]").forEach(img => photoURL(img.dataset.photo).then(u => { if (u) img.src = u; else img.remove(); }));
   $("#lmPhoto").classList.add("hidden");
@@ -959,7 +983,7 @@ $("#recov").onclick = async e => {
 };
 
 // ------------------------------------------------------------ typing, replay
-function openType() { $("#typebox").classList.remove("hidden"); document.body.classList.add("typing"); $("#typeBtn").setAttribute("aria-expanded", "true"); $("#typeText").focus(); }
+function openType(focus = true) { $("#typebox").classList.remove("hidden"); document.body.classList.add("typing"); $("#typeBtn").setAttribute("aria-expanded", "true"); if (focus) $("#typeText").focus(); }
 $("#typeBtn").onclick = () => {
   const open = !$("#typebox").classList.contains("hidden");
   if (open) { $("#typebox").classList.add("hidden"); document.body.classList.remove("typing"); $("#typeBtn").setAttribute("aria-expanded", "false"); }

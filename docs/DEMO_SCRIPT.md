@@ -1,4 +1,6 @@
 # Two-minute demo
+> **On branch `order-app` (ordering-site UI):** the link opens the Beige ordering site. Demo it as: pick **Saffron Table** → add a Veg Thali → **View cart** → at checkout step 2 record or type the directions → **Save for riders** → **Place order** → on the tracking page press **Open rider app** (or scan the QR with a phone) → **Ask the way**. The side-by-side page the script below describes is at `/host` (stage tools at `/host#stage`).
+
 
 **Setup:** run the server and open http://localhost:8000 on a laptop. Customer is on the left, rider on the right. Click **Reset demo**. Order **GK-1042** is selected and its directions are empty. Turn the sound on.
 
@@ -52,7 +54,7 @@
 
 ## Round 2 additions (finals)
 
-**Setup:** open http://localhost:8000/#stage and enter the presenter code, so you present from the fixed stage demo. Run `scripts/preflight.py` first. Put the rider view on a real phone with **Rider on phone** (QR), and keep the laptop's customer view on the projector. Don't project the QR: it is the rider's link.
+**Setup:** open http://localhost:8000/host#stage and enter the presenter code, so you present from the fixed stage demo. Run `scripts/preflight.py` first. Put the rider view on a real phone with **Rider on phone** (QR), and keep the laptop's customer view on the projector. Don't project the QR: it is the rider's link.
 
 **Hands-free (replace 1:00–1:30 if the room is quiet enough):**
 - On the phone, turn on **Hands-free**. Put the phone down.

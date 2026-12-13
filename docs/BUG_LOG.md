@@ -486,3 +486,28 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - **Cause:** the reset cleared each iframe's `src` and then set the new address. Clearing `src` sends the frame to about:blank, and the new address, which differed from the old one only after the `#`, was lost.
 - **Fix:** no clearing. Each reset adds `?r=N` to both frames' addresses (and the "Open in new tab" links), so the browser does a full load. Checked: two resets in a row, then an order switch, all load.
 
+## BUG-061 · Typing bar covered a landmark button when voice was off (2026-12-13, user test)
+- **Symptom:** at 360 px with voice input off, the automatically opened typing pill floated over the page and covered the middle of the "Bus Depot" button. Tapping a landmark is itself the fallback, so the fallback was blocked.
+- **Cause:** `.typebox` was `position: fixed` above the bottom bar, over the content, and was auto-opened and focused.
+- **Fix (`static/gk/rider.html`):** the typing row now lives inside the bottom bar (opaque, never over content). With voice off (`body.novoice`) the bar is `[Repeat] [type here] [Send]`: the mic, the Type button and the hands-free row are hidden, the field is not auto-focused (no keyboard over the buttons), and the page's bottom padding matches the shorter bar.
+- **Checked:** keyless server, 360×740: all three landmark buttons on GK-2077 are the top element at their centre (`elementFromPoint`). **Watch:** anything else that becomes `position: fixed` above the bar.
+
+## BUG-062 · A Hindi step on a Marathi/English screen looked like a mistake (2026-12-13, user test)
+- **Symptom:** with Marathi chosen, the step was in Hindi and the follow-up ("…ला पोहोचल्यावर सांगा") in Marathi, with nothing saying why.
+- **Cause:** by design a step with no saved wording in the rider's language is shown in the customer's own words (never re-worded on the spot: invariant), but the screen didn't say so.
+- **Fix (`static/gk/rider.html`):** `show()` checks whether the step's `text` (and `facing`) has the rider's language; if not, a line under the step says "ही पायरी ग्राहकाच्या स्वतःच्या शब्दांत (हिंदी) आहे…" / "This step is in the customer's own words (Hindi). No English version is saved." and the step is tagged `lang="hi"` for screen readers. Works for restored and offline steps too (it is decided on the phone from the route).
+- **Checked:** keyless server, typed steps (Hindi only): note shows in Marathi and English, hidden in Hindi.
+
+## BUG-063 · With drafting off, the customer typed the directions twice; key names on screen (2026-12-13, user test)
+- **Symptom:** "Type instead" opened a free-text box; after "Turn into steps" failed, blank step fields opened and everything had to be typed again. Notices named `ELEVENLABS_API_KEY` / `GROQ_API_KEY`.
+- **Fix (`static/gk/customer.html`, `app/gk_api.py`):** `draftReady` comes from capabilities. When it is false the link reads "Add steps by typing" and opens the step fields directly, with one sentence explaining why; after each step the form reopens from the place the last step ended at, until a step reaches home. If drafting fails mid-way, the typed words stay on screen ("Your words") and the first sentence is pre-filled. No key names in any customer text or tooltip, or in the server's draft error (`/api/health` and the host's status pill still say which part is off).
+- **Checked:** keyless server: Type → fields open, two steps added in a chain, saved, "Live for riders · v1"; page text has no `API_KEY`/Groq/ElevenLabs. Test `test_no_key_names_reach_the_customers_screen`.
+
+## BUG-064 · Review fixes on the ordering app before first commit (2026-12-13)
+- Rider app listed landmarks joined with arrows and "Door": that drew a path nobody confirmed (blocker). Now "Places you can start from", no arrows, closed/off-route places left out.
+- A re-order kept the old rider link alive if that rider had only opened the order. Any earlier placed order now rotates the token (test `test_a_reorder_always_gets_a_fresh_rider_link`).
+- "Back" from Ask the way left the assistant (and a hands-free mic) running behind the order screen: the frame is now unloaded (`about:blank`).
+- Presenter login rewrote the URL to `/` (the shop) instead of `/host`; README said `/#stage`.
+- Tracking could redraw over another page if the user left mid-poll; it now re-checks after the fetch and only writes when something changed. The whole page is no longer an `aria-live` region.
+- Address menu opened off-screen when scrolled (now inside the sticky header). Quantity buttons are 44 px tall. A retried "delivered" (410) shows Delivered.
+

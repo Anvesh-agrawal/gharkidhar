@@ -22,6 +22,11 @@ python3 -m venv .venv
 
 Then open **http://localhost:8000** and check everything with `.venv/bin/python scripts/preflight.py` (all OK; it never prints a key). For the mic on a phone you need HTTPS: `./scripts/phone_test.sh` prints a public link and QR code. Handing this to another Claude? Tell it to read `HANDOFF.md` first.
 
+## The three pages
+- `/` : **Beige**, the customer's ordering site. Pick a restaurant, add dishes, and at checkout say (or type) the way to your door once. It is saved to the address and reused on every later order.
+- `/partner#oid=…&t=…` : **Beige Partner**, the rider's app for one order. Open it from the QR code or the "Open rider app" button on the order-tracking page. "Ask the way" answers with the customer's saved directions.
+- `/host` : the presenter's side-by-side view of both roles, with "Why this reply?" and the stage tools (`/host#stage`).
+
 ## Run it
 
 ```bash
@@ -37,7 +42,7 @@ Open **http://localhost:8000**. This is a fictional host app ("Beige") with two 
 - **Phone:** use the Customer / Rider switch.
 - **Order picker:** GK-1042 starts empty, so you record it yourself. GK-2077 comes with a different saved route that has two shops called Apollo Medical and a lane with an alternate way.
 - **Your own demo:** every visitor gets a private copy of the orders (a cookie), so judges testing at the same time never see each other's changes. **Reset my demo** resets only your copy.
-- **Stage demo:** set `DEMO_ADMIN_CODE`, open http://localhost:8000/#stage and enter it, to present from a fixed demo that never expires.
+- **Stage demo:** set `DEMO_ADMIN_CODE`, open http://localhost:8000/host#stage and enter it, to present from a fixed demo that never expires.
 - **Before going on stage:** `.venv/bin/python scripts/preflight.py https://<tunnel>` checks keys, models, voice, one real rider turn and the phone link (OK / WARN / FAIL, never prints a key).
 
 The first prototype (GPS steps and a 6-digit code, at `/classic`) and the API docs (`/docs`) are switched off because they have fewer safeguards. Turn them on for local testing with `CLASSIC_ENABLED=1` and `API_DOCS=1` in `.env.local`.

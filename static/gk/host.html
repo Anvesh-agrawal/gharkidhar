@@ -505,7 +505,7 @@ $("#qrBtn").onclick = async () => {
 // Presenter: open this URL with #stage to switch to the fixed stage demo (needs the presenter code).
 async function stageLogin() {
   const code = prompt("Presenter code"); if (!code) return;
-  try { demo = await api("/api/gk/demo/stage", { method: "POST", json: { code } }); history.replaceState(null, "", "/"); await load(); toast("Stage demo"); }
+  try { demo = await api("/api/gk/demo/stage", { method: "POST", json: { code } }); history.replaceState(null, "", "/host"); await load(); toast("Stage demo"); }
   catch (e) { toast(e.message); }
 }
 

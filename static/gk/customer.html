@@ -8,7 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
+<script>/* Inside the ordering site's checkout: no page title or address card of its own. */
+if (new URLSearchParams(location.search).get("in") === "checkout") document.documentElement.classList.add("in-checkout");</script>
 <style>
+  .in-checkout, .in-checkout body { background: transparent; min-height: 0; }
+  .in-checkout .wrap { max-width: none; padding: 0 0 4px; }
+  .in-checkout .ptitle, .in-checkout .psub, .in-checkout header.addr { display: none !important; }
+  .in-checkout .card { box-shadow: none; }
   .wrap { max-width: 1040px; padding: 14px 14px 32px; }
   #review > * + *, #app > section + section { margin-top: 12px; }
 
@@ -248,6 +254,8 @@
   <!-- Manual entry (no AI, or adding a step) -->
   <section id="manual" class="card hidden" aria-labelledby="manH">
     <p class="eyebrow" id="manH">Add a step by typing</p>
+    <p class="note hidden" id="mWhy" style="margin:2px 0 8px">We can't turn a paragraph into steps automatically right now. Add one step at a time: where the rider is, what to do there, and the next place they will see.</p>
+    <div class="note hidden" id="mYours" style="margin:0 0 8px"><b>Your words:</b> <span id="mYoursText"></span></div>
     <div class="row" style="align-items:stretch">
       <label class="grow">From (place the rider can see)<input type="text" id="mFrom" maxlength="60" placeholder="e.g. East Gate"></label>
       <label class="grow">To (next place, or "home")<input type="text" id="mTo" maxlength="60" placeholder="e.g. Amul"></label>
@@ -329,11 +337,14 @@ function caps(c) {
   const sttReady = c.transcription.ready, ttsReady = c.speech.ready;
   $("#caps").textContent = "";
   $("#app").title = `Speech to text: ${sttReady ? c.transcription.customer : "not set up"} · Understanding: ${c.language_model.ready ? "Groq " + c.language_model.model : "manual steps"} · Read-back voice: ${ttsReady ? "ElevenLabs " + c.speech.model : "off"} · Storage: ${c.storage.backend}`;
-  if (!sttReady) { ["#recBtn", "#fixRec"].forEach(id => { $(id).disabled = true; $(id).title = "ELEVENLABS_API_KEY is not set"; }); }
+  draftReady = !!c.language_model.ready;
+  if (!sttReady) { ["#recBtn", "#fixRec"].forEach(id => { $(id).disabled = true; $(id).title = "Voice recording isn't available right now"; }); }
+  $("#typeInstead").textContent = draftReady ? "Type instead" : "Add steps by typing";
   if (!sttReady || !ttsReady) {
     const v = $("#voiceNotice"); v.classList.remove("hidden");
-    v.textContent = !sttReady ? "Voice recording is off: ELEVENLABS_API_KEY is not set. You can type your directions instead." :
-      "Read-back voice is off: ELEVENLABS_API_KEY is not set. Steps are shown as text.";
+    v.textContent = !sttReady ? (draftReady ? "Voice recording isn't available right now. You can type your directions instead."
+        : "Voice recording isn't available right now. Add your directions one step at a time by typing.") :
+      "Read-back voice isn't available right now. Steps are shown as text.";
   }
 }
 
@@ -626,6 +637,7 @@ $("#photoPick").onchange = async () => {
 // The rider's words are only SHOWN here (escaped). Only the customer's own answer is
 // read, and it becomes a draft the customer checks and saves.
 let answeringQ = null;
+let draftReady = true, manualWords = "";   // false: steps can't be made from a paragraph right now
 function ago(iso) { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
 function renderInbox() {
   const qs = addr.inbox || [], open = qs.filter(q => q.status === "open"), done = qs.filter(q => q.status === "answered");
@@ -799,12 +811,14 @@ async function handleAudio(r, mode) {
 }
 
 function showWords() { $("#ask").classList.add("hidden"); $("#words").classList.remove("hidden"); $("#wordsText").focus(); }
-function typeInstead() { $("#wordsText").value = $("#wordsText").value || ""; showWords(); }
+// With automatic step-making off, a paragraph can't be split for the customer: open the
+// step fields straight away instead of a text box they would then have to retype (user test, 13 Dec).
+function typeInstead() { if (!draftReady) return openManual(); $("#wordsText").value = $("#wordsText").value || ""; showWords(); }
 
 $("#recBtn").onclick = () => { player.unlock(); toggleRec("new"); };
 $("#fixRec").onclick = () => { player.unlock(); toggleRec("fix"); };
 $("#typeInstead").onclick = typeInstead;
-$("#useScript").onclick = () => { $("#wordsText").value = addr.demo_script; showWords(); };
+$("#useScript").onclick = () => { $("#wordsText").value = addr.demo_script; if (!draftReady) return openManual("", "", addr.demo_script); showWords(); };
 $("#againBtn").onclick = () => { $("#words").classList.add("hidden"); showAsk(); };
 
 $("#makeBtn").onclick = async () => {
@@ -813,7 +827,7 @@ $("#makeBtn").onclick = async () => {
   const r = await act(() => api(`/api/gk/addresses/${AID}/draft`, { method: "POST", json: { text }, headers: H, timeout: 60000 }));
   $("#makeBtn").classList.remove("busy"); $("#makeBtn").disabled = false; $("#makeBtn").textContent = "Turn into steps";
   if (!r) return;
-  if (r.ok === false) { showErr(r.error); openManual(); return; }
+  if (r.ok === false) { draftReady = false; $("#words").classList.add("hidden"); openManual("", "", text); return; }
   $("#words").classList.add("hidden");
   selected = addr.draft?.segments?.[0]?.id || null; render();
   $("#revH").focus?.();
@@ -841,18 +855,30 @@ async function sendGap(gapId, text) {
   if (r && r.ok === false) { showErr(r.error); openManual(); }
 }
 
-function openManual(from = "", to = "") {
-  $("#manual").classList.remove("hidden"); $("#mFrom").value = from; $("#mTo").value = to; $("#mText").value = ""; $("#mFace").value = "";
+// `words`: what the customer already typed or said, kept on screen to copy from, with its
+// first sentence placed in "What to do" so nothing is typed twice.
+function openManual(from = "", to = "", words = "") {
+  $("#manual").classList.remove("hidden"); $("#mFrom").value = from; $("#mTo").value = to; $("#mFace").value = "";
+  if (words) manualWords = words;
+  const first = words ? (words.split(/(?<=[.।?!])\s+/)[0] || "").slice(0, 300) : "";
+  $("#mText").value = first;
+  $("#manH").textContent = draftReady ? "Add a step by typing" : "Add your directions step by step";
+  const w = $("#mWhy"); w.classList.toggle("hidden", draftReady);
+  const y = $("#mYours"); y.classList.toggle("hidden", !manualWords); $("#mYoursText").textContent = manualWords;
+  if (!draftReady) $("#ask").classList.add("hidden");
   (from ? $("#mText") : $("#mFrom")).focus();
 }
 $("#addManual").onclick = () => openManual();
-$("#mClose").onclick = () => $("#manual").classList.add("hidden");
+$("#mClose").onclick = () => { $("#manual").classList.add("hidden"); if (!draftReady && !cur()?.segments?.length) showAsk(); };
 $("#mAdd").onclick = async () => {
   const body = { from_name: $("#mFrom").value.trim(), to_name: $("#mTo").value.trim(), text: $("#mText").value.trim(), facing: $("#mFace").value.trim(), version: ver() };
   if (!body.from_name || !body.to_name || body.text.length < 2) { showErr("Fill in from, to and what to do."); return; }
   const r = await act(() => api(`/api/gk/addresses/${AID}/draft/segments`, { method: "POST", json: body, headers: H }));
   if (r) {
     $("#manual").classList.add("hidden"); $("#words").classList.add("hidden"); $("#ask").classList.add("hidden");
+    // Step-by-step entry: carry on from the place this step ended at, until one reaches home.
+    if (!draftReady && !answeringQ && !/^(home|ghar|घर)$/i.test(body.to_name)) openManual(body.to_name, "");
+    else manualWords = "";
     if (answeringQ) { const q = answeringQ; answeringQ = null; await act(() => api(`/api/gk/addresses/${AID}/inbox/${encodeURIComponent(q)}`, { method: "POST", json: { action: "done" }, headers: H })); }
   }
 };

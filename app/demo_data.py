@@ -119,7 +119,7 @@ SECOND_ROUTE = {
 }
 
 ADDRESSES = {
-    "addr-a": {"label": "Home", "customer_name": "Meera",
+    "addr-a": {"label": "Home", "customer_name": "Meera Kulkarni",
                "address_text": "Flat 3, Gulmohar Chawl, Lane 2, Saraswati Nagar (West)",
                "station": "Saraswati Nagar", "demo_script": DEMO_SCRIPT, "seed_route": None,
                # The delivery pin (context only; never used to decide which side the rider is on).
@@ -128,14 +128,14 @@ ADDRESSES = {
                # sample script uses -> real spots around the station. Shown as "suggested".
                "places": {"east gate": [19.16539, 72.85007], "west gate": [19.16553, 72.84908], "amul": [19.16513, 72.84887]},
                "via_places": {"flyover": [19.16558, 72.84957]}},
-    "addr-b": {"label": "Home", "customer_name": "Farhan",
+    "addr-b": {"label": "Farhan's home", "customer_name": "Farhan Shaikh",
                "address_text": "Room 12, Shanti Niwas, behind Shiv Mandir, Kalyani Pada",
                "station": "", "demo_script": "", "seed_route": SECOND_ROUTE, "pin": [19.18615, 72.84572],
                "places": {}, "via_places": {}},
 }
 ORDERS = {
-    "GK-1042": {"address_id": "addr-a", "items": "2 × Veg Thali", "rider_name": "Rider"},
-    "GK-2077": {"address_id": "addr-b", "items": "1 × Masala Dosa", "rider_name": "Rider"},
+    "GK-1042": {"address_id": "addr-a", "items": "2 × Veg Thali", "rider_name": "Ravi Pawar", "restaurant": "Saffron Table"},
+    "GK-2077": {"address_id": "addr-b", "items": "1 × Masala Dosa", "rider_name": "Ravi Pawar", "restaurant": "Dakshin Tiffin House"},
 }
 
 
@@ -163,6 +163,7 @@ def build_order(oid: str, now_iso: str, doc_id: str | None = None, address_id: s
     o = ORDERS[oid]
     return {"id": doc_id or oid, "display_id": oid, "sandbox": sandbox,
             "address_id": address_id or o["address_id"], "items": o["items"], "rider_name": o["rider_name"],
+            "restaurant": o.get("restaurant", ""), "total": None, "placed_at": None,
             "partner": HOST["name"], "rider_token": secrets.token_urlsafe(18), "session": None,
             "metrics": {"sessions": 0, "completed": 0, "handoffs": [], "turns": 0, "interruptions": 0,
                         "guidance_ms": []},
