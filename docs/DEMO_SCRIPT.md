@@ -19,6 +19,7 @@
 - Tap **Confirm chautha ghar**, then **Save for riders**.
 
 **1:00 — Rider starts at East Gate** (right pane)
+- Before the save the rider pane says "Customer ke directions abhi nahi aaye…" with the mic off. After **Save for riders** it changes to "Aapko abhi kya dikh raha hai?" within a second or two (up to 6 s on a phone opened from the QR code).
 - Tap **Jagah boliye** and say: "East Gate pe hoon."
 - It speaks the flyover step. The sketch lights up **East Gate → flyover**.
 
@@ -65,7 +66,7 @@
 
 **Why this reply? (15 s, right after any rider turn):** point at the host's **Why this reply?** card: *Heard* (the rider's words), *Understood* (the saved place it matched, or "not East Gate"), *Decided* (which rule picked the customer's step). "The AI fills in fields. Code picks a step the customer confirmed, and it can show its working." The same panel is under every reply in the rider's **Earlier turns**.
 
-**Cost (5 s, in "This demo, so far"):** "AI + voice per rider question" in rupees at list prices, and the customer's one-time setup. Voice for a saved step is cached, so the second rider to the same door costs less.
+**Cost (5 s, on the host's Numbers tab):** "AI + voice per rider question" in rupees at list prices, and the customer's one-time setup. Voice for a saved step is cached, so the second rider to the same door costs less.
 
 **Photo + live status (15 s):** tap **Add photo** on Shiv Mandir. On the rider view, the photo appears under the next step. The customer card shows "Rider is at Apollo Medical · Next: Shiv Mandir": landmark only, never GPS.
 

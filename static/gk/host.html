@@ -7,7 +7,7 @@
 <title>Dabba Express · GharKidhar demo</title>
 <meta name="theme-color" content="#F6F5F2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
   html, body { height: 100%; }
@@ -18,11 +18,11 @@
   .brand { display: flex; align-items: center; gap: 10px; }
   .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--brand-fill); color: #fff; display: grid; place-items: center; flex: none; }
   .logo svg { width: 24px; height: 24px; }
-  .brand b { display: block; font: 800 20px/1 var(--font-display); letter-spacing: -.03em; }
+  .brand b { display: block; font: 700 20px/1 var(--font-display); letter-spacing: -.005em; }
   .brand small { display: block; font-weight: 600; font-size: 12px; color: var(--ink-2); line-height: 1.3; margin-top: 2px; }
   .deliver { display: flex; flex-direction: column; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
-  .deliver span { font: 700 11px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
-  select { min-height: 44px; border: 0; background: none; padding: 0 22px 0 0; max-width: 100%; font-weight: 800; font-size: 15px; cursor: pointer;
+  .deliver span { font: 600 12.5px/1.2 var(--font); color: var(--ink-2); }
+  select { min-height: 44px; border: 0; background: none; padding: 0 22px 0 0; max-width: 100%; font-weight: 700; font-size: 15px; cursor: pointer;
     appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
     background-position: calc(100% - 9px) 55%, calc(100% - 4px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
   .seg { display: inline-flex; background: var(--card-2); border-radius: 999px; padding: 3px; }
@@ -36,7 +36,6 @@
     border-radius: 999px; padding: 7px 12px; }
   .health:empty { display: none; }
   .health span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  @media (max-width: 1599px) { .health span:nth-child(4) { display: none; } }
   @media (min-width: 880px) { .hostbar .in { flex-wrap: nowrap; } .deliver { flex: 0 1 auto; } select { text-overflow: ellipsis; } .brand { flex: none; } }
   .health i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
   .health i.off { background: var(--ink-3); }
@@ -49,17 +48,17 @@
   .side { overflow-y: auto; min-height: 0; padding: 2px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
   .side .card { margin: 0; }
   .side > * { flex: none; }   /* cards keep their height; the column scrolls */
-  .side h2 { font: 800 15px/1.3 var(--font); letter-spacing: 0; margin: 0 0 10px; }
+  .side h2 { font: 700 15px/1.3 var(--font); letter-spacing: 0; margin: 0 0 10px; }
   .ordcard { padding: 0; overflow: hidden; }
-  .ordtop { padding: 16px 16px 14px; background: var(--brand-fill); color: #fff; }
-  .ordtop .label { color: rgba(255,255,255,.85); margin-bottom: 4px; }
-  .ordtop .st { font: 800 26px/1.1 var(--font-display); letter-spacing: -.02em; margin: 0; }
-  .ordtop p { margin: 6px 0 0; font-size: 14px; color: rgba(255,255,255,.9); }
+  .ordtop { padding: 16px 16px 14px; border-bottom: 1px solid var(--line); }
+  .ordtop .label { margin-bottom: 4px; }
+  .ordtop p.st { font: 700 24px/1.15 var(--font-display); margin: 0; color: var(--ink); }
+  .ordtop p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
   .ordbody { padding: 14px 16px 16px; }
   .ordhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-  .ordhead b { font-size: 16px; font-weight: 800; }
+  .ordhead b { font-size: 16px; font-weight: 700; }
   .ordhead p { margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; }
-  .ordtop .tag { background: rgba(255,255,255,.2); color: #fff; }
+
   .track { list-style: none; margin: 4px 0 0; padding: 0; }
   .track li { position: relative; padding: 0 0 16px 30px; font-size: 14px; }
   .track li::before { content: ""; position: absolute; left: 7px; top: 20px; bottom: 0; width: 2px; background: var(--line-strong); }
@@ -73,23 +72,31 @@
   .track li b { display: block; font-weight: 700; font-size: 15px; }
   .track li span { color: var(--ink-2); }
   .track li.now b { color: var(--brand); }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat { background: var(--card-2); border-radius: 14px; padding: 12px; }
-  .stat b { display: block; font: 800 24px/1.1 var(--font-display); letter-spacing: -.02em; }
-  .stat span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; display: block; margin-top: 4px; }
-  .why3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .why3 li { background: var(--card-2); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-  .why3 li > b { display: block; font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 3px; }
+  .stats { display: block; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .stat:first-child { border-top: 0; padding-top: 0; }
+  .stat b { order: 2; font: 700 16px/1.3 var(--font); white-space: nowrap; text-align: right; }
+  .stat span { order: 1; font-size: 14px; color: var(--ink); line-height: 1.4; }
+  .stat span::first-letter { text-transform: uppercase; }
+  .why3 { list-style: none; margin: 0; padding: 0; }
+  .why3 li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .why3 li:first-child { border-top: 0; padding-top: 0; }
+  .why3 li > b { display: block; font: 600 13px/1.3 var(--font); color: var(--ink-2); margin-bottom: 3px; }
   .why3 li small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
   .why3 .q { font-weight: 700; }
+  .why3.empty span, .why3.empty .q { color: var(--ink-2); font-weight: 400; }
   .wc { display: inline-block; margin: 0 4px 4px 0; padding: 2px 9px; border-radius: 10px; background: var(--card); border: 1.5px solid var(--line-strong); font-size: 13px; font-weight: 700; }
   .wc.not, .wc.blocked, .wc.closed { border-color: var(--bad); }
   .wc.at { border-color: var(--ok); }
   .steps { list-style: none; margin: 0; padding: 0; font-size: 14px; counter-reset: t; }
   .steps li { counter-increment: t; position: relative; padding: 0 0 10px 32px; }
-  .steps li::before { content: counter(t); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
-    display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+  .steps li::before { content: counter(t) "."; position: absolute; left: 0; top: 0; width: 22px; text-align: right; color: var(--ink-2); font-weight: 600; }
   .steps q { font-weight: 700; quotes: "“" "”"; }
+  /* demo tools: one card, three tabs */
+  .tabs { display: flex; gap: 4px; background: var(--card-2); border-radius: 999px; padding: 3px; margin: 0 0 14px; }
+  .tabs button { flex: 1; min-height: 44px; border: 0; background: none; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 700;
+    color: var(--ink-2); cursor: pointer; padding: 4px 8px; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(27,28,31,.12); }
   /* what the delivery platform's backend does (B2) and the demo clock (B4) */
   .platbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .nightrow { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
@@ -100,16 +107,29 @@
 
   .phone { display: flex; flex-direction: column; min-height: 0; width: 390px; }
   .phone .cap { font-size: 13px; margin: 0 4px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .phone .cap span { font-weight: 800; display: inline-flex; gap: 7px; align-items: center; }
-  .phone .cap span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
-  #phoneCustomer .cap span::before { background: var(--ok); }
+  .phone .cap span { font-weight: 700; display: inline-flex; gap: 7px; align-items: center; }
   .phone .cap a { color: var(--ink-2); font-weight: 600; text-decoration: none; }
   .phone .cap a:hover { color: var(--ink); text-decoration: underline; }
   .frame { flex: 1; min-height: 0; border: 10px solid #1B1C1F; border-radius: 46px; overflow: hidden; background: var(--paper);
     box-shadow: 0 0 0 1px #3a3a41, 0 24px 48px rgba(27,28,31,.18); position: relative; }
   .frame iframe { border: 0; width: 100%; height: 100%; display: block; background: var(--paper); }
 
+  /* Short screens (projectors at 1280×720, laptops): a compact tracker, and a fade that
+     shows the side column scrolls. */
+  .side { padding-bottom: 28px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+  @media (max-height: 860px) {
+    #ordSub { display: none; }
+    .track li { padding-bottom: 10px; }
+    .track li.done span:not(.d) { display: none; }
+    .ordbody .ordhead { display: none; }   /* the order picker above already names the order */
+    .ordtop { padding: 12px 16px 10px; }
+    .ordbody { padding: 10px 16px 12px; }
+  }
   @media (max-width: 1239px) {
+    .stage { grid-template-columns: minmax(250px, 1fr) auto auto; gap: 16px; padding: 14px 16px; }
+    .phone { width: 330px; }
+  }
+  @media (max-width: 999px) {
     .stage { grid-template-columns: auto auto; justify-content: center; }
     .side { display: none; }
     .health { display: none; }
@@ -124,8 +144,10 @@
     /* Two rows on a phone: [logo · dabba ······ ? QR ↺] then [order ▾ | Customer Rider] */
     .brand { order: 0; } .hostbar .grow { order: 1; } .pillbtn, #stageTag { order: 2; }
     .pillbtn { min-width: 44px; justify-content: center; padding: 6px 10px; }
-    .deliver { order: 3; flex: 1 1 140px; min-width: 0; padding-left: 10px; }
+    .deliver { order: 3; flex: 1 1 190px; min-width: 0; padding-left: 10px; }   /* wide enough to start the second row */
     #roleSwitch { order: 4; }
+    .deliver { border-left: 0; padding-left: 0; }
+    #qrBtn { display: none; }   /* "Rider on phone" means nothing when you're already on a phone */
     .stage[data-show="customer"] #phoneRider, .stage[data-show="rider"] #phoneCustomer { display: none; }
   }
   @media (min-width: 880px) { #roleSwitch { display: none; } }
@@ -136,8 +158,8 @@
   .guide ol { list-style: none; margin: 14px 0 0; padding: 0; counter-reset: g; }
   .guide li { counter-increment: g; position: relative; padding: 0 0 14px 44px; }
   .guide li::before { content: counter(g); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-fill); color: #fff;
-    display: grid; place-items: center; font-weight: 800; font-size: 14px; }
-  .guide li b { display: block; font-weight: 800; }
+    display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .guide li b { display: block; font-weight: 700; }
   .guide li p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
   .guide q { color: var(--ink); font-weight: 700; }
   .dlgrow { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
@@ -173,42 +195,44 @@
     </section>
     <section class="card" aria-labelledby="whyH">
       <h2 id="whyH">Why this reply?</h2>
-      <p class="note" id="whyEmpty" style="margin:0">Ask the rider app something. The AI only reads the words; code picks a step the customer confirmed, or asks.</p>
-      <ol class="why3 hidden" id="whyFlow" aria-live="polite">
-        <li><b>Heard</b><span class="q" id="whyHeard"></span></li>
-        <li><b>Understood</b><span id="whyUnd"></span><small id="whyBy"></small></li>
-        <li><b>Decided</b><span id="whyDec"></span><small id="whyTime"></small></li>
+      <p class="note hidden" id="whyEmpty" style="margin:0"></p>
+      <ol class="why3 empty" id="whyFlow" aria-live="polite">
+        <li><b>Heard</b><span class="q" id="whyHeard">What the rider says</span></li>
+        <li><b>Understood</b><span id="whyUnd">The places the AI picks out of it</span><small id="whyBy"></small></li>
+        <li><b>Decided</b><span id="whyDec">The customer's step the code chooses, or a question back</span><small id="whyTime"></small></li>
       </ol>
     </section>
-    <section class="card" aria-labelledby="numH">
-      <h2 id="numH">This demo, so far</h2>
-      <div class="stats" id="stats"></div>
-      <p class="note" style="margin-top:10px">Counted for your private demo only. Pilot targets are not results.</p>
-    </section>
-    <section class="card" aria-labelledby="platH">
-      <h2 id="platH">What the delivery app does</h2>
-      <p class="note" style="margin:0">Your platform's backend sends these. The rider's link to the directions stops working after delivery or reassignment.</p>
-      <div class="platbtns">
-        <button class="btn small" type="button" id="deliverBtn">Mark delivered</button>
-        <button class="btn quiet small" type="button" id="reassignBtn">Give to another rider</button>
-        <button class="btn quiet small hidden" type="button" id="reopenBtn">New delivery here</button>
+    <section class="card demotabs" aria-label="Demo tools">
+      <div class="tabs" role="tablist" aria-label="Demo tools">
+        <button type="button" role="tab" id="tabTryB" aria-controls="tabTry" aria-selected="true">Try to break it</button>
+        <button type="button" role="tab" id="tabCtlB" aria-controls="tabCtl" aria-selected="false" tabindex="-1">Platform</button>
+        <button type="button" role="tab" id="tabNumB" aria-controls="tabNum" aria-selected="false" tabindex="-1">Numbers</button>
       </div>
-      <div class="nightrow">
-        <button class="toggle" type="button" id="nightBtn" aria-pressed="false">Pretend it's 11:30 pm</button>
-        <p class="note">For night-time closings. The rider screen says it's demo time.</p>
+      <div role="tabpanel" id="tabTry" aria-labelledby="tabTryB"><ol class="steps" id="trySteps"></ol></div>
+      <div role="tabpanel" id="tabCtl" aria-labelledby="tabCtlB" hidden>
+        <p class="note" style="margin:0">What the delivery app's backend does. The rider's link stops working after delivery or reassignment.</p>
+        <div class="platbtns">
+          <button class="btn secondary small" type="button" id="deliverBtn">Mark delivered</button>
+          <button class="btn quiet small" type="button" id="reassignBtn">Give to another rider</button>
+          <button class="btn quiet small hidden" type="button" id="reopenBtn">New delivery here</button>
+        </div>
+        <div class="nightrow">
+          <button class="toggle" type="button" id="nightBtn" aria-pressed="false">Pretend it's 11:30 pm</button>
+          <p class="note">For night-time closings. The rider screen says it's demo time.</p>
+        </div>
       </div>
-    </section>
-    <section class="card" aria-labelledby="tryH">
-      <h2 id="tryH">Try to break it</h2>
-      <ol class="steps" id="trySteps"></ol>
+      <div role="tabpanel" id="tabNum" aria-labelledby="tabNumB" hidden>
+        <div class="stats" id="stats"></div>
+        <p class="note" style="margin-top:10px">From your demo only; not pilot results.</p>
+      </div>
     </section>
   </aside>
   <section class="phone" id="phoneCustomer" aria-label="Customer app">
-    <p class="cap"><span>Customer app</span><a id="openCustomer" target="_blank" rel="noopener">Open in new tab ↗</a></p>
+    <p class="cap"><span>Customer app · GharKidhar</span><a id="openCustomer" target="_blank" rel="noopener">Open in new tab ↗</a></p>
     <div class="frame"><iframe id="fCustomer" title="GharKidhar customer view" allow="microphone; autoplay"></iframe></div>
   </section>
   <section class="phone" id="phoneRider" aria-label="Rider app">
-    <p class="cap"><span>Rider app</span><a id="openRider" target="_blank" rel="noopener">Open in new tab ↗</a></p>
+    <p class="cap"><span>Rider app · GharKidhar</span><a id="openRider" target="_blank" rel="noopener">Open in new tab ↗</a></p>
     <div class="frame"><iframe id="fRider" title="GharKidhar rider view" allow="microphone; autoplay"></iframe></div>
   </section>
 </main>
@@ -229,7 +253,7 @@
     <p class="muted small" style="margin:0">This is your own private copy of the demo. Nothing you do affects anyone else.</p>
     <ol>
       <li><b>Customer records once</b><p>In the customer app, tap <q>Record directions</q> (or use the sample words), check the steps, and fix one by voice: <q>Teesra nahi, chautha ghar</q>. Then <q>Save for riders</q>.</p></li>
-      <li><b>Rider says what they see</b><p>In the rider app, tap the mic or turn on <q>Hands-free</q>, then say <q>East Gate pe hoon</q>. No mic? Tap a place at the top, or a <q>Try saying</q> chip.</p></li>
+      <li><b>Rider says what they see</b><p>In the rider app, tap the mic or turn on <q>Hands-free</q>, then say <q>East Gate pe hoon</q>. No mic? Tap your place under the step, or a <q>Try saying</q> chip.</p></li>
       <li><b>Try to break it</b><p>Correct yourself while it's talking: <q>East Gate nahi, Amul ke saamne hoon</q>. Or name a place that isn't on the route, like <q>Big Bazaar ke paas hoon</q>: the customer gets the question.</p></li>
     </ol>
     <div class="dlgrow"><button class="btn small" type="button" data-close>Start</button></div>
@@ -267,7 +291,13 @@ function show(o) {
 // rider on a phone (poll). Built by the server from validated ids and its own reason.
 const WK = { at: "At ", not: "Not ", to: "Going to ", passed: "Passed ", blocked: "Blocked: ", closed: "Closed? ", unknown: "Not on route: ", intent: "" };
 let lastWhy = null;
-function resetWhy() { lastWhy = null; $("#whyFlow").classList.add("hidden"); $("#whyEmpty").classList.remove("hidden"); }
+// Before the first rider turn the three rows say what will appear in them.
+const WHY_EMPTY = { whyHeard: "What the rider says", whyUnd: "The places the AI picks out of it", whyDec: "The customer's step the code chooses, or a question back" };
+function resetWhy() {
+  lastWhy = null; $("#whyFlow").classList.add("empty");
+  for (const [id, t] of Object.entries(WHY_EMPTY)) $("#" + id).textContent = t;
+  $("#whyBy").textContent = ""; $("#whyTime").textContent = "";
+}
 function renderWhy(t) {
   if (!t || !t.why || t.turn_id === lastWhy) return;
   lastWhy = t.turn_id;
@@ -279,10 +309,16 @@ function renderWhy(t) {
   const sec = ms => (ms / 1000).toFixed(2) + " s";
   const parts = [tm.stt ? `hearing ${sec(tm.stt)}` : "", tm.interpret_and_decide != null ? `understanding + deciding ${sec(tm.interpret_and_decide)}` : "", tm.tts > 5 ? `voice ${sec(tm.tts)}` : ""].filter(Boolean);
   $("#whyTime").textContent = parts.length ? "Server time: " + parts.join(" · ") : "";
-  $("#whyEmpty").classList.add("hidden"); $("#whyFlow").classList.remove("hidden");
+  $("#whyFlow").classList.remove("empty");
 }
 addEventListener("message", e => {
-  if (e.origin !== location.origin || e.source !== $("#fRider").contentWindow) return;
+  if (e.origin !== location.origin) return;
+  // The customer saved or changed something: tell the rider frame to check now.
+  if (e.source === $("#fCustomer").contentWindow) {
+    if (e.data && e.data.type === "gk-saved") try { $("#fRider").contentWindow?.postMessage({ type: "gk-check" }, location.origin); } catch { }
+    return;
+  }
+  if (e.source !== $("#fRider").contentWindow) return;
   const d = e.data;
   if (!d || d.type !== "gk-turn" || !cur || d.oid !== cur.order_id) return;
   renderWhy(d);
@@ -348,11 +384,15 @@ async function health() {
   const ai = c.language_model, vin = c.transcription, vout = c.speech;
   const low = ["groq_tokens", "tts_chars", "stt_seconds"].map(left).filter(x => x !== null);
   const minLeft = low.length ? Math.min(...low) : null;
-  const html =
-    `<span>${dot(vin.rider_ready)}Voice in${vin.rider_ready ? "" : vin.budget_used_up ? ": budget used" : ": off"}</span>` +
-    `<span>${dot(ai.ready)}${ai.ready ? "AI + rules" : ai.budget_used_up ? "Rules only (AI budget used)" : "Rules only"}</span>` +
-    `<span>${dot(vout.ready)}Voice out${vout.ready ? "" : vout.budget_used_up ? ": budget used" : ": off"}</span>` +
-    (minLeft !== null ? `<span title="Daily cap on paid services">${dot(minLeft > 0, minLeft < 25)}Budget ${minLeft}% left</span>` : "");
+  // One pill: "Voice + AI on" when everything works; otherwise only what is off. Details on hover.
+  const parts = [`Voice in: ${vin.rider_ready ? "on" : vin.budget_used_up ? "budget used" : "off"}`,
+                 `Understanding: ${ai.ready ? "AI + rules" : ai.budget_used_up ? "rules only (AI budget used)" : "rules only"}`,
+                 `Voice out: ${vout.ready ? "on" : vout.budget_used_up ? "budget used" : "off"}`];
+  if (minLeft !== null) parts.push(`Daily budget: ${minLeft}% left`);
+  const off = [!vin.rider_ready && "Voice in off", !ai.ready && "Rules only", !vout.ready && "Voice out off"].filter(Boolean);
+  const lowBudget = minLeft !== null && minLeft < 25;
+  const label = off.length ? off.join(" · ") : lowBudget ? `Budget ${minLeft}% left` : "Voice + AI on";
+  const html = `<span title="${esc(parts.join("\n"))}">${dot(!off.length, lowBudget || off.length > 0)}${esc(label)}</span><span class="sr-only">${esc(parts.join(". "))}</span>`;
   if (html !== lastHealth) { lastHealth = html; $("#health").innerHTML = html; }   // screen readers hear changes only
 }
 let lastHealth = "";
@@ -410,11 +450,27 @@ function renderTry() {
     ? ["Record the sample route, then say <q>Teesra nahi, chautha ghar</q>.", "Rider: <q>East Gate pe hoon</q>, then mid-reply <q>East Gate nahi, Amul ke saamne hoon</q>.",
        "Rider: <q>Flyover band hai</q> (no other way saved: it offers the customer).", "Rider: <q>Big Bazaar ke paas hoon</q>, then answer it as the customer.", "Rider: <q>Amul band ho gaya</q>: the customer is asked if it has closed."]
     : ["Rider: <q>Apollo Medical ke paas hoon</q> (two shops: it asks which).", "Rider: <q>Market gali band hai</q> (uses the customer's other way).",
-       demo && demo.clock ? "It's 11:30 pm in your demo: rider says <q>Bus Depot pe hoon</q> (Market gali shuts at night)." : "Tap <q>Pretend it's 11:30 pm</q>, then rider: <q>Bus Depot pe hoon</q>.",
+       demo && demo.clock ? "It's 11:30 pm in your demo: rider says <q>Bus Depot pe hoon</q> (Market gali shuts at night)." : "On the Platform tab, tap <q>Pretend it's 11:30 pm</q>, then rider: <q>Bus Depot pe hoon</q>.",
        "Rider: <q>Shiv Mandir band ho gaya</q> (the customer is asked; nothing changes until they answer).",
-       "Rider in Marathi: <q>मी शिव मंदिरासमोर आहे</q>.", "Tap <q>Mark delivered</q>: the rider's screen closes."];
+       "Rider in Marathi: <q>मी शिव मंदिरासमोर आहे</q>.", "On the Platform tab, tap <q>Mark delivered</q>: the rider's screen closes."];
   $("#trySteps").innerHTML = items.map(x => `<li>${x}</li>`).join("");
 }
+
+// ---------------------------------------------------------------- demo tools tabs
+function pickTab(b, focus) {
+  document.querySelectorAll(".tabs [role=tab]").forEach(t => {
+    const on = t === b;
+    t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  if (focus) b.focus();
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[role=tab]"); if (b) pickTab(b); });
+document.querySelector(".tabs").addEventListener("keydown", e => {
+  const tabs = [...document.querySelectorAll(".tabs [role=tab]")], i = tabs.indexOf(document.activeElement);
+  if (i < 0 || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  e.preventDefault(); pickTab(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length], true);
+});
 
 // ---------------------------------------------------------------- dialogs
 $$("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
@@ -435,7 +491,7 @@ $("#qrBtn").onclick = async () => {
     $("#qrImg").replaceChildren(document.importNode(doc, true));
     $("#qrSub").textContent = `Scan with the phone camera. It opens the rider app for ${cur.display_id}, in your private demo. Anyone who scans it can act as the rider, so don't put it on a projector.`;
     if (r.headers.get("X-Rider-Url-Https") !== "1") {
-      $("#qrWarn").textContent = "This page is open on a plain http:// address, which a phone can't use for the mic. Open this page through your HTTPS tunnel link (scripts/phone_test.sh), then scan again.";
+      $("#qrWarn").textContent = "This page is on a plain http:// address, and phones only allow the mic on https://. Open the demo's https link, then scan again.";
       $("#qrWarn").classList.remove("hidden");
     }
   } catch (e) { $("#qrImg").textContent = e.message; }

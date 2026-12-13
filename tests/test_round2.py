@@ -170,6 +170,16 @@ def test_rider_turns_are_rate_limited_per_order(c):
     assert "Too many" in res.json()["detail"]
 
 
+def test_rider_status_check_allows_a_6_second_poll_plus_save_nudges(c):
+    # F-58: while waiting for the first save the rider page checks every 6 s (10 a minute)
+    # and the demo page nudges it on each save; a phone and the demo frame share the order.
+    o = demo(c)["GK-1042"]
+    url = f"/api/gk/orders/{o['order_id']}/status"
+    for i in range(30):
+        assert c.get(url, headers=rider(o)).status_code == 200, i
+    assert c.get(url, headers=rider(o)).status_code == 429   # still bounded
+
+
 def test_spoofed_forwarded_for_from_outside_is_ignored():
     class R:
         def __init__(self, host, headers):

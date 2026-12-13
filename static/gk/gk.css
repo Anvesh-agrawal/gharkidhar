@@ -1,9 +1,11 @@
 /* GharKidhar inside "Dabba Express" — a food-delivery app look.
-   Borrowed on purpose:
-   - Swiggy / Zomato: chunky headings, one brand colour, white cards on a warm canvas, dashed
-     bill-style dividers, small caps section labels, a sticky bottom action bar, order tracker.
-   - Instagram: story rings around landmark photos, activity-feed rows.
-   - X: a threaded conversation with a connector line, quiet icon action rows.
+   - Type: Anek Latin + Anek Devanagari (Ek Type), one family designed across both scripts, so
+     Hindi and English lines read as one voice. Weights 400-700; no letter-spaced capitals.
+   - One brand colour for the one main action on a screen; flat cards with a hairline border;
+     shadows only on things that float (bottom bars, menus, toasts); no glow, no gradients,
+     no decorative motion (only real states animate).
+   - Borrowed from Swiggy / Zomato: warm canvas, sticky bottom action bar, order tracker,
+     bill-style rows for numbers. From X: a threaded conversation with quiet icon actions.
    Colours were checked for contrast: brand #D2450B on white 4.6:1, green #0B7A50 5.4:1,
    secondary text #686B73 5.3:1. */
 :root {
@@ -31,13 +33,13 @@
   --green: var(--dark); --green-ink: var(--dark-ink); --green-soft: var(--card-2);
   --amber: var(--brand); --amber-soft: var(--brand-soft); --stop: var(--bad);
   --radius: 14px;
-  --radius-lg: 20px;
-  --shadow: 0 1px 0 rgba(27, 28, 31, .03), 0 6px 20px rgba(27, 28, 31, .06);
+  --radius-lg: 16px;
+  --shadow: 0 1px 2px rgba(27, 28, 31, .04);
   --shadow-up: 0 -6px 24px rgba(27, 28, 31, .08);
-  --ring: conic-gradient(from 210deg, #F2661C, #D2450B, #E8366B, #F7B02B, #F2661C);
-  --font: "Plus Jakarta Sans", "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", "Mukta", system-ui, sans-serif;
-  --font-deva: "Mukta", "Plus Jakarta Sans", system-ui, sans-serif;
+  --ring: var(--brand);
+  --font: "Anek Latin", "Anek Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
+  --font-deva: "Anek Devanagari", "Anek Latin", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -65,7 +67,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 va
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 :lang(hi), :lang(mr) { line-height: 1.6; }
 .deva { font-family: var(--font-deva); }
-h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -.015em; }
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -.005em; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 a { color: var(--ink); }
@@ -81,7 +83,7 @@ a { color: var(--ink); }
 .card.flat { box-shadow: none; }
 
 /* small caps section label, like a bill's "ORDER DETAILS" */
-.label { font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 8px; }
+.label { font: 600 13.5px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); margin: 0 0 8px; }
 .dash { border: 0; border-top: 1.5px dashed var(--line-strong); margin: 14px 0; }
 
 /* ---------- buttons ---------- */
@@ -109,7 +111,8 @@ a { color: var(--ink); }
 /* ---------- tags: few, small, quiet ---------- */
 .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
   background: var(--card-2); color: var(--ink); white-space: nowrap; line-height: 1.5; }
-.tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .9; }
+/* a dot only where something is live; other tags are plain text on a tint */
+.tag.livedot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .9; }
 .tag.plain::before, .tag.soft::before { display: none; }
 .tag.accent { background: var(--brand-soft); color: var(--brand-text); }
 .tag.ok { background: var(--ok-soft); color: var(--ok); }
@@ -120,7 +123,7 @@ a { color: var(--ink); }
 
 /* ---------- shared bits ---------- */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 40px; }
-.eyebrow { font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 8px; }
+.eyebrow { font: 600 13.5px/1.3 var(--font); letter-spacing: 0; color: var(--ink-2); margin: 0 0 8px; }
 .muted { color: var(--ink-2); }
 .small { font-size: 14px; }
 .note { font-size: 13px; color: var(--ink-2); margin: 8px 0 0; }
@@ -141,14 +144,14 @@ label { font-size: 14px; color: var(--ink-2); font-weight: 600; }
   animation: toastin .2s ease-out; }
 @keyframes toastin { from { opacity: 0; transform: translate(-50%, 8px); } }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: inline-flex;
-  align-items: center; justify-content: center; font-weight: 800; flex: none; font-family: var(--font-display); }
+  align-items: center; justify-content: center; font-weight: 700; flex: none; font-family: var(--font-display); }
 .avatar .icon { width: 22px; height: 22px; }
 
 /* Instagram-style ring around a round picture. .ring.on = gradient, .ring.add = dashed "+" */
 .ring { --sz: 56px; width: var(--sz); height: var(--sz); border-radius: 50%; padding: 2.5px; background: var(--line-strong); flex: none;
   display: grid; place-items: center; border: 0; cursor: pointer; position: relative; }
 .ring > span, .ring > img { width: 100%; height: 100%; border-radius: 50%; border: 2.5px solid var(--card); background: var(--card-2); object-fit: cover;
-  display: grid; place-items: center; color: var(--ink-2); font: 800 calc(var(--sz) * .34)/1 var(--font-display); overflow: hidden; }
+  display: grid; place-items: center; color: var(--ink-2); font: 700 calc(var(--sz) * .34)/1 var(--font-display); overflow: hidden; }
 .ring > span .icon { width: 45%; height: 45%; }
 .ring.on { background: var(--ring); }
 .ring.done { background: var(--line); }   /* "seen": quiet grey ring, a tick badge says passed */

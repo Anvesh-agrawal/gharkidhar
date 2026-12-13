@@ -459,3 +459,25 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - **Fix:** `reset()` starts a clean meter for today without reloading the file. New test `test_budget_reset_does_not_reload_the_days_saved_file` forces the file write; it failed with the same `23 == 3` every time before the fix. 368 pass, five full runs in a row.
 - **Watch:** tests that need a fresh meter should call `reset()`; don't add app code that relies on it.
 
+
+### BUG-058 · Reviewer on the de-cluttered screens (fixed 13 Dec 2026, branch `ui-cleanup`)
+- **Old directions:** after the places moved under the step card, the rider's slow-network hint still said to tap your place "upar / वर / at the top", and the host's guide said "Tap a place at the top". Both now say below / under the step. "Try to break it" said "Tap Mark delivered" and "Tap Pretend it's 11:30 pm", which are now on the Platform tab; the steps say so. `DEMO_SCRIPT.md` and `COSTS.md` pointed at the old "This demo, so far" card (now the Numbers tab).
+- **Lost action:** a place that only had a missing step lost its Add/Remove photo buttons when the photo rings went. They're back on the gap row (and Add photo on the saved view).
+- **Contrast:** "2 step baaki" and the "Try saying" label used the hint grey (about 2.7:1). Now the secondary grey (4.5:1+).
+- **Tap size:** the customer's photo thumbnail gets a 44 px tap area; the Hands-free switch and the host tabs are 44 px tall.
+- **Tooltip:** the fix mic's "Say a fix" tooltip no longer replaces "ELEVENLABS_API_KEY is not set" when there's no key.
+- **iPhone:** a tap outside the step's More menu closes it on iOS too (caught on pointerdown, because iOS Safari sends no click for taps on plain areas).
+
+### BUG-059 · Second design review (fixed 13 Dec 2026, branch `ui-cleanup`)
+- **Rider's main sentence had far too much space between lines.** Each word sits in its own `<span class="w">` (for spoken-word highlighting), and gk.css gives every `:lang(hi)` element a line height of 1.6. The spans inherited that, so a 33 px sentence got 53 px lines instead of 47. Fix: `.big .w { line-height: inherit }`, Hinglish (Latin letters) at 1.26, Devanagari at 1.42 (`.big.dv`, set when the text contains Devanagari).
+- **The first rider screen judges saw looked like an error.** GK-1042 starts with no saved directions, and the rider view showed an orange "Madad" tag, a bold three-line warning and an orange call button, with the mic still on (a recording could only get the same answer back). Now a calm waiting card, voice controls off until a route exists.
+- **Demo tools vanished on projectors.** Below 1240 px wide the side column was hidden; at 1280×720 the tools card was below the fold with nothing showing it scrolls. Now kept from 1000 px, compact on short screens, with a fade.
+- **Mic label cut to "Jagah bol…"** with the rider phone at 330 px: the bottom bar shrinks its side buttons and mic text below 340 px.
+- **Watch:** anything that sets the rider's `route` must call `syncVoice()` (show(), caps() and refreshRoute() already do), or the mic stays off.
+- **Reviewer on this round (fixed the same morning):**
+  - **Hands-free could stay on with the mic disabled.** The new "no directions" check asked `hf.enabled`, which doesn't exist (`on` / `enabling` do), so if the customer deleted directions mid-trip hands-free kept listening (and paying for speech-to-text) with no way to switch it off. It now stops hands-free, or discards an open tap-to-talk recording.
+  - **Dead mic at the demo's 1:00 step.** The rider page only learned of the first save from its 20 s check, so the mic stayed grey for up to 20 s. Now it checks every 6 s while waiting (the status check allows 12 a minute per order), and in the demo page the customer frame tells the host, which tells the rider frame to check at once. The message carries nothing the rider uses.
+  - **After delete-then-save, the first tap failed silently.** Deleting set the rider's session to `null`, and the next turn threw at `sess.position`. The session now stays; only its place, step and blocked list are cleared.
+  - **Smaller:** the waiting card cleared the old "N step baaki", "Try saying" chips and arrows; a server "no route" reply reloads the directions at once; the "Live for riders" dot class no longer clashes with the customer's live status card; long next-place names may wrap (only the arrow stays with the name).
+- **Reviewer, second pass:** the save nudge could be refused by the status limit (12 a minute per order; the 6 s wait-poll used 10 and every customer action sent a nudge). Now the customer frame nudges only when what riders get changes (a new saved version, a delete, a place marked closed or back), the status read allows 30 a minute (new test `test_rider_status_check_allows_a_6_second_poll_plus_save_nudges`), and the 6 s poll drops to 20 s after 5 minutes of waiting. A delete also drops the old conversation kept for language switches (`lastTurns`) and any reply still on its way; coming back online with no directions shows the waiting card, not "what do you see?" under a disabled mic.
+

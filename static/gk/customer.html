@@ -6,18 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saved directions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
   .wrap { max-width: 1040px; padding: 14px 14px 32px; }
   #review > * + *, #app > section + section { margin-top: 12px; }
 
   /* ---- page title + saved address (address-book card) ---- */
-  .ptitle { font: 800 25px/1.15 var(--font-display); margin: 2px 2px 2px; letter-spacing: -.02em; }
-  .psub { margin: 0 2px 12px; color: var(--ink-2); font-size: 14.5px; }
+  .ptitle { font: 700 25px/1.15 var(--font-display); margin: 2px 2px 2px; letter-spacing: -.005em; }
+  .psub { display: none; }
+  .ptitle { margin-bottom: 12px !important; }
   .addr { display: flex; align-items: center; gap: 12px; padding: 14px; }
-  .addr .avatar { width: 48px; height: 48px; font-size: 19px; }
-  .addr h1 { font: 800 17px/1.25 var(--font); letter-spacing: 0; margin: 0; }
+  .addr .avatar { display: none; }   /* a letter in a circle adds nothing the name doesn't say */
+  .addr h1 { font: 700 17px/1.25 var(--font); letter-spacing: 0; margin: 0; }
   .addr .sub { font-size: 14px; color: var(--ink-2); margin: 1px 0 0; }
   .status { margin: 8px 0 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .qbadge { cursor: pointer; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; position: relative; }
@@ -27,14 +28,15 @@
   .live { display: flex; gap: 12px; align-items: center; background: var(--ok-fill); color: #fff; border: 0; }
   #liveBox { display: contents; }
   .live .pinbox { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; position: relative; }
-  .live .pinbox::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); animation: livepulse 1.8s ease-out infinite; }
-  .live.arrived .pinbox::after { display: none; }
-  @keyframes livepulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
   .live .pinbox .icon { width: 22px; height: 22px; }
-  .live b { display: block; font: 800 17px/1.3 var(--font); }
+  .live b { display: block; font: 700 17px/1.3 var(--font); }
   .live p { margin: 2px 0 0; color: rgba(255,255,255,.85); font-size: 13.5px; }
-  .live .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 3px; }
-  .live .tag { background: rgba(255,255,255,.18); color: #fff; font-size: 11.5px; padding: 1px 8px; }
+  .live .tags { display: flex; gap: 0; flex-wrap: wrap; margin-bottom: 2px; }
+  /* status as plain text ("Rider on the way · Order GK-2077"), not two pills */
+  .live .tag { background: none; color: rgba(255,255,255,.9); font-size: 13px; font-weight: 600; padding: 0; }
+  .live .tag::before { display: none; }
+  .live .tag + .tag::before { display: inline; content: "·"; width: auto; height: auto; background: none; margin: 0 6px; }
   :root[data-theme="dark"] .live, .live { color-scheme: dark; }
 
   /* ---- rider questions (activity feed) ---- */
@@ -46,7 +48,7 @@
   .inbox .av { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
   .inbox .av .icon { width: 20px; height: 20px; }
   .inbox .meta { font-size: 13.5px; color: var(--ink-2); }
-  .inbox .meta b { color: var(--ink); font-weight: 800; }
+  .inbox .meta b { color: var(--ink); font-weight: 700; }
   .inbox .qtext { font-weight: 700; margin: 3px 0 1px; font-size: 16px; }
   .inbox .qsub { margin: 0; color: var(--ink-2); font-size: 14px; }
   .inbox blockquote { margin: 8px 0 0; padding: 8px 12px; background: var(--card-2); border-radius: 4px 14px 14px 14px; font-size: 14px; color: var(--ink); width: fit-content; max-width: 100%; }
@@ -57,17 +59,16 @@
   .ask { padding: 20px 18px; }
   .ask h2 { font-size: 26px; line-height: 1.15; margin: 0 0 6px; max-width: 22ch; }
   .ask .lead { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; }
-  .recbtn { min-height: 62px; font-size: 18px; width: 100%; max-width: 440px; border-radius: 18px; box-shadow: 0 6px 18px rgba(210, 69, 11, .25); }
+  .recbtn { min-height: 62px; font-size: 18px; width: 100%; max-width: 440px; border-radius: 16px; }
   .recbtn .icon { width: 24px; height: 24px; }
-  .recbtn.on { background: var(--dark); color: var(--dark-ink); box-shadow: none; animation: recpulse 1.4s ease-in-out infinite; }
-  @keyframes recpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 69, 11, .55); } 50% { box-shadow: 0 0 0 9px rgba(210, 69, 11, 0); } }
+  .recbtn.on { background: var(--dark); color: var(--dark-ink); box-shadow: 0 0 0 4px var(--brand-soft); }   /* the level bar shows the real input */
   #recHint { font-weight: 600; }
   .level { display: inline-block; width: 72px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
   .level i { display: block; height: 100%; width: 0; background: var(--brand); }
   .privacy { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); margin: 14px 0 0; }
   .privacy .icon { width: 16px; height: 16px; margin-top: 2px; }
   .askalt { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 6px; }
-  details.script { margin-top: 12px; background: var(--card-2); border-radius: 14px; padding: 2px 14px 4px; }
+  details.script { margin-top: 2px; }
   details.script summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--brand); }
   details.script p { font-size: 15px; margin: 2px 0 10px; }
 
@@ -78,48 +79,63 @@
   .revhead { display: flex; align-items: center; gap: 10px; }
   .revhead h2 { margin: 0; font-size: 20px; flex: 1; }
   #revNote { margin: 2px 0 0; }
-  .cover { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 14px; line-height: 1.45; }
-  .cover b { font-weight: 800; }
+  #revNote:empty { display: none; }
+  .cover { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+  .cover b { font-weight: 700; }
   .cover .miss { color: var(--brand-text); font-weight: 700; }
   .doorq { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
   .doorq b { color: var(--ink); }
   .route { list-style: none; margin: 16px 0 0; padding: 0; }
-  .rrow { position: relative; padding: 0 0 22px 66px; min-height: 52px; }
-  .rrow::before { content: ""; position: absolute; left: 25px; top: 56px; bottom: 4px; width: 2px; background: var(--line-strong); border-radius: 2px; }
+  .rrow { position: relative; padding: 0 0 18px 40px; min-height: 40px; }
+  .rrow::before { content: ""; position: absolute; left: 13px; top: 26px; bottom: 2px; width: 2px; background: var(--line); border-radius: 2px; }
   .rrow.gap::before { background: none; border-left: 2px dashed var(--brand); }
   .rrow.alt::before, .rrow.alt + .rrow::before { }
   .rrow:last-child::before { display: none; }
-  .rrow > .ring, .rrow > .dot { position: absolute; left: 0; top: 0; }
-  .rrow > .ring { --sz: 52px; }
-  .rrow > .ring.add > span .icon { width: 22px; height: 22px; color: var(--ink-2); }
-  .rrow.gap > .ring.add { border-color: var(--brand); }
-  .rrow.gap > .ring.add > span { color: var(--brand); font-size: 22px; }
-  .dot { width: 52px; height: 28px; display: grid; place-items: center; }
-  .dot::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink-2); }
-  .rrow.home > .homepin { position: absolute; left: 4px; top: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--ok-fill); color: #fff;
-    display: grid; place-items: center; box-shadow: 0 0 0 5px var(--ok-soft); }
-  .rrow.home > .homepin .icon { width: 22px; height: 22px; }
+  /* each step's place: a plain stop on the line, or the customer's photo if they added one */
+  .rrow > .node, .rrow > .dot, .rrow > .thumbbtn { position: absolute; left: 0; top: 2px; }
+  .node, .dot { width: 28px; height: 24px; display: grid; place-items: center; }
+  .node::after, .dot::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
+  .dot::after { width: 9px; height: 9px; border-width: 2.5px; border-color: var(--ink-3); }
+  .rrow.gap > .node::after { border-style: dashed; border-color: var(--brand); }
+  .thumbbtn { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: var(--card-2);
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+  .thumbbtn img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+  .thumbbtn { overflow: visible; }
+  .thumbbtn::after { content: ""; position: absolute; inset: -8px; }   /* 44 px tap area, same look */
+  .thumbbtn .icon { width: 16px; height: 16px; }
+  .rrow.home > .homepin { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--ok-fill); color: #fff;
+    display: grid; place-items: center; }
+  .rrow.home > .homepin .icon { width: 16px; height: 16px; }
+  /* the less-used step actions live behind "More" */
+  details.more { display: inline-block; position: relative; }
+  details.more > summary { list-style: none; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more[open] > summary { background: var(--card-2); color: var(--ink); }
+  details.more .menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 6; min-width: 210px; display: flex; flex-direction: column;
+    padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(27, 28, 31, .16); }
+  details.more .menu .iconbtn { justify-content: flex-start; border-radius: 10px; width: 100%; }
   .rrow.sel .lm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--brand); }
-  .lm { font: 800 17.5px/1.3 var(--font); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 28px; display: inline-flex; align-items: center; gap: 6px; position: relative; }
+  .lm { font: 700 17px/1.3 var(--font); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 28px; display: inline-flex; align-items: center; gap: 6px; position: relative; }
   button.lm::after { content: ""; position: absolute; inset: -8px -6px; }   /* 44 px tap area, same look */
   .feat { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-  .instr { margin: 3px 0 0; font-size: 16px; line-height: 1.5; }
+  .instr { margin: 2px 0 0; font-size: 16px; line-height: 1.5; }
   .instr .face { display: block; color: var(--ink-2); font-size: 14.5px; }
   .instr .face::before { content: "↺ "; }
-  .alt-label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: none; }
-  .actions { display: flex; gap: 2px; margin: 6px 0 0 -10px; flex-wrap: wrap; }
+  .alt-label { font-size: 14px; font-weight: 700; color: var(--ink); text-transform: none; }
+  .alt-label .altif { font-weight: 400; color: var(--ink-2); }
+  .actions { display: flex; gap: 2px; margin: 2px 0 0 -10px; flex-wrap: wrap; align-items: flex-start; }
   .iconbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 6px 10px; border: 0; background: none;
-    color: var(--ink-2); cursor: pointer; border-radius: 999px; font-size: 14px; font-weight: 700; }
+    color: var(--ink-2); cursor: pointer; border-radius: 999px; font-size: 14px; font-weight: 600; }
   .iconbtn .icon { width: 18px; height: 18px; }
   .iconbtn:hover { background: var(--card-2); color: var(--ink); }
   .iconbtn.go { color: var(--ok); }
   .iconbtn.go:hover { background: var(--ok-soft); }
   .iconbtn.del:hover { background: var(--bad-soft); color: var(--bad); }
   /* proposed change: the one bright card on the page, read like a diff */
-  .change { margin-top: 10px; padding: 14px; background: var(--brand-fill); color: #fff; border-radius: 18px; box-shadow: 0 8px 20px rgba(210, 69, 11, .25); }
+  .change { margin-top: 10px; padding: 14px; background: var(--brand-fill); color: #fff; border-radius: 16px; }
   .change .said { font-size: 12.5px; font-weight: 700; opacity: .92; margin: 0 0 8px; }
   .change del { opacity: .75; text-decoration-thickness: 2px; }
-  .change ins { text-decoration: none; font-weight: 800; font-size: 17.5px; }
+  .change ins { text-decoration: none; font-weight: 700; font-size: 17.5px; }
   .change .actions { margin-left: -4px; }
   .change .linkbtn { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.6); }
   .change .iconbtn { color: #fff; }
@@ -133,7 +149,9 @@
   .unsafe > span > span { display: block; margin-top: 6px; font-weight: 600; opacity: .9; }
   .rrow.isunsafe .instr { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
   /* B4: night-time closing */
-  .hourstag { margin: 6px 0 0; }
+  .hourstag { margin: 6px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--warn-text); }
+  .hourstag .icon { width: 16px; height: 16px; margin-top: 3px; }
+  .hourstag b { font-weight: 700; }
   .hoursbox { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
   .hoursbox label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .hoursbox input { width: 130px; }
@@ -143,10 +161,14 @@
   .source-inline { margin-top: 8px; font-size: 14px; color: var(--ink-2); background: var(--card-2); border-radius: 4px 12px 12px 12px; padding: 8px 12px; }
   aside.side { align-self: start; position: sticky; top: 16px; }
   aside.side blockquote { margin: 6px 0 0; font-size: 17px; }
-  .fixbar h3, .side h3 { font-size: 16px; margin: 0 0 4px; font-family: var(--font); letter-spacing: 0; font-weight: 800; }
-  .composer { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-  .composer input { flex: 1 1 200px; border-radius: 999px; }
-  .composer .btn { border-radius: 999px; }
+  .fixbar h3, .side h3 { font-size: 16px; margin: 0 0 4px; font-family: var(--font); letter-spacing: 0; font-weight: 700; }
+  /* one row: [type the fix ——] [Apply] [mic] */
+  .composer { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .composer input { flex: 1 1 auto; min-width: 0; border-radius: 999px; }
+  .composer .btn { border-radius: 999px; flex: none; }
+  .composer:has(#fixRec.on) { flex-wrap: wrap; }
+  #fixRec:not(.on) { width: 48px; min-width: 48px; padding: 0; justify-content: center; }
+  #fixRec:not(.on) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .editbox { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
   .editbox input { flex: 1 1 220px; }
   .lmthumb { display: none; }
@@ -166,6 +188,8 @@
   #publishBar:not(.hidden) { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 12px 32px rgba(27, 28, 31, .18); border-color: transparent; }
   #publishBtn { flex: 1 1 200px; max-width: 360px; font-size: 17px; }
   #publishNote { flex: 1 1 200px; }
+  #publishedBar:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  #publishedBar #deleteBtn { grid-column: 1 / -1; justify-self: center; }
   .caps { font-size: 12px; color: var(--ink-3); margin-top: 20px; text-align: center; }
   .caps:empty { display: none; }
   .busy::after { content: " …"; }
@@ -200,7 +224,7 @@
     <p class="lead">Explain it once, the way you would on the phone. We turn it into steps you can check.</p>
     <button class="btn recbtn" id="recBtn" type="button"></button>
     <p id="recHint" class="small" aria-live="polite" style="margin:10px 0 0"></p>
-    <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span>Your recording is turned into text and isn't kept; only the text is saved. Only the rider on your order gets these directions, and only until it's delivered.</span></p>
+    <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span>Recordings aren't kept, only the text. Only your rider sees these, until delivery.</span></p>
     <div class="askalt"><button class="linkbtn" id="typeInstead" type="button">Type instead</button></div>
     <details class="script hidden" id="demoScript">
       <summary>Sample words for this demo</summary>
@@ -256,7 +280,7 @@
       <div class="composer">
         <label for="fixText" class="sr-only">Type a fix</label><input type="text" id="fixText" maxlength="300" placeholder="Or type the fix">
         <button class="btn quiet small" id="fixSend" type="button">Apply</button>
-        <button class="btn small" id="fixRec" type="button"></button>
+        <button class="btn secondary small" id="fixRec" type="button"></button>
       </div>
       <button class="linkbtn" id="addManual" type="button">+ Add a step by typing</button>
     </div>
@@ -269,8 +293,7 @@
     </div>
     <div class="card publish hidden" id="publishedBar">
       <button class="btn dark" id="editBtn" type="button">Edit directions</button>
-      <button class="btn quiet" id="rerecordBtn" type="button">Record from scratch</button>
-      <span class="grow"></span>
+      <button class="btn quiet" id="rerecordBtn" type="button">Record again</button>
       <button class="linkbtn" id="deleteBtn" type="button" style="color:var(--bad)">Delete saved directions</button>
     </div>
   </section>
@@ -318,7 +341,7 @@ function render() {
   const d = addr.draft, p = addr.published;
   const st = $("#status");
   const nq = (addr.inbox || []).filter(q => q.status === "open").length;
-  st.innerHTML = (p ? `<span class="tag ok">Live for riders · v${p.rev}</span>${d ? ' <span class="tag warn">Unsaved changes</span>' : ""}` : (d ? '<span class="tag warn">Draft · not saved</span>' : '<span class="tag soft">No directions yet</span>')) +
+  st.innerHTML = (p ? `<span class="tag ok livedot">Live for riders · v${p.rev}</span>${d ? ' <span class="tag warn">Unsaved changes</span>' : ""}` : (d ? '<span class="tag warn">Draft · not saved</span>' : '<span class="tag soft">No directions yet</span>')) +
     (nq ? ` <button class="tag accent qbadge" type="button" id="qBadge">${nq} rider question${nq > 1 ? "s" : ""}</button>` : "");
   $("#qBadge")?.addEventListener("click", () => $("#inbox").scrollIntoView({ behavior: "smooth", block: "start" }));
   $("#ask").classList.toggle("hidden", !!(d || p) || recMode === "new-shown");
@@ -358,9 +381,9 @@ function renderCover(route) {
   const label = l => esc(l.name) + (l.feature && (route.landmarks || []).filter(x => x.name === l.name).length > 1 ? ` <span class="muted">(${esc(l.feature)})</span>` : "");
   const miss = (route.gaps || []).map(g => `${esc(lms[g.from]?.name || "?")} → ${g.to === "home" ? "Home" : esc(lms[g.to]?.name || "?")}`);
   const el = $("#cover");
-  el.classList.toggle("hidden", !ok.length && !miss.length);
-  el.innerHTML = (ok.length ? `Riders can be guided from <b>${ok.map(label).join("</b>, <b>")}</b>.` : "No place riders can start from yet.") +
-    (miss.length ? ` <span class="miss">Not yet: ${miss.join(", ")}.</span>` : "");
+  el.classList.toggle("hidden", !!ok.length && !miss.length);
+  el.innerHTML = (ok.length ? "" : "No place riders can start from yet. ") +
+    (miss.length ? `<span class="miss">Not yet: ${miss.join(", ")}.</span>` : "");
 }
 
 function renderRoute(route, editable) {
@@ -372,9 +395,12 @@ function renderRoute(route, editable) {
     const lm = lms[lid];
     const segs = (route.segments || []).filter(s => s.from === lid).sort((a, b) => !!a.alternate_for - !!b.alternate_for);
     const gap = (route.gaps || []).find(g => g.from === lid);
-    const ring = `<button class="ring ${lm.has_photo ? "on" : "add"}" type="button" data-photo="${esc(lid)}" title="A photo of ${esc(lm.name)} helps riders recognise it" aria-label="${lm.has_photo ? "Change" : "Add"} photo of ${esc(lm.name)}">${lm.has_photo
-        ? `<img data-thumb="${esc(lid)}" alt="Your photo of ${esc(lm.name)}">` : `<span>${ICON.camera}</span><span class="badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></span>`}</button>`;
-    const unphoto = lm.has_photo ? `<button class="iconbtn del" type="button" data-unphoto="${esc(lid)}">${ICON.trash} Photo</button>` : "";
+    // A plain stop on the line, or the customer's own photo (tap it to change it).
+    const ring = lm.has_photo
+      ? `<button class="thumbbtn" type="button" data-photo="${esc(lid)}" aria-label="Change photo of ${esc(lm.name)}"><img data-thumb="${esc(lid)}" alt="Your photo of ${esc(lm.name)}"></button>`
+      : `<span class="node" aria-hidden="true"></span>`;
+    const photoBtn = `<button class="iconbtn" type="button" data-photo="${esc(lid)}" title="A photo helps riders recognise ${esc(lm.name)}">${ICON.camera} ${lm.has_photo ? "Change photo" : "Add photo"}</button>`;
+    const unphoto = lm.has_photo ? `<button class="iconbtn del" type="button" data-unphoto="${esc(lid)}">${ICON.trash} Remove photo</button>` : "";
     const name = `<button class="lm" type="button" data-sel="${segs[0] ? segs[0].id : "gap-" + lid}">${esc(lm.name)}</button>${lm.feature && dup(lm.name) ? ` <span class="feat">· ${esc(lm.feature)}</span>` : ""}` +
       (lm.gone_at ? `<p class="gonebox"><span class="tag bad">Closed</span> Riders aren't sent this way. <button class="linkbtn" type="button" data-back="${esc(lid)}">It's back</button></p>` : "");
     if (!segs.length) {
@@ -382,7 +408,7 @@ function renderRoute(route, editable) {
         ${ring}${name}
         <p style="margin:4px 0 0"><span class="tag accent">Missing step</span></p>
         <p class="gapq">${esc(gap.question?.en || "")}<br><span class="muted" lang="hi">${esc(gap.question?.hi_latn || "")}</span></p>
-        ${editable ? `<div class="actions" style="margin-left:0;gap:8px"><button class="btn small" type="button" data-gaprec="${gap.id}">${ICON.mic} Answer by voice</button><button class="iconbtn" type="button" data-gaptype="${gap.id}" data-from="${esc(lm.name)}" data-to="${esc(gap.to === "home" ? "home" : lms[gap.to]?.name || "")}">${ICON.keyboard} Type it</button>${unphoto}</div>` : ""}
+        ${editable ? `<div class="actions" style="margin-left:0;gap:8px"><button class="btn secondary small" type="button" data-gaprec="${gap.id}">${ICON.mic} Answer by voice</button><button class="iconbtn" type="button" data-gaptype="${gap.id}" data-from="${esc(lm.name)}" data-to="${esc(gap.to === "home" ? "home" : lms[gap.to]?.name || "")}">${ICON.keyboard} Type it</button>${photoBtn}${unphoto}</div>` : lm.has_photo ? "" : `<div class="actions">${photoBtn}</div>`}
       </li>`);
       continue;
     }
@@ -400,22 +426,24 @@ function renderRoute(route, editable) {
           </div></div>`).join("");
       const hm = s.closed || {};
       rows.push(`<li class="rrow ${k ? "alt" : ""} ${selected === s.id ? "sel" : ""} ${s.unsafe ? "isunsafe" : ""}" id="row-${s.id}">
-        ${k === 0 ? ring + name : `<span class="dot" aria-hidden="true"></span><span class="alt-label">If ${esc(lms[s.from]?.name)} way is closed</span>`}
-        ${s.alternate_for ? `<p class="alt-label" style="margin:2px 0 0">Other way${s.via ? " · " + esc(s.via) : ""}</p>` : ""}
+        ${k === 0 ? ring + name : `<span class="dot" aria-hidden="true"></span><span class="alt-label">Other way${s.via ? ": " + esc(s.via) : ""} <span class="altif">(if the ${esc(lms[s.from]?.name)} way is closed)</span></span>`}
+        ${s.alternate_for && k === 0 ? `<p class="alt-label" style="margin:2px 0 0">Other way${s.via ? ": " + esc(s.via) : ""}</p>` : ""}
         ${s.from_question && editable ? `<p style="margin:4px 0 0"><span class="tag accent fromq">New · from a rider's question</span></p>` : ""}
-        <p class="instr">${instr(s.facing, "face")}${instr(s.text)}${s.to && s.to !== "home" ? ` <span class="muted small">→ ${esc(lms[s.to]?.name || "")}</span>` : ""}</p>
+        <p class="instr">${instr(s.facing, "face")}${instr(s.text)}${s.to && s.to !== "home" ? ` <span class="muted small">→&nbsp;${esc(lms[s.to]?.name || "")}</span>` : ""}</p>
         ${!s.confirmed && s.check && !s.unsafe ? `<p class="check">${ICON.help} ${esc(s.check)}</p>` : ""}
         ${s.unsafe ? `<p class="unsafe" role="alert">${ICON.help}<span>${esc(s.unsafe.en)}<span lang="hi">${esc(s.unsafe.hi_latn)}</span></span></p>` : ""}
-        ${s.closed_label ? `<p class="hourstag"><span class="tag warn">${esc(s.closed_label)}</span>${s.alternate_for ? "" : (route.segments || []).some(x => x.alternate_for === s.id) ? ' <span class="muted small">Riders get your other way then.</span>' : ' <span class="muted small">No other way saved: riders will be told it\'s closed and asked to call you.</span>'}</p>` : ""}
+        ${s.closed_label ? `<p class="hourstag">${ICON.clock}<span><b>${esc(s.closed_label)}.</b> ${s.alternate_for ? "" : (route.segments || []).some(x => x.alternate_for === s.id) ? "Riders get your other way then." : "No other way saved: riders are told it's closed and asked to call you."}</span></p>` : ""}
         ${changes}
         <p class="source-inline ${selected === s.id ? "" : "hidden"}">You said: “${esc(s.source || "—")}”</p>
         <div class="actions">
           <button class="iconbtn" type="button" data-listen="${s.id}" aria-label="Listen to this step">${ICON.play} Listen</button>
           ${editable ? `<button class="iconbtn" type="button" data-edit="${s.id}">${ICON.edit} Edit</button>
           ${!s.confirmed && !s.unsafe ? `<button class="iconbtn go" type="button" data-ok="${s.id}">${ICON.check} Looks right</button>` : ""}
-          <button class="iconbtn" type="button" data-hours="${s.id}" aria-expanded="false">${ICON.clock} Closed at night?</button>
-          <button class="iconbtn del" type="button" data-del="${s.id}" aria-label="Delete this step">${ICON.trash}</button>` : ""}
-          ${k === 0 && editable ? unphoto : ""}
+          <details class="more"><summary class="iconbtn" aria-label="More for this step">More</summary><div class="menu">
+            ${k === 0 ? photoBtn : ""}
+            <button class="iconbtn" type="button" data-hours="${s.id}" aria-expanded="false">${ICON.clock} Closed at night?</button>
+            ${k === 0 ? unphoto : ""}
+            <button class="iconbtn del" type="button" data-del="${s.id}">${ICON.trash} Delete step</button></div></details>` : k === 0 && !lm.has_photo ? photoBtn : ""}
         </div>
         <div class="editbox hidden" id="edit-${s.id}"><label class="sr-only" for="ei-${s.id}">New wording</label><input type="text" id="ei-${s.id}" value="${esc(s.text.hi_latn)}"><button class="btn quiet small" type="button" data-editsave="${s.id}">Propose change</button></div>
         ${editable ? `<div class="hoursbox hidden" id="hours-${s.id}" role="group" aria-label="Hours this way is closed">
@@ -457,8 +485,7 @@ function renderRoute(route, editable) {
   const gapsLeft = (route.gaps || []).length;
   $("#publishNote").textContent = blockers || (addr.published ? `Riders keep version ${addr.published.rev} until you save.` : "") +
     (gapsLeft ? ` ${gapsLeft} missing step${gapsLeft > 1 ? "s" : ""} — you can still save what you have.` : "");
-  $("#revNote").textContent = editable ? "Each step starts at a place the rider can see. Check names, left/right and house numbers." :
-    "This is what riders hear. Tap a place to see your original words.";
+  $("#revNote").textContent = editable ? "Check names, left/right and house numbers." : "";
   updateSide(route);
 }
 
@@ -471,9 +498,17 @@ function updateSide(route) {
 // ------------------------------------------------------------ actions
 const cur = () => addr.draft || addr.published;
 const ver = () => addr.draft ? addr.draft.version : undefined;
+// What riders get: the saved version and which of its places are closed.
+const riderKey = a => { const p = a && a.published; return p ? `${p.rev}|${(p.landmarks || []).filter(l => l.gone_at).map(l => l.id).sort()}` : ""; };
 async function act(fn, label) {
   if (busy) return; busy = true; showErr("");
-  try { const r = await fn(); if (r && r.address) { addr = { ...addr, ...r.address }; render(); } return r; }
+  try {
+    const k0 = riderKey(addr);
+    const r = await fn(); if (r && r.address) { addr = { ...addr, ...r.address }; render(); }
+    // Demo page: when what riders get changed, the host tells the rider frame to check now.
+    if (parent !== window && riderKey(addr) !== k0) try { parent.postMessage({ type: "gk-saved" }, location.origin); } catch { }
+    return r;
+  }
   catch (e) { showErr(e.status === 409 ? e.message : (label ? `${label}: ` : "") + e.message); if (e.status === 409) load(); }
   finally { busy = false; }
 }
@@ -558,6 +593,24 @@ function clearThumbs() {
   for (const p of thumbs.values()) p.then(u => u && URL.revokeObjectURL(u));
   thumbs.clear();
 }
+document.addEventListener("click", e => {
+  // A step's "More" menu closes once one of its actions is used (its data-* handler still runs),
+  // and only one is open at a time.
+  const m = e.target.closest("details.more .menu button");
+  if (m) m.closest("details.more").open = false;
+  const mine = e.target.closest("details.more");      // a tap anywhere else closes any open menu
+  document.querySelectorAll("details.more[open]").forEach(d => { if (d !== mine) d.open = false; });
+});
+// iOS Safari doesn't send a click for taps on plain areas, so outside taps are caught on pointerdown.
+document.addEventListener("pointerdown", e => {
+  const mine = e.target.closest("details.more");
+  document.querySelectorAll("details.more[open]").forEach(d => { if (d !== mine) d.open = false; });
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const d = document.querySelector("details.more[open]");
+  if (d) { d.open = false; d.querySelector("summary").focus(); }
+});
 $("#photoPick").onchange = async () => {
   const f = $("#photoPick").files[0], lid = photoFor; photoFor = null;
   if (!f || !lid) return;
@@ -646,7 +699,7 @@ async function pollLive() {
     $("#liveBox").innerHTML = `<span class="pinbox">${arrived ? ICON.home : ICON.rider}</span><div>
       <div class="tags"><span class="tag ${arrived ? "ok" : "accent"}">${arrived ? "At your door" : "Rider on the way"}</span><span class="tag soft">Order ${esc(o.order)}</span></div>
       <b>${arrived ? "The rider says they've reached" : o.at ? `Rider is at ${esc(o.at)}` : "Rider is finding the way"}</b>
-      <p>${!arrived && o.next ? `Next: ${esc(o.next)} · ` : ""}${o.waiting_on && !arrived ? "Answering a question · " : ""}updated ${o.seconds_ago < 10 ? "just now" : esc(String(o.seconds_ago)) + " s ago"}</p></div>`;
+      <p>${!arrived && o.next ? `Next: ${esc(o.next)} · ` : ""}${o.waiting_on && !arrived ? "Answering a question · " : ""}updated ${o.seconds_ago < 10 ? "just now" : o.seconds_ago < 90 ? esc(String(o.seconds_ago)) + " s ago" : esc(String(Math.round(o.seconds_ago / 60))) + " min ago"}</p></div>`;
     box.classList.remove("hidden");
   }
   const openNow = (addr.inbox || []).filter(q => q.status === "open").length;
@@ -692,7 +745,9 @@ function setRecLabels() {
   const on = rec.active;
   $("#recBtn").innerHTML = on && recMode === "new" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic} Record directions`;
   $("#recBtn").classList.toggle("on", on && recMode === "new");
-  $("#fixRec").innerHTML = on && recMode === "fix" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic} Say a fix`;
+  $("#fixRec").innerHTML = on && recMode === "fix" ? `${ICON.stop} Listening · Tap to finish` : `${ICON.mic}<span class="lbl">Say a fix</span>`;
+  $("#fixRec").classList.toggle("on", on && recMode === "fix");
+  if (!$("#fixRec").disabled) $("#fixRec").title = "Say a fix";
 }
 let recGen = 0;            // each recording's id, so an old auto-stop timer can't stop a newer one
 rec.onlevel = v => { const el = $("#lvl i"); if (el) el.style.width = Math.round(v * 100) + "%"; };

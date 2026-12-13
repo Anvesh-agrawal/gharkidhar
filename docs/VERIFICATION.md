@@ -117,7 +117,7 @@ Run in the Claude desktop browser (Chromium), light theme.
 | 360×800 | Corrected draft awaiting approval | Old wording struck, new wording, "Confirm chautha ghar", the customer's words inline. OK |
 | 390×844 | Rider start | Question in largest type; mic reachable without scrolling. OK |
 | 390×844 | Rider at East Gate | Flyover highlighted, "You" at East Gate. OK |
-| 360×800 | Amul correction | Instruction, "Pakka: Amul" and sketch agree; East Gate highlight cleared. OK |
+| 360×800 | Amul correction | Instruction, "Pakka: Amul" and sketch agree; East Gate highlight cleared. OK (since F-57 the "Pakka" row is hidden; the place shows as the dark place chip and "You · Amul" on the map) |
 | 360×800 | Two Apollo Medicals | Question + two choice buttons. OK |
 | 390×844 | Long Marathi instruction (9 lines) | Wraps; no clipped Devanagari. OK |
 | 390×844 | Mic denied, text at 130%, typing open | Message under the step, typing box focused, no horizontal scroll. OK |
@@ -266,8 +266,8 @@ Run the phone checklist in `round2/PLAN.md` §8 twice before the demo.
   - Host "Why this reply?" card: Heard, Understood, By, Decided; cost line ₹0.000 with no keys.
   - Rider, GK-2077: "Bus Depot pe hoon" showed a Right arrow; "School wala" showed U-turn. A turn held back 5.5 s showed "Network slow hai…" after 4 s, and it went away when the reply came. No sideways scroll at 360 px.
   - Rider, GK-1042: a step with "Amul ki taraf muh karke… left" showed no arrow (fixed after this check found one, BUG-052).
-  - Delete with the rider screen open: on its next check the screen showed "Customer ne abhi raasta save nahi kiya hai", with no old step, history, arrow or "Phir se" audio; the host's "Why this reply?" was empty.
-  - Customer: coverage line ("Riders can be guided from …"), the "Gate ke andar?" nudge opening the last step's edit box with "Gate ke andar: " ready; consent line above Save at 360 px with Discard and Save on one row; Delete cleared directions, draft and questions.
+  - Delete with the rider screen open: on its next check the screen showed "Customer ne abhi raasta save nahi kiya hai", with no old step, history, arrow or "Phir se" audio; the host's "Why this reply?" was empty. (Since F-58 this is a calm "Customer ke directions abhi nahi aaye…" card with the mic off.)
+  - Customer: coverage line ("Riders can be guided from …"; since F-58 it only shows what's missing), the "Gate ke andar?" nudge opening the last step's edit box with "Gate ke andar: " ready; consent line above Save at 360 px with Discard and Save on one row; Delete cleared directions, draft and questions.
 - **Reviewer:** round 1 of this tier: blocker (BUG-051), all fixed. Round 2: 2 blockers, 2 major (BUG-052), all fixed and now tests. Round 3: 2 blockers, 1 major (BUG-053), all fixed and now tests. Round 4: 3 blockers, 1 major (BUG-054), all fixed and now tests. Round 5: 2 blockers (BUG-055), fixed and now tests. Round 6: both round-5 fixes clean; one older gap ("Amul se West Gate tak aaya"), fixed and now tests.
 - **Not verified:** these changes on a real phone; with the live AI (no Groq calls were spent on them); the slow-replay at 0.85× on a phone speaker.
 

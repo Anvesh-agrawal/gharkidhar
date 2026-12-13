@@ -1,6 +1,6 @@
 # What a rider question costs
 
-The host page's "This demo, so far" shows **AI + voice per rider question** and **the customer's one-time setup**, in rupees, from the app's own meters (Groq tokens, voice characters, seconds of audio transcribed) multiplied by list prices. Nothing is charged by the app; the figure is an estimate for the pitch.
+The host page's Numbers tab shows **AI + voice per rider question** and **the customer's one-time setup**, in rupees, from the app's own meters (Groq tokens, voice characters, seconds of audio transcribed) multiplied by list prices. Nothing is charged by the app; the figure is an estimate for the pitch.
 
 ## Prices used (checked 12 Dec 2026)
 

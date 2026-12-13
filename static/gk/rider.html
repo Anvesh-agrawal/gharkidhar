@@ -6,55 +6,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Delivery directions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400..800&family=Mukta:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap">
 <link rel="stylesheet" href="/static/gk/gk.css">
 <style>
-  body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(166px + env(safe-area-inset-bottom)); }
   body.typing { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
   .wrap { max-width: 520px; padding: 12px 14px 24px; }
 
   /* ---- header: who you're delivering to (rider-app style) ---- */
   .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .who { display: flex; gap: 11px; align-items: center; min-width: 0; }
-  .who .avatar { width: 46px; height: 46px; background: var(--dark); color: var(--dark-ink); }
-  .top .ord { font: 800 18px/1.2 var(--font-display); margin: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 380px) { .who .avatar { display: none; } .langs button { min-width: 40px; padding: 4px 7px; } }
+  .who .avatar { display: none; }
+  .top .ord { font: 700 20px/1.2 var(--font-display); margin: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 380px) { .langs button { min-width: 40px; padding: 4px 7px; } }
   .top .items { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .langs { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; flex: none; }
   .langs button { min-height: 40px; min-width: 44px; padding: 4px 9px; border: 0; border-radius: 999px; background: none; cursor: pointer;
     font-size: 14px; font-weight: 700; color: var(--ink-2); }
   .langs button[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); }
 
-  /* ---- places tray (Instagram stories): tap where you are ---- */
-  .places { margin: 0 -14px 12px; }
-  .places .label { margin: 0 14px 8px; }
-  .places ol { list-style: none; margin: 0; padding: 2px 14px 4px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
-  .places ol::-webkit-scrollbar { display: none; }
-  .places li { flex: none; scroll-snap-align: start; }
-  .places button { width: 72px; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--ink); }
-  .places .ring { --sz: 62px; }
-  .places .nm { font-size: 12.5px; font-weight: 600; line-height: 1.25; text-align: center; max-width: 72px; display: -webkit-box; -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden; }
-  .places .here .nm { color: var(--brand); font-weight: 800; }
-  .places .past .nm { color: var(--ink-2); }
-  .places .past .ring > span, .places .past .ring > img { opacity: .55; }
+  /* ---- places: one row of chips under the step. Tap where you are. ---- */
+  .places { margin: 14px 0 0; }
+  .places .label { margin: 0 2px 8px; }
+  .places ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .places button { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px 5px 6px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-size: 14.5px; font-weight: 650; cursor: pointer; }
+  .places button:active { background: var(--card-2); }
+  .places .pi { width: 30px; height: 30px; border-radius: 50%; background: var(--card-2); color: var(--ink-2); display: grid; place-items: center; flex: none; overflow: hidden; }
+  .places .pi img { width: 100%; height: 100%; object-fit: cover; }
+  .places .pi .icon { width: 17px; height: 17px; }
+  .places .here button { background: var(--dark); color: var(--dark-ink); border-color: var(--dark); }
+  .places .here .pi { background: var(--brand-fill); color: #fff; }
+  .places .past button { color: var(--ink-2); border-style: dashed; }
+  .places .past .pi { background: var(--ok-soft); color: var(--ok); }
   .places:empty { display: none; }
 
   /* ---- the current step: the one thing a rider reads at a glance ---- */
   .sheet { padding: 18px 18px 16px; border-radius: 24px; }
-  .kindrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .kindrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  /* the rider's place is shown once, on its chip and on the map: not again here */
+  .kindrow .confirmed { display: none !important; }
+  .kindrow:has(#kind.hidden):has(#stepOf:empty) { display: none; }   /* nothing to show: no empty band */
   .confirmed { font-size: 13.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
   .confirmed b { color: var(--ink); font-weight: 700; }
   .pin { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; box-shadow: 0 0 0 3px var(--brand-soft); }
-  .big { font: 750 clamp(26px, 7.4vw, 33px)/1.22 var(--font-display); margin: 0; letter-spacing: -.02em; }
+  .big { font: 750 clamp(26px, 7.4vw, 33px)/1.22 var(--font-display); margin: 0; letter-spacing: -.005em; }
   /* Turn arrows, read only from the step's own words (gk.js turnArrows). */
   .arrows { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; padding: 0; list-style: none; }
-  .arrows li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 12px;
-               background: var(--ink); color: var(--paper); font: 800 16px/1 var(--font); }
-  .arrows svg { width: 26px; height: 26px; flex: none; }
+  .arrows li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 7px; border-radius: 10px;
+               background: var(--card-2); color: var(--ink); font: 700 15px/1 var(--font); }
+  .arrows svg { width: 22px; height: 22px; flex: none; }
   .slow { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); display: flex; gap: 6px; align-items: flex-start; }
-  .big:lang(hi), .big:lang(mr) { line-height: 1.42; letter-spacing: -.01em; }
-  .sub { font-size: 16.5px; color: var(--ink-2); margin: 10px 0 0; }
+  .big .w { line-height: inherit; }   /* gk.css's Hindi line-height must not reach each word span */
+  .big:lang(hi) { line-height: 1.26; }   /* Hindi mode shows Hinglish, in Latin letters */
+  .big:lang(mr), .big.dv { line-height: 1.42; }   /* Devanagari needs room for matras */
+  .big.calm { font-size: 21px; font-weight: 600; line-height: 1.4; }   /* waiting, not an error */
+  .sub { font-size: 15.5px; color: var(--ink-2); margin: 10px 0 0; }
   .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
   .opts button { min-height: 64px; border: 0; background: var(--brand-soft); box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--ink);
     border-radius: 16px; font-weight: 700; font-size: 17px; cursor: pointer; padding: 8px 12px; text-align: center; }
@@ -64,11 +71,11 @@
   .handoff { margin-top: 14px; background: var(--card-2); border-radius: 16px; padding: 12px 14px; }
   .handoff b { display: inline-flex; gap: 6px; align-items: center; }
   .notice, .handoff { scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom)); scroll-margin-top: 12px; }
-  .stepof { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-left: 8px; }
+  .stepof { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-left: 8px; }
   .done-ic { display: none; width: 64px; height: 64px; border-radius: 50%; background: var(--ok-fill); color: #fff; place-items: center; margin-bottom: 14px;
     box-shadow: 0 0 0 8px var(--ok-soft); }
   .done-ic .icon { width: 34px; height: 34px; }
-  .sheet.arrived .done-ic { display: grid; animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+  .sheet.arrived .done-ic { display: grid; animation: pop .25s ease-out; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
   /* words light up as the voice says them (approximate timing; off with Reduce Motion) */
@@ -78,11 +85,11 @@
   @media (prefers-reduced-motion: reduce) { .big.saying .w { color: inherit; } }
 
   /* "try saying": one scrolling row of chips, from this order's own landmarks */
-  .try { margin: 16px -18px 0; padding: 14px 18px 0; border-top: 1.5px dashed var(--line); }
-  .try p { margin: 0 0 8px; font: 700 11.5px/1.3 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+  .try { margin: 16px 0 0; }
+  .try p { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
   .try div { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px 2px; }
   .try div::-webkit-scrollbar { display: none; }
-  .try button { flex: none; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--ink);
+  .try button { flex: none; min-height: 44px; border: 0; border-radius: 999px; background: var(--card-2); color: var(--ink);
     font-size: 14.5px; font-weight: 600; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
   .try button:active { background: var(--card-2); }
   .try:empty { display: none; }
@@ -91,7 +98,7 @@
   .lmphoto { display: flex; gap: 12px; align-items: center; margin: 14px 0 0; background: var(--card-2); border-radius: 16px; padding: 8px; }
   .lmphoto img { width: 104px; height: 78px; object-fit: cover; border-radius: 12px; flex: none; background: var(--line); }
   .lmphoto figcaption { font-size: 14px; color: var(--ink-2); }
-  .lmphoto figcaption b { display: block; color: var(--ink); font-size: 16px; font-weight: 800; }
+  .lmphoto figcaption b { display: block; color: var(--ink); font-size: 16px; font-weight: 700; }
   .opts button img { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 10px; margin: 2px 0 6px; }
 
   /* ---- route map (Zomato-style tracking card) ---- */
@@ -99,11 +106,11 @@
   .mapcard { position: relative; border-radius: 19px; overflow: hidden; background: #EEEDE8; }
   .mapcard svg { display: block; width: 100%; height: auto; }
   .mapcard svg text { font-family: var(--font); }
-  .mapchip { position: absolute; left: 10px; top: 10px; background: #fff; color: #1B1C1F; font-size: 13px; font-weight: 800;
+  .mapchip { position: absolute; left: 10px; top: 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 13px; font-weight: 700;
     padding: 6px 12px; border-radius: 999px; display: flex; gap: 7px; align-items: center; box-shadow: 0 2px 10px rgba(27,28,31,.14); }
   .mapchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; }
-  .trip { padding: 12px 10px 2px; }
-  .trip .ends { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; font-size: 15px; }
+  .trip { display: none; }
+  .trip .ends { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 15px; }
   .trip .ends span:last-child { text-align: right; }
   .trip .line { position: relative; height: 18px; margin: 4px 0; }
   .trip .line::before { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 2px; background-image: linear-gradient(90deg, var(--line-strong) 50%, transparent 0);
@@ -113,7 +120,7 @@
   .trip .knob { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--brand);
     box-shadow: 0 0 0 4px var(--brand-soft); border: 3px solid var(--card); }
   .trip .subs { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); }
-  .mapnote { font-size: 12px; color: var(--ink-3); margin: 6px 10px 4px; }
+  .mapnote { font-size: 13px; color: var(--ink-2); margin: 6px 8px 2px; }
 
   /* ---- earlier turns: a thread, tucked away (X-style) ---- */
   details.hist { margin-top: 12px; padding: 0; }
@@ -128,12 +135,12 @@
   .tw { display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; }
   .tw .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--ink-2); }
   .tw .av .icon { width: 18px; height: 18px; }
-  .tw .av.app { background: var(--brand-fill); color: #fff; font: 800 15px/1 var(--font-display); }
+  .tw .av.app { background: var(--brand-fill); color: #fff; font: 700 15px/1 var(--font-display); }
   /* "Why this reply?": heard -> understood -> decided, from the server's own reason */
   details.why { margin-top: 8px; border-radius: 12px; background: var(--card-2); }
   details.why summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
   details.why dl { margin: 0; padding: 0 12px 12px; font-size: 14px; line-height: 1.4; }
-  details.why dt { font: 700 11px/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-top: 8px; }
+  details.why dt { font: 600 13px/1.3 var(--font); color: var(--ink-2); margin-top: 8px; }
   details.why dt:first-child { margin-top: 0; }
   details.why dd { margin: 3px 0 0; min-width: 0; overflow-wrap: anywhere; }
   details.why small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 3px; }
@@ -143,7 +150,7 @@
   .tw .col { display: flex; flex-direction: column; align-items: center; }
   .tw .thread { flex: 1; width: 2px; background: var(--line-strong); margin: 4px 0 4px; border-radius: 2px; min-height: 8px; }
   .tw .who2 { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .tw .who2 b { color: var(--ink); font-weight: 800; }
+  .tw .who2 b { color: var(--ink); font-weight: 700; }
   .tw p { margin: 1px 0 8px; font-size: 15px; }
   .tw p.said { font-weight: 600; }
   .tw .tag { font-size: 11.5px; padding: 1px 8px; }
@@ -156,21 +163,23 @@
   .barbtn { width: 60px; height: 62px; border-radius: 18px; border: 0; background: var(--card-2); color: var(--ink); display: inline-flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 3px; cursor: pointer; font-size: 11.5px; font-weight: 700; flex: none; }
   .barbtn[aria-expanded="true"] { background: var(--dark); color: var(--dark-ink); }
-  .mic { position: relative; flex: 1; min-height: 62px; border-radius: 18px; border: 0; background: var(--brand-fill); color: var(--brand-ink); font-weight: 800; font-size: 18.5px;
+  .barbtn[disabled] { color: var(--ink-3); cursor: not-allowed; }
+  .mic { position: relative; flex: 1; min-height: 62px; border-radius: 18px; border: 0; background: var(--brand-fill); color: var(--brand-ink); font-weight: 700; font-size: 18.5px;
     display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 8px 12px; min-width: 0;
-    box-shadow: 0 6px 18px rgba(210, 69, 11, .28); transition: background .15s, transform .08s; }
+    transition: background .15s, transform .08s; }
   .mic:active:not([disabled]) { transform: scale(.98); }
   .mic[disabled] { background: var(--card-2); color: var(--ink-3); box-shadow: none; cursor: not-allowed; }
   .mic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 340px) { .barbtn { width: 52px; } .mic { font-size: 16.5px; gap: 8px; } .mic .icon { width: 22px; height: 22px; } }
   .mic .icon { width: 25px; height: 25px; }
-  .mic[data-state="listening"], .mic[data-state="voice"] { background: var(--brand-fill); animation: micpulse 1.4s ease-in-out infinite; }
+  /* listening: a steady outline; the level bar inside moves with the real microphone input */
+  .mic[data-state="listening"], .mic[data-state="voice"] { background: var(--brand-fill); box-shadow: 0 0 0 4px var(--brand-soft); }
   .mic[data-state="thinking"] { background: var(--dark); color: var(--dark-ink); box-shadow: none; }
   .mic[data-state="thinking"] .icon { animation: spin 1s linear infinite; }
   .mic[data-state="speaking"] { background: var(--card-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
   .mic[data-state="armed"] { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ok); }
   .mic[data-state="armed"] .level { background: var(--line); }
   .mic[data-state="armed"] .level i { background: var(--ok); }
-  @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 69, 11, .5); } 50% { box-shadow: 0 0 0 9px rgba(210, 69, 11, 0); } }
   @keyframes spin { to { transform: rotate(360deg); } }
   .level { position: absolute; left: 20px; right: 20px; bottom: 7px; height: 4px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
   .level i { display: block; height: 100%; width: 0; background: #fff; }
@@ -180,9 +189,9 @@
   .typebox input[type=text] { border-radius: 999px; min-height: 46px; box-shadow: none; background: var(--card-2); }
   .typebox .btn { flex: none; white-space: nowrap; border-radius: 999px; }
   /* hands-free switch, above the bar on the right */
-  .hfrow { max-width: 496px; margin: 0 auto 8px; display: flex; justify-content: flex-end; gap: 8px; }
-  .hf { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 14px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--card-2); color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; }
+  .hfrow { max-width: 496px; margin: -2px auto 6px; display: flex; justify-content: flex-end; gap: 8px; }
+  .hf { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px 4px 12px; border-radius: 999px; border: 0;
+    background: none; color: var(--ink-2); font-weight: 700; font-size: 13.5px; cursor: pointer; }
   .hf .sw { width: 36px; height: 22px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; transition: background .15s; }
   .hf .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s;
     box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -199,7 +208,7 @@
   .clockchip { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 10px; padding: 4px 10px; border-radius: 999px;
                background: var(--dark); color: var(--dark-ink); font-size: 12.5px; font-weight: 700; }
   .clockchip.hidden { display: none; }
-  .trust { display: flex; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+  .trust { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); line-height: 1.35; }
   .trust .icon { width: 16px; height: 16px; color: var(--ok); flex: none; }
   .trust.hidden { display: none; }
   /* order delivered / given to another rider (B2): nothing of the route stays on screen */
@@ -225,8 +234,6 @@
   </header>
 
   <p class="clockchip hidden" id="clockChip" role="status"></p>
-  <p class="trust hidden" id="trust"></p>
-  <nav class="places" id="places" aria-labelledby="placesH"></nav>
   <section class="card hidden" id="closedCard" role="alert" aria-labelledby="closedH">
     <span class="done-ic" aria-hidden="true" id="closedIc"></span>
     <h2 id="closedH">Directions closed</h2><p id="closedMsg"></p>
@@ -246,7 +253,9 @@
     <p class="notice hidden" id="audioNote">Couldn't play the voice. Read the step above.</p>
     <figure class="lmphoto hidden" id="lmPhoto"><img id="lmImg" alt=""><figcaption id="lmCap"></figcaption></figure>
     <div class="try" id="try"></div>
+    <p class="trust hidden" id="trust"></p>
   </section>
+  <nav class="places" id="places" aria-labelledby="placesH"></nav>
 
   <figure class="card sketch" id="sketchFig">
     <figcaption class="sr-only">Route sketch</figcaption>
@@ -296,7 +305,7 @@ const latencies = (window.__gkLatency = []);
 
 const UI = {
   hi: { speak: "Jagah boliye", listening: "Tap = bhejo", thinking: "Dhoondh raha…", speaking: "Roko",
-        type: "Type", repeat: "Phir se", typeInstead: "Type kijiye", contact: "Customer se baat", confirmed: "Pakka: ", next: "Agla step", question: "Sawaal", arrived: "Pahunch gaye", help: "Madad", earlier: "Pichhli baat-cheet", place: "Jo dikh raha hai, likhiye…", places: "Aap kahan ho? Jagah chuniye", you: "Aap", here: "Aap yahan", voiceOff: "Voice band hai: jo dikh raha hai, type kijiye", sayOff: "Awaaz band hai: step padh lijiye",
+        type: "Type", repeat: "Phir se", typeInstead: "Type kijiye", contact: "Customer se baat", confirmed: "Pakka: ", next: "Agla step", question: "Sawaal", arrived: "Pahunch gaye", help: "Madad", waitDir: "Customer ke directions abhi nahi aaye. Save hote hi yahan dikh jaayenge.", earlier: "Pichhli baat-cheet", place: "Jo dikh raha hai, likhiye…", places: "Aap kahan ho? Jagah chuniye", you: "Aap", here: "Aap yahan", voiceOff: "Voice band hai: jo dikh raha hai, type kijiye", sayOff: "Awaaz band hai: step padh lijiye",
         offBanner: "Network nahi hai. Neeche apni jagah chuniye — save kiye steps chalte rahenge.", offLbl: "Bina network",
         offAlt: "Is samay yeh raasta band rehta hai — customer ka doosra raasta", offTwo: "Is naam ki do jagah hain. Network aane par boliye kaunsi wali, ya customer ko call kijiye.",
         offNone: "Is jagah se saved raasta nahi hai. Network aane par boliye kya dikh raha hai.", offClosed: "Yeh raasta is samay band rehta hai aur doosra raasta save nahi hai. Network aane par customer se baat kijiye.",
@@ -308,11 +317,11 @@ const UI = {
         hfInfo: ["Mic tab tak on rahega jab tak ye switch on hai.", "Boliye, ek second ruk jaiye — apne aap bhej dega.", "Jawab ke beech mein zor se boliye toh ruk jayega.", "2 minute chup rahe toh apne aap band."],
         hfGo: "Shuru karo", hfCancel: "Rehne do", arrivedSub: "Directions khatam. Apne app mein delivered mark kijiye.", stepsLeft: n => n === 1 ? "Aakhri step" : `${n} step baaki`,
         turn: { left: "Left", right: "Right", straight: "Seedha", uturn: "Ulta mudo" }, turnThen: "phir",
-        slowNet: "Network slow hai. Jawab aa raha hai — upar apni jagah tap karke bhi bata sakte hain.",
+        slowNet: "Network slow hai. Jawab aa raha hai. Neeche apni jagah tap karke bhi bata sakte hain.",
         trust: (w, n) => `Customer ki apni batayi directions · ${w} save ki` + (n ? ` · ${n} baar ghar tak pahunche` : ""),
         ago: { now: "abhi", m: n => `${n} min pehle`, h: n => `${n} ghante pehle`, d: n => n === 1 ? "kal" : `${n} din pehle` } },
   mr: { speak: "जागा सांगा", listening: "पाठवा", thinking: "शोधतोय…", speaking: "थांबवा",
-        type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", earlier: "आधीचं बोलणं", place: "काय दिसतंय ते लिहा…", places: "तुम्ही कुठे आहात? जागा निवडा", you: "तुम्ही", here: "तुम्ही इथे", voiceOff: "आवाज बंद आहे: काय दिसतंय ते टाइप करा", sayOff: "बोलणं बंद आहे: पायरी वाचा",
+        type: "टाइप", repeat: "पुन्हा", typeInstead: "टाइप करा", contact: "ग्राहकाशी बोला", confirmed: "नक्की: ", next: "पुढची पायरी", question: "प्रश्न", arrived: "पोहोचलात", help: "मदत", waitDir: "ग्राहकाचे दिशानिर्देश अजून आलेले नाहीत. सेव्ह होताच इथे दिसतील.", earlier: "आधीचं बोलणं", place: "काय दिसतंय ते लिहा…", places: "तुम्ही कुठे आहात? जागा निवडा", you: "तुम्ही", here: "तुम्ही इथे", voiceOff: "आवाज बंद आहे: काय दिसतंय ते टाइप करा", sayOff: "बोलणं बंद आहे: पायरी वाचा",
         offBanner: "नेटवर्क नाही. खाली तुमची जागा निवडा — सेव्ह केलेल्या पायऱ्या चालू राहतील.", offLbl: "नेटवर्कशिवाय",
         offAlt: "या वेळी हा रस्ता बंद असतो — ग्राहकाचा दुसरा रस्ता", offTwo: "या नावाच्या दोन जागा आहेत. नेटवर्क आल्यावर कोणती ते सांगा, किंवा ग्राहकाला कॉल करा.",
         offNone: "या जागेपासून सेव्ह केलेला रस्ता नाही. नेटवर्क आल्यावर काय दिसतंय ते सांगा.", offClosed: "हा रस्ता या वेळी बंद असतो आणि दुसरा रस्ता सेव्ह नाही. नेटवर्क आल्यावर ग्राहकाशी बोला.",
@@ -324,11 +333,11 @@ const UI = {
         hfInfo: ["हा स्विच चालू असेपर्यंत माइक चालू राहील.", "बोला, एक सेकंद थांबा — आपोआप पाठवेल.", "उत्तर चालू असताना मोठ्याने बोललात तर ते थांबेल.", "२ मिनिटं शांत राहिलात तर आपोआप बंद."],
         hfGo: "सुरू करा", hfCancel: "राहू द्या", arrivedSub: "दिशा संपल्या. तुमच्या अ‍ॅपमध्ये डिलिव्हर्ड मार्क करा.", stepsLeft: n => n === 1 ? "शेवटची पायरी" : `${n} पायऱ्या बाकी`,
         turn: { left: "डावीकडे", right: "उजवीकडे", straight: "सरळ", uturn: "मागे वळा" }, turnThen: "मग",
-        slowNet: "नेटवर्क हळू आहे. उत्तर येत आहे — वर तुमची जागा टॅप करूनही सांगू शकता.",
+        slowNet: "नेटवर्क हळू आहे. उत्तर येत आहे. खाली तुमची जागा टॅप करूनही सांगू शकता.",
         trust: (w, n) => `ग्राहकाने स्वतः सांगितलेल्या दिशा · ${w} सेव्ह केल्या` + (n ? ` · ${n} वेळा घरापर्यंत पोहोचले` : ""),
         ago: { now: "आत्ताच", m: n => `${n} मिनिटांपूर्वी`, h: n => `${n} तासांपूर्वी`, d: n => n === 1 ? "काल" : `${n} दिवसांपूर्वी` } },
   en: { speak: "Say a landmark", listening: "Tap to send", thinking: "Finding step…", speaking: "Stop",
-        type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", earlier: "Conversation", place: "Type what you can see…", places: "Where are you? Tap a place", you: "You", here: "You're here", voiceOff: "Voice input is off: type what you can see", sayOff: "Voice replies are off: read the step",
+        type: "Type", repeat: "Repeat", typeInstead: "Type instead", contact: "Contact customer", confirmed: "Confirmed: ", next: "Next step", question: "Question", arrived: "Arrived", help: "Help", waitDir: "The customer hasn't saved directions yet. They'll show here as soon as they do.", earlier: "Conversation", place: "Type what you can see…", places: "Where are you? Tap a place", you: "You", here: "You're here", voiceOff: "Voice input is off: type what you can see", sayOff: "Voice replies are off: read the step",
         offBanner: "No signal. Tap your place below — saved steps still work.", offLbl: "Offline",
         offAlt: "This way is closed at this hour — the customer's other way", offTwo: "Two places have this name. When you have signal, say which one, or call the customer.",
         offNone: "No saved directions from this place. When you have signal, say what you can see.", offClosed: "This way is closed at this hour and no other way is saved. Contact the customer when you have signal.",
@@ -340,7 +349,7 @@ const UI = {
         hfInfo: ["The mic stays on while this switch is on.", "Speak, then pause for a second: it sends by itself.", "Speak up during a reply to interrupt it.", "It switches itself off after 2 quiet minutes."],
         hfGo: "Turn on", hfCancel: "Not now", arrivedSub: "Directions ended. Mark it delivered in your app.", stepsLeft: n => n === 1 ? "Last step" : `${n} steps left`,
         turn: { left: "Left", right: "Right", straight: "Straight", uturn: "U-turn" }, turnThen: "then",
-        slowNet: "Slow network. The reply is on its way — you can also tap your place at the top.",
+        slowNet: "Slow network. The reply is on its way. You can also tap your place below.",
         trust: (w, n) => `Confirmed by the customer · saved ${w}` + (n ? ` · reached the door ${n}×` : ""),
         ago: { now: "just now", m: n => `${n} min ago`, h: n => `${n} h ago`, d: n => n === 1 ? "yesterday" : `${n} days ago` } },
 };
@@ -367,7 +376,7 @@ async function load() {
   }
   route = data.route; strings = data.strings; demoClock = data.demo_clock || null; routeKey = data.route_key || "";
   $("#ord").textContent = `Order ${data.order.display_id || data.order.id}`;
-  $("#items").textContent = [data.address.customer_name, data.address.address_text.split(",")[0], data.order.items].filter(Boolean).join(" · ");
+  $("#items").textContent = [data.address.customer_name, data.order.items].filter(Boolean).join(" · ");
   $("#dest").textContent = `Deliver to: ${data.address.address_text}`;
   sess = data.session;
   if (!sess || sess.ended) sess = (await api(`/api/gk/orders/${OID}/session`, { method: "POST", json: { lang: sess?.lang || "hi" }, headers: H })).session;
@@ -382,17 +391,34 @@ async function load() {
   renderHistory(sess.turns || []);
   renderClock(); renderTrust();
   loadPack();
-  clearInterval(statusTimer);
-  statusTimer = setInterval(checkStatus, 20000);
+  scheduleStatus();
 }
 
 // ------------------------------------------------------------ order closed (B2): delivered or given to another rider
-let statusTimer = null, demoClock = null, routeKey = "";
+let statusTimer = null, statusMs = 0, waitSince = 0, demoClock = null, routeKey = "";
+function scheduleStatus() {
+  if (!$("#closedCard").classList.contains("hidden")) return;   // directions closed: no more checks
+  waitSince = route ? 0 : (waitSince || Date.now());
+  const ms = route || Date.now() - waitSince > 5 * 60000 ? 20000 : 6000;   // fast only for the first 5 min of waiting
+  if (statusTimer && statusMs === ms) return;
+  clearInterval(statusTimer); statusMs = ms; statusTimer = setInterval(checkStatus, ms);
+}
+// In the demo page the customer and rider sit side by side: when the customer saves, the
+// host page nudges this frame to check now instead of at the next poll. The message
+// carries nothing we use; it only triggers the normal (authorised) status check.
+let lastNudge = 0;
+addEventListener("message", e => {
+  if (parent === window || e.source !== parent || e.origin !== location.origin) return;
+  if (!e.data || e.data.type !== "gk-check") return;
+  const now = Date.now(); if (now - lastNudge < 1500) return; lastNudge = now;
+  setTimeout(checkStatus, 250);
+});
 async function checkStatus() {
   if (document.hidden || !navigator.onLine) return;
   try {
     const st = await api(`/api/gk/orders/${OID}/status`, { headers: H }); demoClock = st.clock || null; renderClock();
     if ((st.route_key || "") !== routeKey) await refreshRoute();
+    scheduleStatus();
   }
   catch (e) { if (e.status === 410) showClosed(e.message); }
 }
@@ -401,17 +427,20 @@ async function checkStatus() {
 async function refreshRoute() {
   try {
     const d = await api(`/api/gk/orders/${encodeURIComponent(OID)}`, { headers: H });
-    const hadSteps = !!(route && (route.segments || []).length);
+    const hadSteps = !!(route && (route.segments || []).length), hadRoute = !!route;
     data = d; route = d.route; routeKey = d.route_key || "";
+    if (!hadRoute && route) renderStart();   // directions just arrived: ask where the rider is
     if (hadSteps && !(route && (route.segments || []).length)) {
       // The customer deleted their directions: nothing of them stays on screen or in
       // "Phir se" (reviewer, round 4).
       try { player.stop(); } catch { }
-      route = null; pack = null; packAudio = new Map(); lastAudio = null; lastResult = null; sess = null;
+      route = null; pack = null; packAudio = new Map(); lastAudio = null; lastResult = null;
+      if (sess) { sess.position = null; sess.active_segment = null; sess.blocked = []; sess.last_result = null; }
+      lastTurns = null; currentTurn = null; held = null;
       $("#histList").innerHTML = ""; showArrows([]);
       renderStart();
     }
-    renderPlaces(); drawSketch(); loadPack(); renderTrust();
+    renderPlaces(); drawSketch(); loadPack(); renderTrust(); syncVoice();
   } catch (e) { if (e.status === 410) showClosed(e.message); }
 }
 function showClosed(msg) {
@@ -487,14 +516,29 @@ function caps(c) {
   capsNow = c;
   $("#caps").textContent = [!voiceIn ? T("voiceOff") : "", !voiceOut ? T("sayOff") : ""].filter(Boolean).join(" · ");
   $("#caps").title = `Voice in: ${voiceIn ? c.transcription.rider : "off"} · Understanding: ${c.language_model.ready ? "Groq + rules" : "rules only"} · Voice out: ${voiceOut ? "ElevenLabs" : "off"}`;
-  if (!voiceIn) { $("#mic").disabled = true; $("#hfBtn").disabled = true; $("#hfBtn").title = "Voice input is off"; hf.disable("ended"); openType(); }
-  else { $("#mic").disabled = false; $("#hfBtn").disabled = false; $("#hfBtn").title = ""; }
+  if (!voiceIn) { $("#hfBtn").title = "Voice input is off"; hf.disable("ended"); openType(); }
+  else $("#hfBtn").title = "";
+  syncVoice();
+}
+// Mic, Hands-free and Repeat work only when voice input is on and the customer has saved
+// directions: with no route there's nothing to ask about or repeat.
+function syncVoice() {
+  const voiceIn = !capsNow || capsNow.transcription.rider_ready, off = !route;
+  $("#mic").disabled = !voiceIn || off;
+  $("#hfBtn").disabled = !voiceIn || off;
+  $("#replayBtn").disabled = off;
+  if (off) {
+    if (hf.on || hf.enabling) hf.disable("ended");
+    else if (rec.active) { clearTimeout(tapTimer); rec.discard(); rec.release(); setMic("idle"); }
+  }
+  scheduleStatus();
 }
 
 function renderStart() {
   if (!route) {
     $("#sketchFig").classList.add("hidden");
-    show({ kind: "q", label: T("help"), big: say("no_route")[1], sub: "", options: [], handoff: true, reason: "no_route" });
+    show({ kind: "q", label: "", big: T("waitDir"), sub: "", options: [], handoff: true, reason: "no_route", calm: true });
+    $("#stepOf").textContent = ""; $("#try").innerHTML = ""; $(".sheet").classList.remove("arrived"); showArrows([]);
     return;
   }
   const [sp, disp] = strings.ask_start[lang];
@@ -757,6 +801,7 @@ function deliver(r, turnId, handsfree) {
 function renderResult(r, { restored = false } = {}) {
   lastResult = r;
   if (!restored && r.route_rev != null && route && r.route_rev !== route.rev) refreshRoute();   // the customer saved a new version
+  if (!restored && r.reason === "no_route" && route) refreshRoute();   // the customer deleted their directions
   const kindMap = { instruct: ["", T("next")], ack: ["", T("next")], repeat: ["", T("next")], clarify: ["q", T("question")],
                     offer_choices: ["q", T("help")], handoff_offer: ["q", T("help")], arrived: ["ok", T("arrived")] };
   const [k, label] = kindMap[r.action] || ["q", T("question")];
@@ -769,6 +814,7 @@ function renderResult(r, { restored = false } = {}) {
   show({ kind: k, label, big: r.display, sub, options: r.options || [], typing: r.offer_typing, handoff: r.offer_handoff, reason: r.reason, langOf: r.lang,
          step: ["instruct", "repeat"].includes(r.action) && r.segment_id ? r.segment_id : "" });
   if (["clarify", "offer_choices"].includes(r.action) && !(r.options || []).length) renderTry(false);
+  else $("#try").innerHTML = "";               // a step on screen: no "try saying" under it
   // Steps left from here to the door (several starting points can meet, so count forward, not "x of y").
   setStepsLeft(r.segment_id);
   const arrived = r.action === "arrived";
@@ -801,9 +847,11 @@ function showArrows(kinds) {
   ol.innerHTML = kinds.map(k => `<li aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${TURN_SVG[k]}</svg>${esc(t[k])}</li>`).join("");
 }
 
-function show({ kind, label, big, sub, options, typing, handoff, reason, langOf, step }) {
+function show({ kind, label, big, sub, options, typing, handoff, reason, langOf, step, calm }) {
   $("#kind").className = "tag" + (kind === "q" ? " accent" : kind === "ok" ? " ok" : " solid");
   $("#kind").textContent = label;
+  // No tag for a plain question (it ends in "?") or a calm waiting state.
+  $("#kind").classList.toggle("hidden", !!calm || !label || (kind === "q" && label === T("question")));
   const bt = $("#bigText"); captions.stop(); bt.lang = langOf || lang;
   // Arrows only for a known step of this route that doesn't start with "face X": on
   // "Amul ki taraf muh karke khade ho. Left wali gali…" an arrow would say "left" before
@@ -812,16 +860,19 @@ function show({ kind, label, big, sub, options, typing, handoff, reason, langOf,
   const faces = seg && seg.facing && (typeof seg.facing === "string" ? seg.facing.trim() : Object.values(seg.facing).some(v => v && String(v).trim()));
   showArrows(seg && !faces ? turnArrows(big) : []);
   bt.innerHTML = (big || "").split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w).join("");
+  bt.classList.toggle("dv", /[\u0900-\u097F]/.test(big || ""));
+  bt.classList.toggle("calm", !!calm);
   $("#subText").textContent = sub || ""; $("#subText").lang = "hi";
   $("#opts").innerHTML = (options || []).map(o => `<button type="button" data-choice="${esc(o.id)}">${hasPhoto(o.id) ? `<img alt="" data-photo="${esc(o.id)}">` : ""}${esc(o.label)}</button>`).join("");
   $$("#opts img[data-photo]").forEach(img => photoURL(img.dataset.photo).then(u => { if (u) img.src = u; else img.remove(); }));
   $("#lmPhoto").classList.add("hidden");
   const rv = [];
   if (typing) rv.push(`<button class="btn quiet small" type="button" data-act="type">${ICON.keyboard} ${esc(T("typeInstead"))}</button>`);
-  if (handoff) rv.push(`<button class="btn accent small" type="button" data-act="handoff" data-reason="${esc(reason || "")}">${ICON.phone} ${esc(T("contact"))}</button>`);
+  if (handoff) rv.push(`<button class="btn ${calm ? "secondary" : "accent"} small" type="button" data-act="handoff" data-reason="${esc(reason || "")}">${ICON.phone} ${esc(T("contact"))}</button>`);
   $("#recov").innerHTML = rv.join("");
   $("#handoffBox").classList.add("hidden");
   showRecovery("");
+  syncVoice();
   const pos = sess && sess.position && route ? route.landmarks.find(l => l.id === sess.position) : null;
   $("#confirmed").classList.toggle("hidden", !pos);
   if (pos) $("#confirmedText").innerHTML = `${esc(T("confirmed"))}<b>${esc(pos.name)}</b>`;
@@ -864,9 +915,10 @@ function renderTry(start) {
               mr: [n => `मी ${n} जवळ आहे`, (a, b) => `${a} नाही, ${b} समोर आहे`, n => `मला ${n} ला जायचं आहे`, () => "पुन्हा सांगा"],
               en: [n => `I'm at ${n}`, (a, b) => `Not ${a}, I'm in front of ${b}`, n => `I need to get to ${n}`, () => "Say that again"] }[lang] || [];
   const out = [];
-  if (firstFrom) out.push(P[0](firstFrom.name));
-  if (firstFrom && other) out.push(P[1](firstFrom.name, other.name));
-  if (!start && other) out.push(P[2](other.name));
+  // At the start, one example of how to say it. Later, the less obvious ones (a correction,
+  // "say again"): "<place> pe hoon" is already a tap on the place chips below.
+  if (start && firstFrom) out.push(P[0](firstFrom.name));
+  if (!start && firstFrom && other) out.push(P[1](firstFrom.name, other.name));
   if (!start) out.push(P[3]());
   box.innerHTML = out.length ? `<p>${esc(T("trySay"))}</p><div>${out.map(x => `<button type="button" data-say="${esc(x)}">“${esc(x)}”</button>`).join("")}</div>` : "";
 }
@@ -957,8 +1009,8 @@ addEventListener("online", () => {
   checkStatus();
   if (wasOffline) {
     // Don't replay old advice after a gap: ask what they see now.
-    const [sp, disp] = say("reconnect");
-    show({ kind: "q", label: T("question"), big: disp, sub: sp !== disp ? sp : "", options: [] });
+    if (!route) renderStart();
+    else { const [sp, disp] = say("reconnect"); show({ kind: "q", label: T("question"), big: disp, sub: sp !== disp ? sp : "", options: [] }); }
     wasOffline = false;
   }
 });
@@ -1015,13 +1067,14 @@ function renderPlaces() {
     items.push({ id, name: lm.name, photo: photo && photo.id, state, lids: lids.length ? lids : [id] });
   }
   const P = { hi: n => `${n} pe hoon`, mr: n => `मी ${n} जवळ आहे`, en: n => `I'm at ${n}` }[lang] || (n => `${n} pe hoon`);
+  const PIN = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
+  const TICK = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>`;
   box.innerHTML = `<p class="label" id="placesH">${esc(T("places"))}</p><ol>` + items.map(it => `<li class="${it.state}">
     <button type="button" data-say="${esc(P(it.name))}" data-lids="${esc(it.lids.join(","))}" aria-label="${esc(P(it.name))}"${it.state === "here" ? ' aria-current="location"' : ""}>
-      <span class="ring ${it.state === "here" ? "on" : it.state === "past" ? "done" : ""}">${it.photo ? `<img alt="" data-photo="${esc(it.photo)}">` : `<span>${esc(it.name.trim()[0] || "?")}</span>`}${it.state === "past" ? `<i class="badge ok" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></i>` : ""}</span>
-      <span class="nm">${esc(it.state === "here" ? T("here") : it.name)}</span></button></li>`).join("") + "</ol>";
+      <span class="pi">${it.photo ? `<img alt="" data-photo="${esc(it.photo)}">` : it.state === "past" ? TICK : PIN}</span><span>${esc(it.name)}</span></button></li>`).join("") + "</ol>";
   $$("#places img[data-photo]").forEach(img => photoURL(img.dataset.photo).then(u => {
     if (u) { img.src = u; return; }
-    const sp = document.createElement("span"); sp.textContent = (lms[img.dataset.photo]?.name || "?")[0]; img.replaceWith(sp);
+    const sp = document.createElement("span"); sp.innerHTML = PIN; img.replaceWith(sp);
   }));
 }
 $("#places").onclick = e => {
@@ -1176,7 +1229,7 @@ function drawSketch() {
     let [bx, by] = spot || cands[0];
     bx = Math.max(4, Math.min(W - 4 - w, bx)); by = Math.max(4, Math.min(H - 4 - h, by));
     taken.push([bx, by, w, h]);
-    return `<text x="${f(bx + w / 2)}" y="${f(by + 11)}" font-size="${L.bold ? 12.5 : 11.5}" font-weight="${L.bold ? 700 : 400}" text-anchor="middle" paint-order="stroke" style="fill:${L.color};stroke:${MC.bg};stroke-width:4px;stroke-linejoin:round">${esc(L.txt)}</text>`;
+    return `<text x="${f(bx + w / 2)}" y="${f(by + 11)}" font-size="${L.bold ? 12.5 : 11.5}" font-weight="${L.bold ? 700 : 400}" text-anchor="middle" paint-order="stroke" style="fill:${L.color};stroke:${MC.bg};stroke-width:5px;stroke-linejoin:round">${esc(L.txt)}</text>`;
   }).join("");
   nodes.forEach(id => { if (!pos[id] || id === here) return; const on = keyNodes.has(id);
     const lm = lms[id], dup = route.landmarks.filter(l => l.name === lm.name).length > 1 && lm.feature;
@@ -1213,7 +1266,7 @@ function drawSketch() {
   $("#trip").innerHTML = chain.length > 1 ? `<div class="ends"><span>${esc(nm(chain[0]))}</span><span>Home</span></div>
     <div class="line"><span class="end" style="left:0"></span><span class="end" style="right:0"></span><span class="fill" style="width:calc(${(frac * 100).toFixed(1)}% - 4px)"></span>${at >= 0 ? `<span class="knob" style="left:${(frac * 100).toFixed(1)}%"></span>` : ""}</div>
     <div class="subs"><span>${at >= 0 ? `You: ${esc(nm(here))}` : "Position not confirmed"}</span><span>${chip ? esc(chip) : ""}</span></div>` : "";
-  $("#mapNote").textContent = coordMode ? "Approximate: key places are where the customer's route says; streets are illustrative." : "Layout only: the customer hasn't placed these on a map.";
+  $("#mapNote").textContent = coordMode ? "Sketch of the customer's places, not to scale." : "Layout only: the customer hasn't placed these on a map.";
   const names = (startId ? [startId] : []).concat(ahead.map(s => s.to)).map(id => id === "home" ? "Home" : lms[id]?.name);
   $("#sketchText").textContent = `Route sketch: ${names.join(" → ")}.` + (here && lms[here] ? ` You are at ${lms[here].name}.` : " Your position isn't confirmed yet.") + (chip ? ` About ${chip} left.` : "");
 }

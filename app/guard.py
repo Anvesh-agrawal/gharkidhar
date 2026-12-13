@@ -144,7 +144,7 @@ RULES = [
     ("GET", r"^/api/gk/(addresses|orders)/[^/]+/audio$", "speech", 30, 60),
     ("GET", r"^/api/gk/orders/[^/]+/steps/[^/]+/audio$", "speech", 12, 60),
     ("GET", r"^/api/gk/orders/[^/]+/pack$", "poll", 12, 60),
-    ("GET", r"^/api/gk/orders/[^/]+/status$", "poll", 12, 60),
+    ("GET", r"^/api/gk/orders/[^/]+/status$", "poll", 30, 60),   # a plain read; the page checks every 6 s while waiting
     ("POST", r"^/api/gk/addresses/[^/]+/draft/segments/[^/]+/hours$", "edit", 20, 60),
     ("POST", r"^/api/gk/addresses/[^/]+/landmarks/[^/]+/gone$", "edit", 20, 60),
     ("POST", r"^/api/gk/demo/orders/[^/]+$", "demoact", 0, 20),
