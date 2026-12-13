@@ -1012,7 +1012,7 @@ async def correct_draft(aid: str, body: CorrectIn, request: Request):
             STATUS["language_model"] = str(e)[:120]
             p, engine = None, "rules"
         if not p:
-            return {"ok": False, "error": "Couldn't tell which step to change. Tap ✏️ on that step and type the fix.",
+            return {"ok": False, "error": "Couldn't tell which step to change. Tap Edit on that step and type the fix.",
                     "address": address_view(addr)}
         d["pending"] = [x for x in d.get("pending", []) if x["id"] != p["id"]] + [p | {"engine": engine}]
         d["version"] += 1; d["updated_at"] = _now()

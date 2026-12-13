@@ -7,24 +7,24 @@ and what to watch for next time. The code has `BUG-00X` comments at each fix.
 
 | ID | Area | Severity | Status |
 |---|---|---|---|
-| BUG-001 | Supabase URL had `/rest/v1/` on the end | High | ✅ Fixed |
-| BUG-002 | ElevenLabs voice blocked on free plan | High | ✅ Fixed |
-| BUG-003 | AI replied in Roman script instead of Devanagari | High | ✅ Fixed |
-| BUG-004 | Recorded audio format differs per browser | Medium | ✅ Handled, ⚠️ not tested on phone |
-| BUG-005 | AI changed "saamne" (opposite) to "aage" (ahead) | High | ✅ Fixed |
-| BUG-006 | Share link pointed to port 3000 | Medium | ✅ Fixed |
-| BUG-007 | Phones block GPS and mic on plain http:// | Medium | ✅ Handled (demo GPS) |
-| BUG-008 | iPhone blocks audio that plays after a network call | Medium | ✅ Handled, ⚠️ not tested on iPhone |
-| BUG-009 | Rider demo position started near the destination | Low | ✅ Fixed |
-| BUG-010 | App preview launcher hung with `--reload` | Low | ✅ Worked around |
-| BUG-011 | Python edit script silently didn't apply | Low | ✅ Fixed |
-| BUG-012 | Share link was `http://` when opened through the HTTPS tunnel | High | ✅ Fixed |
-| BUG-013 | Opening `static/index.html` directly showed an unstyled page | Low | ✅ Fixed |
-| BUG-014 | Speech-to-text misheard a landmark name ("Riddhi Siddhi" → "दिसिद्धि") | High | ✅ Fixed (review + edit + Scribe) |
-| BUG-015 | Good Hinglish cleanup was thrown away; raw text saved instead | High | ✅ Fixed |
-| BUG-016 | Phone-test script never printed the link; tunnel gave 502 after restarts | Medium | ✅ Fixed / worked around |
-| BUG-017 | After switching to demo GPS, the AI repeated the old answer's distance | High | ✅ Fixed |
-| BUG-018 | AI told riders to go the opposite direction | **Critical** | ✅ Fixed |
+| BUG-001 | Supabase URL had `/rest/v1/` on the end | High | Fixed |
+| BUG-002 | ElevenLabs voice blocked on free plan | High | Fixed |
+| BUG-003 | AI replied in Roman script instead of Devanagari | High | Fixed |
+| BUG-004 | Recorded audio format differs per browser | Medium | Handled, not tested on phone |
+| BUG-005 | AI changed "saamne" (opposite) to "aage" (ahead) | High | Fixed |
+| BUG-006 | Share link pointed to port 3000 | Medium | Fixed |
+| BUG-007 | Phones block GPS and mic on plain http:// | Medium | Handled (demo GPS) |
+| BUG-008 | iPhone blocks audio that plays after a network call | Medium | Handled, not tested on iPhone |
+| BUG-009 | Rider demo position started near the destination | Low | Fixed |
+| BUG-010 | App preview launcher hung with `--reload` | Low | Worked around |
+| BUG-011 | Python edit script silently didn't apply | Low | Fixed |
+| BUG-012 | Share link was `http://` when opened through the HTTPS tunnel | High | Fixed |
+| BUG-013 | Opening `static/index.html` directly showed an unstyled page | Low | Fixed |
+| BUG-014 | Speech-to-text misheard a landmark name ("Riddhi Siddhi" → "दिसिद्धि") | High | Fixed (review + edit + Scribe) |
+| BUG-015 | Good Hinglish cleanup was thrown away; raw text saved instead | High | Fixed |
+| BUG-016 | Phone-test script never printed the link; tunnel gave 502 after restarts | Medium | Fixed / worked around |
+| BUG-017 | After switching to demo GPS, the AI repeated the old answer's distance | High | Fixed |
+| BUG-018 | AI told riders to go the opposite direction | **Critical** | Fixed |
 
 ---
 
@@ -81,7 +81,7 @@ and what to watch for next time. The code has `BUG-00X` comments at each fix.
 ### BUG-010 · App preview launcher hung with `--reload`
 - **Symptom:** Starting through the desktop app's preview stayed on "starting" forever with no logs. The same command from a terminal worked.
 - **Cause:** Probably the app's launcher waiting on a macOS permission prompt, or `--reload` watching the large `.venv` folder.
-- **Workaround:** Run the server from a terminal (see README). `.claude/launch.json` has a `gharkidr-attach` entry that points the preview at the running server.
+- **Workaround:** Run the server from a terminal (see README).
 
 ### BUG-011 · Python edit script silently didn't apply
 - **Symptom:** `NameError: is_devanagari is not defined` on the first live test after a fix.
@@ -106,10 +106,10 @@ and what to watch for next time. The code has `BUG-00X` comments at each fix.
 - **Investigation:** On clean audio, **every** engine (Whisper v3, Whisper turbo, Scribe) got "रिद्धि सिद्धि" right. So the problem was the recording itself. The first sound "**Ri**" was missing, which fits the **start of the recording being cut off**: a phone's mic takes about 0.3–1 s to switch on after the tap, and people start speaking immediately. Scribe also spelled names better than Whisper (गणेश / लक्ष्मी versus गनेश / लक्समी).
 - **Fixes:**
   1. **Review before saving:** after recording, the transcript goes into the text box (new `POST /api/routes/{code}/transcribe`). The customer checks or fixes names, then saves. Only the text is saved, never unchecked audio. This is the same experience as Wispr Flow or keyboard voice typing.
-  2. **Warm mic:** `Recorder({keepWarm: true})` keeps the mic open between recordings, and "🔴 Ab boliye" only shows once the recorder is really capturing.
+  2. **Warm mic:** `Recorder({keepWarm: true})` keeps the mic open between recordings, and "Ab boliye" only shows once the recorder is really capturing.
   3. **Scribe for customer steps** (`STT_PROVIDER=elevenlabs`), since they're saved permanently and names matter. **Whisper for rider questions** (`ASK_STT_PROVIDER=groq`), which is faster and free, and the AI matches names anyway. Each falls back to the other.
   4. Removed the Whisper hint prompt. It sometimes merged words ("रिद्धिसिद्धि").
-  5. **✏️ Edit** on saved steps (`PATCH` with `text` re-runs the AI cleanup).
+  5. **Edit** on saved steps (`PATCH` with `text` re-runs the AI cleanup).
 - **Next time:** Never save audio straight to a step without showing the text. The first time you tap the mic, the phone asks for permission, so wait for "Ab boliye" before speaking.
 
 ### BUG-015 · Good Hinglish cleanup was thrown away; raw text saved instead
@@ -446,7 +446,7 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - **Round 6 found one older gap:** "Amul se West Gate tak aaya", "अमूलहून वेस्ट गेटकडे आलो", "Shiv Mandir se Bus Depot ki taraf aa gaya" gave the step from the place the rider came from. With a came word and no other place the rider is at, the "from" place is now behind them and the app asks.
 - **Tests:** 11 new sentences (216, all right with the rules), 7 arrow cases (73).
 
-### BUG-056 · Found while writing the handoff file (fixed 13 Dec 2026)
+### BUG-056 · Found during a documentation fact-check (fixed 13 Dec 2026)
 - **"Phir se bolo" replayed a step that had since closed.** A rider given the Market gali step at 10:58 pm who said "phir se bolo" at 11:01 pm heard Market gali again, though it closes at 11 pm. "Haan samjha" did the same, and so did a repeat after the customer confirmed a shop on that step is gone. **Cause:** the repeat and ack branches replayed the last result without the closed/gone checks that a new location gets. **Fix:** `resolver.py` re-checks the step (`gone_stale`: unusable, closed now, or blocked this trip) and, if it no longer applies, answers afresh from the rider's position, giving the night detour with its reason, or a question. The rider page's **Repeat** button, which replays the saved audio on the phone, now asks the server again (or picks the step offline) when the step on screen has closed or left the route. **Watch:** any new "replay" path must re-check the step too.
 - **Customer-only fields reached the rider's browser.** `rider_route_view` removed the customer's raw words (`source`) but still sent `edits` (with the customer's spoken correction, e.g. "Teesra nahi, chautha ghar"), `check` (review notes) and `from_question`. They were never shown, but they were sent. **Fix:** `CUSTOMER_ONLY` fields are stripped. **Watch:** new segment fields that hold the customer's words must be added to `CUSTOMER_ONLY`.
 - **Reviewer follow-up (same morning):** the first version of the Repeat fix asked the server for "repeat", but after an offline tap the server still had the rider at the older place (Apollo), so it could replay that step. **Fix:** a stale Repeat now sends the rider's latest place as a tap (`choice` + route version): no AI call, an old-version tap is caught, and with no signal the phone picks the step. `stepStale` also treats a step from an older route version as stale. Checked in the browser: online at Apollo (s2), offline tap at Bus Depot (s1) at 10:58 pm, clock to 11:01 pm, Repeat sent Bus Depot and got the night detour (s5); a second Repeat played it on the phone with no request.
@@ -460,7 +460,7 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - **Watch:** tests that need a fresh meter should call `reset()`; don't add app code that relies on it.
 
 
-### BUG-058 · Reviewer on the de-cluttered screens (fixed 13 Dec 2026, branch `ui-cleanup`)
+### BUG-058 · Reviewer on the de-cluttered screens (fixed 13 Dec 2026)
 - **Old directions:** after the places moved under the step card, the rider's slow-network hint still said to tap your place "upar / वर / at the top", and the host's guide said "Tap a place at the top". Both now say below / under the step. "Try to break it" said "Tap Mark delivered" and "Tap Pretend it's 11:30 pm", which are now on the Platform tab; the steps say so. `DEMO_SCRIPT.md` and `COSTS.md` pointed at the old "This demo, so far" card (now the Numbers tab).
 - **Lost action:** a place that only had a missing step lost its Add/Remove photo buttons when the photo rings went. They're back on the gap row (and Add photo on the saved view).
 - **Contrast:** "2 step baaki" and the "Try saying" label used the hint grey (about 2.7:1). Now the secondary grey (4.5:1+).
@@ -468,7 +468,7 @@ The read-only reviewer said "fix first" with six major problems, each reproduced
 - **Tooltip:** the fix mic's "Say a fix" tooltip no longer replaces "ELEVENLABS_API_KEY is not set" when there's no key.
 - **iPhone:** a tap outside the step's More menu closes it on iOS too (caught on pointerdown, because iOS Safari sends no click for taps on plain areas).
 
-### BUG-059 · Second design review (fixed 13 Dec 2026, branch `ui-cleanup`)
+### BUG-059 · Second design review (fixed 13 Dec 2026)
 - **Rider's main sentence had far too much space between lines.** Each word sits in its own `<span class="w">` (for spoken-word highlighting), and gk.css gives every `:lang(hi)` element a line height of 1.6. The spans inherited that, so a 33 px sentence got 53 px lines instead of 47. Fix: `.big .w { line-height: inherit }`, Hinglish (Latin letters) at 1.26, Devanagari at 1.42 (`.big.dv`, set when the text contains Devanagari).
 - **The first rider screen judges saw looked like an error.** GK-1042 starts with no saved directions, and the rider view showed an orange "Madad" tag, a bold three-line warning and an orange call button, with the mic still on (a recording could only get the same answer back). Now a calm waiting card, voice controls off until a route exists.
 - **Demo tools vanished on projectors.** Below 1240 px wide the side column was hidden; at 1280×720 the tools card was below the fold with nothing showing it scrolls. Now kept from 1000 px, compact on short screens, with a fade.

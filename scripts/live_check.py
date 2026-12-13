@@ -155,7 +155,7 @@ async def main():
                 good = ok(expect, res)
                 rows.append((title, label, good, tm.get("server_total")))
                 lines.append(f"| {label}{' (noise ' + str(snr) + ' dB)' if snr is not None else ''} | {lang} | {res.get('transcript', '')} | {res.get('engine', '')} | "
-                             f"{res.get('action')} | {res.get('segment_id')} | {expect[0]} {expect[1]} | {'✅' if good else '❌'} | "
+                             f"{res.get('action')} | {res.get('segment_id')} | {expect[0]} {expect[1]} | {'Pass' if good else 'FAIL'} | "
                              f"{tm.get('stt', '')} | {tm.get('interpret_and_decide', '')} | {tm.get('tts', '')} | {tm.get('server_total', '')} |")
                 print(label, "->", res.get("action"), res.get("segment_id"), "|", res.get("transcript"), "|", "OK" if good else "MISMATCH")
                 await asyncio.sleep(args.pause)

@@ -229,7 +229,7 @@ function makeMap(el, center = MUMBAI, zoom = 17) {
   return map;
 }
 function numIcon(n, dest = false) {
-  return L.divIcon({ className: "", html: `<div class="marker-num ${dest ? "dest" : ""}">${dest ? "🏠" : n}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+  return L.divIcon({ className: "", html: `<div class="marker-num ${dest ? "dest" : ""}">${dest ? "H" : n}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 }
 const meIcon = () => L.divIcon({ className: "", html: '<div class="marker-me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
 

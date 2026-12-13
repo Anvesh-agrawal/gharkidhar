@@ -38,12 +38,12 @@ Re-checked with Groq after the fix, 12 Dec 2026, 7,719 tokens:
 
 | Sentence | Expected | Got |
 |---|---|---|
-| `m03` मार्केट गली बंद है, बस डिपो पे हूँ | s5 (other way) | s5 ✓ |
-| `s19` Market gali band hai, Bus Depot pe hoon | s5 | s5 ✓ |
-| `b10` Market gali band nahi hai, Bus Depot pe hoon | s1 | s1 ✓ |
-| `b11` मार्केट गली बंद नहीं है, बस डिपो पे हूँ | s1 | s1 ✓ |
-| `b12` Bus Depot pe hoon, aage Market gali band hai | s5 | s5 ✓ |
-| `b13` Flyover band hai, main East Gate pe khada hoon | no step (call) | handoff ✓ |
+| `m03` मार्केट गली बंद है, बस डिपो पे हूँ | s5 (other way) | s5 (correct) |
+| `s19` Market gali band hai, Bus Depot pe hoon | s5 | s5 (correct) |
+| `b10` Market gali band nahi hai, Bus Depot pe hoon | s1 | s1 (correct) |
+| `b11` मार्केट गली बंद नहीं है, बस डिपो पे हूँ | s1 | s1 (correct) |
+| `b12` Bus Depot pe hoon, aage Market gali band hai | s5 | s5 (correct) |
+| `b13` Flyover band hai, main East Gate pe khada hoon | no step (call) | handoff (correct) |
 
 What to say: "On 40 sentences through the model, it gave one wrong step. We traced it, fixed it in code so a closed road can't be lost, and added the case to the test set. With the rules alone, 216 of 216."
 

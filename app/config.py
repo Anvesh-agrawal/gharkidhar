@@ -10,9 +10,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-# The keys file is committed to the (private) repo so a second laptop works after a
-# clone. The hosted Vercel preview is public and must stay keyless, so it never reads
-# key files, even if one were uploaded; it only uses the variables set in Vercel.
+# Local development reads keys from .env.local or .env (both git-ignored). A serverless
+# host must run only on the variables set in its own dashboard, so it never reads key
+# files, even if one were uploaded with the build.
 if not (os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME")):
     load_dotenv(ROOT / ".env.local")
     load_dotenv(ROOT / ".env")

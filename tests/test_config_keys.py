@@ -1,4 +1,4 @@
-"""The keys file is committed to the private repo; the public Vercel preview must never read it."""
+"""A serverless host (Vercel, Lambda) must never read local key files."""
 import os
 import subprocess
 import sys

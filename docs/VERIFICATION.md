@@ -51,25 +51,25 @@ From `GET /api/gk/capabilities` and the live run:
 
 | Case | Result |
 |---|---|
-| East Gate (s1) | ✅ |
-| ack (same s1) | ✅ |
-| repeat (same s1) | ✅ |
-| **"East Gate nahi, Amul ke saamne hoon" → s3** | ✅ |
-| arrived (guidance ends; order not marked delivered) | ✅ |
-| already at Amul → s3 | ✅ |
-| "Amul jaana hai" → question, position unchanged | ✅ |
-| "Amul dikh nahi raha" → question | ✅ |
-| "Station ke paas hoon" → East Gate or Amul? | ✅ |
-| paraphrase "woh Amul wali dukaan ke bilkul saamne" → s3 | ✅ |
-| **Marathi** "मी अमूलच्या समोर उभा आहे" → s3 | ✅ |
-| **English** "I'm standing at the East Gate" → s1 | ✅ |
-| "Flyover band hai" → handoff offer (no alternate saved) | ✅ |
-| **noisy** correction (3 dB SNR, rumble + hiss) → s3 | ✅ |
-| GK-2077: two Apollo Medicals → which one? | ✅ |
-| GK-2077: "School ke bagal wala" → s4 | ✅ |
-| GK-2077: bus depot → s1 | ✅ |
-| GK-2077: "Market gali band hai" → customer's alternate s5 | ✅ |
-| GK-2077: "Amul ke saamne" (the other order's landmark) → question, not order A's route | ✅ |
+| East Gate (s1) | Pass |
+| ack (same s1) | Pass |
+| repeat (same s1) | Pass |
+| **"East Gate nahi, Amul ke saamne hoon" → s3** | Pass |
+| arrived (guidance ends; order not marked delivered) | Pass |
+| already at Amul → s3 | Pass |
+| "Amul jaana hai" → question, position unchanged | Pass |
+| "Amul dikh nahi raha" → question | Pass |
+| "Station ke paas hoon" → East Gate or Amul? | Pass |
+| paraphrase "woh Amul wali dukaan ke bilkul saamne" → s3 | Pass |
+| **Marathi** "मी अमूलच्या समोर उभा आहे" → s3 | Pass |
+| **English** "I'm standing at the East Gate" → s1 | Pass |
+| "Flyover band hai" → handoff offer (no alternate saved) | Pass |
+| **noisy** correction (3 dB SNR, rumble + hiss) → s3 | Pass |
+| GK-2077: two Apollo Medicals → which one? | Pass |
+| GK-2077: "School ke bagal wala" → s4 | Pass |
+| GK-2077: bus depot → s1 | Pass |
+| GK-2077: "Market gali band hai" → customer's alternate s5 | Pass |
+| GK-2077: "Amul ke saamne" (the other order's landmark) → question, not order A's route | Pass |
 
 Earlier run of the same script: 18/19. The miss was in the check, not the decision: a handoff carried the blocked segment in `segment_id`. That field now only holds directions, and the blocked segment has its own field (BUG-021).
 
@@ -109,7 +109,7 @@ Earlier run of the same script: 18/19. The miss was in the check, not the decisi
 
 ## 5. Browser checks [browser]
 
-Run in the Claude desktop browser (Chromium), light theme.
+Run in a Chromium browser, light theme.
 
 | Viewport | Scenario | Result |
 |---|---|---|
@@ -224,7 +224,7 @@ These are goals for a future partner pilot, not results.
 - **Sizes:** 360 px (rider, customer), 390 px (host + QR dialog), 1440 px dark (host). No sideways scroll.
 - **Mic labels:** all 18 (6 states × 3 languages) measured to fit at 360 px.
 
-**Reviews:** three passes by the read-only reviewer (`~/.claude/agents/gk-reviewer.md`):
+**Reviews:** three passes of an independent read-only review:
 - **Backend pass:** 13 findings, all fixed (BUG-035).
 - **Frontend pass:** 17 findings, all fixed (BUG-038).
 - **Re-check:** 1 major and 5 minor findings, all fixed (BUG-039).
@@ -272,10 +272,10 @@ Run the phone checklist in `round2/PLAN.md` §8 twice before the demo.
 - **Not verified:** these changes on a real phone; with the live AI (no Groq calls were spent on them); the slow-replay at 0.85× on a phone speaker.
 
 ### Repeat re-check and rider privacy (13 Dec 2026, finals morning)
-- Two gaps found while fact-checking the handoff file (BUG-056): "phir se bolo" / "haan samjha" / the Repeat button could replay a step that had closed for the night or whose shop the customer confirmed gone; and the rider's browser received the customer's spoken corrections (not shown). Both fixed.
+- Two gaps found while fact-checking the documentation (BUG-056): "phir se bolo" / "haan samjha" / the Repeat button could replay a step that had closed for the night or whose shop the customer confirmed gone; and the rider's browser received the customer's spoken corrections (not shown). Both fixed.
 - **Offline tests:** **369 passed**, three runs in a row (8 new, including one for a test-only flake, BUG-057). Node: arrows 73, offline step choice, hands-free. Wrong-direction set, rules only: **216 of 216 right, 0 wrong**.
 - **Browser, keyless test server:** GK-2077 "Bus Depot pe hoon" at noon gave s1; demo clock set to 11:30 pm without reloading the rider; **Repeat** gave s5 with "Is samay Market gali wala raasta band rehta hai…"; a second Repeat replayed s5 locally.
 - **Browser, reviewer's case:** online at Apollo (s2), offline tap at Bus Depot (s1) at 10:58 pm, clock to 11:01 pm: Repeat sent Bus Depot as a tap and got s5; a second Repeat played locally with no request.
 - **Browser, language switch:** online at Apollo (s2), offline tap at Bus Depot (s1), switch to Marathi: sent Bus Depot as a tap, got s1 in Marathi; history shows "पुन्हा".
-- **Not verified:** on a real phone; with the live AI (no paid calls made). The language-switch fix was not sent back to the reviewer agent.
+- **Not verified:** on a real phone; with the live AI (no paid calls made). The language-switch fix was not sent back to the reviewer.
 

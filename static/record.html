@@ -44,7 +44,7 @@
       </div>
       <div><label for="noteText">Ya likh do / Or type it</label><textarea id="noteText" placeholder="Station Road pe aao, Maximal shop ke paas se seedha"></textarea></div>
       <div class="row">
-        <label class="btn ghost small" style="margin:0">📷 Photo<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn ghost small" style="margin:0">Photo<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
         <img id="photoPreview" class="thumb-preview hidden" alt="">
         <span class="grow"></span>
         <button id="saveStep" class="btn" type="button">Save step</button>
@@ -62,7 +62,7 @@
   <!-- 3. Done -->
   <section id="s-done" class="hidden">
     <div class="card stack" style="text-align:center">
-      <h2>✅ Raasta save ho gaya!</h2>
+      <h2>Raasta save ho gaya!</h2>
       <p class="muted" style="margin:0">Delivery wale ko yeh code bataiye / Tell the rider this code</p>
       <div id="doneCode" class="code-big"></div>
       <input id="doneLink" type="text" readonly>
@@ -172,9 +172,9 @@ function renderSteps() {
         ${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="Step ${i + 1} photo" loading="lazy">` : ""}
       </div>
       <div class="stack">
-        <button class="icon-btn" data-play="${esc(s.id)}" title="Listen">🔊</button>
-        <button class="icon-btn" data-edit="${esc(s.id)}" title="Edit">✏️</button>
-        <button class="icon-btn" data-del="${esc(s.id)}" title="Delete">🗑</button>
+        <button class="icon-btn" data-play="${esc(s.id)}" title="Listen">Play</button>
+        <button class="icon-btn" data-edit="${esc(s.id)}" title="Edit">Edit</button>
+        <button class="icon-btn" data-del="${esc(s.id)}" title="Delete">Del</button>
       </div>
     </li>`).join("");
   drawRoute(map, routeLayer, steps);
@@ -192,7 +192,7 @@ $("#steps").addEventListener("click", async e => {
     try {
       const st = await api(`/api/routes/${route.code}/steps/${id}`, { method: "PATCH", json: { text }, headers: { "x-edit-token": draft.edit_token } });
       route.steps = route.steps.map(x => x.id === id ? st : x);
-      editingId = null; renderSteps(); toast("Step updated ✓");
+      editingId = null; renderSteps(); toast("Step updated");
     } catch (x) { toast(x.message); saveEdit.disabled = false; saveEdit.textContent = "Save"; }
     return;
   }
@@ -220,7 +220,7 @@ $("#micBtn").onclick = async () => {
     try {
       await rec.start();   // resolves only once the mic is really listening
       btn.classList.add("rec"); btn.innerHTML = STOP_SVG;
-      $("#micHint").innerHTML = "🔴 Ab boliye… / Speak now<br><small>Tap again to stop</small>";
+      $("#micHint").innerHTML = "Ab boliye… / Speak now<br><small>Tap again to stop</small>";
     } catch (e) { toast(e.message); }
     return;
   }
@@ -236,9 +236,9 @@ $("#micBtn").onclick = async () => {
     const box = $("#noteText");
     box.value = (box.value.trim() ? box.value.trim() + " " : "") + out.text;
     box.focus();
-    $("#micHint").innerHTML = "✅ Check karo — naam galat ho to theek karo<br><small>Check the names, fix if wrong, then Save step</small>";
+    $("#micHint").innerHTML = "Check karo — naam galat ho to theek karo<br><small>Check the names, fix if wrong, then Save step</small>";
   } catch (e) {
-    $("#micHint").innerHTML = "⚠️ " + esc(e.message) + "<br><small>Try again or type it</small>";
+    $("#micHint").innerHTML = "" + esc(e.message) + "<br><small>Try again or type it</small>";
   }
   btn.classList.remove("busy"); btn.innerHTML = MIC_SVG;
 };
@@ -272,7 +272,7 @@ $("#saveStep").onclick = async () => {
     $("#noteText").value = ""; $("#photoPreview").classList.add("hidden");
     $("#micHint").innerHTML = HINT_IDLE;
     renderSteps();
-    toast(`Step ${route.steps.length} saved ✓`);
+    toast(`Step ${route.steps.length} saved`);
   } catch (x) { err.textContent = x.message; err.classList.remove("hidden"); }
   btn.disabled = false; btn.textContent = "Save step";
 };

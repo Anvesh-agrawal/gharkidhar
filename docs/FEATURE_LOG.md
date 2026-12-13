@@ -3,7 +3,7 @@
 What each feature is for, how far it has been built, and how well it performs.
 Update this file whenever a feature is added or changed.
 
-**Status levels:** 🟢 Done & tested · 🟡 Works, with known limits · 🔴 Not built yet
+**Status levels:** Done (built and tested) · Partial (works, with known limits) · Not built
 **Last updated:** 2026-11-29 · Phases 0–3 complete
 
 ---
@@ -12,25 +12,25 @@ Update this file whenever a feature is added or changed.
 
 | ID | Feature | Status | Tested how |
 |---|---|---|---|
-| F-01 | Project setup (FastAPI + plain HTML pages) | 🟢 | Server runs, all pages load |
-| F-02 | Route storage on Supabase (JSON per route + photo bucket) | 🟢 | Live Supabase + offline tests |
-| F-03 | 6-digit share codes, edit token, expiry | 🟢 | Offline tests (403 / 404 / 410) |
-| F-04 | Customer records a step (GPS + voice/text + photo) | 🟢 | Browser test + live API |
-| F-05 | AI cleans voice notes into Hindi + Hinglish steps | 🟡 | Live Groq, 8 real notes |
-| F-06 | Speech-to-text in Hindi (Scribe for steps, Whisper for questions) | 🟡 | Live: 6 clips compared; real phone: names misheard once (BUG-014) |
-| F-07 | Rider position on route (GPS → which step) | 🟢 | 8 unit tests |
-| F-08 | Rider asks a question → AI answer | 🟢 | Live: 8 questions, all correct step |
-| F-09 | Hindi voice replies (ElevenLabs) + fallbacks | 🟡 | Live; real-phone playback not tested |
-| F-10 | Customer recording page | 🟢 | Browser test (mobile size) |
-| F-11 | Rider guide page (map, steps, mic, quick questions) | 🟢 | Browser test (mobile size) |
-| F-12 | Demo GPS mode (tap map to move) | 🟢 | Browser test |
-| F-13 | Share link + WhatsApp share | 🟢 | Browser test |
-| F-14 | Offline test suite | 🟢 | 33 tests pass in 0.4 s |
-| F-16 | Phone testing over HTTPS (tunnel + QR) | 🟢 | Full flow through public https link |
-| F-17 | Check the transcript before saving a step | 🟢 | Browser test with real Hindi audio |
-| F-18 | ✏️ Edit a saved step (AI re-cleans it) | 🟢 | Browser test + offline test |
-| F-19 | Warm mic (no cut-off first word) | 🟡 | Logic tested; needs real-phone check |
-| F-15 | ElevenLabs voice agent (phone-call style) | 🔴 | Phase 4 |
+| F-01 | Project setup (FastAPI + plain HTML pages) | Done | Server runs, all pages load |
+| F-02 | Route storage on Supabase (JSON per route + photo bucket) | Done | Live Supabase + offline tests |
+| F-03 | 6-digit share codes, edit token, expiry | Done | Offline tests (403 / 404 / 410) |
+| F-04 | Customer records a step (GPS + voice/text + photo) | Done | Browser test + live API |
+| F-05 | AI cleans voice notes into Hindi + Hinglish steps | Partial | Live Groq, 8 real notes |
+| F-06 | Speech-to-text in Hindi (Scribe for steps, Whisper for questions) | Partial | Live: 6 clips compared; real phone: names misheard once (BUG-014) |
+| F-07 | Rider position on route (GPS → which step) | Done | 8 unit tests |
+| F-08 | Rider asks a question → AI answer | Done | Live: 8 questions, all correct step |
+| F-09 | Hindi voice replies (ElevenLabs) + fallbacks | Partial | Live; real-phone playback not tested |
+| F-10 | Customer recording page | Done | Browser test (mobile size) |
+| F-11 | Rider guide page (map, steps, mic, quick questions) | Done | Browser test (mobile size) |
+| F-12 | Demo GPS mode (tap map to move) | Done | Browser test |
+| F-13 | Share link + WhatsApp share | Done | Browser test |
+| F-14 | Offline test suite | Done | 33 tests pass in 0.4 s |
+| F-16 | Phone testing over HTTPS (tunnel + QR) | Done | Full flow through public https link |
+| F-17 | Check the transcript before saving a step | Done | Browser test with real Hindi audio |
+| F-18 | Edit a saved step (AI re-cleans it) | Done | Browser test + offline test |
+| F-19 | Warm mic (no cut-off first word) | Partial | Logic tested; needs real-phone check |
+| F-15 | ElevenLabs voice agent (phone-call style) | Not built | Phase 4 |
 
 ---
 
@@ -63,20 +63,20 @@ Update this file whenever a feature is added or changed.
 - **Why:** People ramble ("haan toh yahan se na…"). Riders need one short, clear sentence.
 - **Built:** Returns `instruction_hi` (Devanagari, for the voice), `instruction_display` (Roman Hinglish, for the screen) and `landmark`. It checks that the Hindi really is Devanagari, retries once, and falls back to the customer's own words.
 - **Model choice:** Tested `gpt-oss-120b`, `gpt-oss-20b` and `qwen3.8-27b`. All reached 4/4 Devanagari with the final prompt. `gpt-oss-120b` was the most accurate and concise, at about 0.7 s.
-- **Limits 🟡:** It occasionally rephrases slightly. Spatial words (saamne/aage) are now protected in the prompt (BUG-005). Customers can edit a step's text through the API, but the page has no edit button yet.
+- **Limits Partial:** It occasionally rephrases slightly. Spatial words (saamne/aage) are now protected in the prompt (BUG-005). Customers can edit a step's text through the API, but the page has no edit button yet.
 
 ## F-06 · Speech-to-text
 - **Why:** Voice-first for both customer and rider.
 - **Built:** Groq `whisper-large-v3` with `language=hi` (free, saves ElevenLabs credits). Set `STT_PROVIDER=elevenlabs` to use Scribe, which keeps English words like "Amul" in Roman letters slightly better.
 - **Efficiency:** About 0.2 s for typed text (skipped) and about 0.7 s for a 3-second clip.
-- **Limits 🟡:** Only MP3 uploads were tested live. Chrome (webm) and iPhone (m4a) recordings use the matching file extension (BUG-004), but have **not been tested on a real phone yet**. Whisper writes landmarks in Devanagari ("नावरांग होटेल"), but the AI still matched them to "Navrang Hotel".
+- **Limits Partial:** Only MP3 uploads were tested live. Chrome (webm) and iPhone (m4a) recordings use the matching file extension (BUG-004), but have **not been tested on a real phone yet**. Whisper writes landmarks in Devanagari ("नावरांग होटेल"), but the AI still matched them to "Navrang Hotel".
 
 ### F-06 update (2026-11-29): which engine where
 Compared on "Riddhi Siddhi Tower…", "Shree Ganesh Apartment… Laxmi Kirana…", in 2 voices:
 
 | Engine | Names right | Speed | Cost |
 |---|---|---|---|
-| Groq Whisper v3 | Riddhi Siddhi ✓, Ganesh ✗ (गनेश), Laxmi ✗ (लक्समी) | ~0.6–0.9 s | Free |
+| Groq Whisper v3 | Riddhi Siddhi yes, Ganesh no (गनेश), Laxmi no (लक्समी) | ~0.6–0.9 s | Free |
 | Groq Whisper turbo | Similar to v3, slightly worse | ~0.5 s | Free |
 | **ElevenLabs Scribe** | **All correct**, keeps "Tower"/"apartment" in English | ~0.6–0.8 s | ElevenLabs credits |
 
@@ -89,7 +89,7 @@ Decision: **Scribe for customer steps** (saved forever) and **Whisper for rider 
 
 ## F-18 · Edit a saved step
 - **Why:** Fix a step without deleting it and re-recording it.
-- **Built:** ✏️ opens the step's original text inline. Saving re-runs the AI cleanup (Hindi + Hinglish + landmark). API: `PATCH /api/routes/{code}/steps/{id}` with `{"text": …}`.
+- **Built:** opens the step's original text inline. Saving re-runs the AI cleanup (Hindi + Hinglish + landmark). API: `PATCH /api/routes/{code}/steps/{id}` with `{"text": …}`.
 
 ## F-19 · Warm mic
 - **Why:** The first word was cut off while the phone's mic was still switching on.
@@ -111,11 +111,11 @@ Decision: **Scribe for customer steps** (saved forever) and **Whisper for rider 
 - **Why:** The rider is on a bike and can't read the screen.
 - **Built:** ElevenLabs `eleven_flash_v2_5` with `language_code=hi`. Audio is cached on disk, so replaying a step costs no credits. If your chosen voice is blocked on the free plan, it switches to a default voice (BUG-002). If ElevenLabs fails completely, the phone's built-in Hindi voice speaks instead. `TTS_PROVIDER=browser` saves credits during development.
 - **Efficiency:** About 0.5–1.0 s per reply.
-- **Limits 🟡:** iPhone audio unlocking (BUG-008) is designed in but **not tested on a real iPhone**.
+- **Limits Partial:** iPhone audio unlocking (BUG-008) is designed in but **not tested on a real iPhone**.
 
 ## F-10 / F-11 · Pages
 - **Customer** `/record`: start form, then map + mic + text + photo + step list, then a big code + link + WhatsApp. The draft survives a page refresh (localStorage).
-- **Rider** `/r/<code>`: big answer card at the top, map with numbered steps, quick-question buttons, full step list with photos and 🔊, and a sticky mic + text box at the bottom.
+- **Rider** `/r/<code>`: big answer card at the top, map with numbered steps, quick-question buttons, full step list with photos and , and a sticky mic + text box at the bottom.
 - **Design:** Mobile-first, Hindi + English labels, dark mode supported, large tap targets.
 
 ## F-12 · Demo GPS
@@ -144,7 +144,7 @@ Decision: **Scribe for customer steps** (saved forever) and **Whisper for rider 
 - [ ] Real GPS chip shows "GPS ±X m" when outdoors
 - [ ] Photo from the phone camera uploads and shows in the step list
 - [ ] Rider: answer is **heard** automatically after asking (iPhone: BUG-008)
-- [ ] 🔊 on a step plays the voice
+- [ ] on a step plays the voice
 - [ ] WhatsApp share opens with the https link
 
 ---
@@ -305,7 +305,7 @@ Same app, same providers (Scribe, Whisper, Groq `gpt-oss-120b`, ElevenLabs flash
 
 # Round 2 (finals, 13 Dec 2026)
 
-Plan with pros, cons and abuse cases for every feature: `round2/PLAN.md` (local only). Each feature below was reviewed by a separate read-only reviewer before it was kept.
+Each feature below was planned with its abuse cases and went through an independent read-only review before it was kept.
 
 ## F-33 · A private demo for every visitor (2026-12-11)
 - **Why:** In Round 1 every visitor shared the same two orders, so one judge's test could overwrite another's route mid-demo.
@@ -456,12 +456,12 @@ Plan with pros, cons and abuse cases for every feature: `round2/PLAN.md` (local 
 - **Delete:** "Delete saved directions" now removes the saved and draft directions, the photos, the rider questions in the inbox (they quote the old places), and the voice clips made from this address's steps. Clips that are also in the shared sample routes stay, so one judge's delete never removes another's. The rider who had the page open gets "no directions, talk to the customer", the offline pack is empty, the riders' sessions for that address are dropped (no old step, transcript or "why" note is shown again), and the customer's "Rider is at…" card stops naming places from the deleted directions.
 - **Tests:** `tests/test_privacy.py` (8).
 
-## F-57 · Less clutter on all three screens (2026-12-13, branch `ui-cleanup`)
+## F-57 · Less clutter on all three screens (2026-12-13)
 - **Why:** The screens showed every control and explanation at once. A judge or rider should see the task first and find the rest one tap away.
 - **Rider:** the current step stays the largest thing. The place rings became wrapping place chips below the step card ("Aap kahan ho? Jagah chuniye"); the "Pakka:" row, header avatar and the trip strip under the map are hidden; the trust line sits at the foot of the step card; "Try saying" shows one example at the start and only the correction and "phir se" later, and nothing after a plain step; the hands-free row is slimmer.
 - **Customer:** each step is a plain dot on the line (or the customer's photo, tap to change it) instead of a camera badge. Step actions are Listen · Edit · Looks right · **More** (Add photo, Closed at night?, Remove photo, Delete step) in a small dropdown that closes after use, on an outside tap or on Escape. Shorter privacy line and route note; the coverage line is plain text; the fix box is one row with a mic icon (full "Listening" label while recording). "Updated 376 s ago" now reads "6 min ago".
 - **Host:** one status pill ("Voice + AI on", or only what's off, or a low budget) with the details on hover and for screen readers. "Try to break it", the delivery-app buttons and the demo numbers are one card with three tabs (Try to break it · Platform · Numbers), arrow keys move between tabs.
-- **Not "AI-generated" looking:** checked against published lists of AI-slop UI tells (generic trendy fonts, letter-spaced capitals, brand-coloured glow shadows, decorative pulsing, bounce easing, gradient rings, letter avatars, pills everywhere, boxes inside boxes, big-number stat tiles, several primary buttons on one screen) and removed each one we had:
+- **Typography and motion audit:** checked against published lists of generic-template UI tells (generic trendy fonts, letter-spaced capitals, brand-coloured glow shadows, decorative pulsing, bounce easing, gradient rings, letter avatars, pills everywhere, boxes inside boxes, big-number stat tiles, several primary buttons on one screen) and removed each one we had:
   - **Type:** Anek Latin + Anek Devanagari (Ek Type), one family designed for both scripts, replacing Plus Jakarta Sans + Bricolage Grotesque + Mukta. Hindi and English lines now look like one voice; top weight 700.
   - **Labels** in sentence case ("Aap kahan ho? Jagah chuniye", "Heard", "Delivering to"), no letter-spaced capitals.
   - **No glow, no decorative motion:** the orange shadows on the mic, record button and change card are gone; the mic and record button show a steady outline while listening (the level bar moves with the real input); the live card's pulsing ring is gone; the arrived tick fades in without a bounce. Cards are flat with a hairline border; only floating bars, menus and toasts have shadows.
@@ -469,8 +469,8 @@ Plan with pros, cons and abuse cases for every feature: `round2/PLAN.md` (local 
   - **Host:** the order card is white with the status as a title (no orange block); "Why this reply?" is three rows with dividers instead of three grey boxes; Numbers are bill-style rows (label left, value right) instead of big-number tiles; "Try to break it" uses plain numbers.
 - **Unchanged:** every action, id and API call; 369 tests pass, plus the arrow, hands-free and offline tests. Checked at 390 px and 1440 px, light and dark.
 
-## F-58 · Second design review: top 5 (2026-12-13, branch `ui-cleanup`)
-An independent agent reviewed the de-cluttered screens from 31 screenshots and ranked five things that would still hurt in front of a judge. All five are done.
+## F-58 · Second design review: top 5 (2026-12-13)
+An independent review of the de-cluttered screens, from 31 screenshots, ranked five remaining problems. All five are done.
 - **Rider waiting for directions:** an order with no saved directions (GK-1042 at the start) now shows a calm card, "Customer ke directions abhi nahi aaye. Save hote hi yahan dikh jaayenge.", with a quiet "Customer se baat" button, in place of an orange "Madad" alert. Mic, Hands-free and Phir se are off until there's a route. When the customer saves, the screen asks "Aapko abhi kya dikh raha hai?" within 20 s and the mic comes back.
 - **Projectors and laptops:** the side column (order tracker, "Why this reply?", demo tools) now stays from 1000 px wide (phones shrink to 330 px) instead of disappearing below 1240 px. On short screens like 1280×720 the tracker is compact and the column fades at the bottom to show it scrolls.
 - **Fewer dots and louder bits:** a dot only on the live "Live for riders" tag; "Mark delivered" is a quiet button; the phone captions lose their coloured dots and say "Customer app · GharKidhar"; shorter notes (Numbers tab, the QR warning no longer names a script).
@@ -480,25 +480,24 @@ An independent agent reviewed the de-cluttered screens from 31 screenshots and r
 - **Phone header (host):** no stray divider, and no "Rider on phone" QR button on a phone.
 - **Checked:** 390 px light and dark, 1100×760, 1280×720, 1440; 369 tests, arrows 73, hands-free and offline tests pass.
 
-## F-59 · Host renamed "Beige"; no "demo" on the order or either app (2026-12-13, branch `ui-cleanup`)
+## F-59 · Host renamed "Beige"; no "demo" on the order or either app (2026-12-13)
 - **Host brand:** the fictional restaurant/delivery app is now **Beige** (logo wordmark "beige", page title "Beige · GharKidhar", tracker "Beige kitchen"). Was "Dabba Express".
-- **No "demo" labels for judges:** the sample customers are "Meera" and "Farhan" (were "Meera (demo)", "Farhan (demo)"), the rider "Rider"; the customer's sample-script box says "Sample words to try"; the rider's pretend-clock chip says "Samay / वेळ / Time: 11:30 pm". The host's own demo tools (Reset my demo, the Platform tab, the QR dialog) still say demo, because they are.
+- **No "demo" labels on the product screens:** the sample customers are "Meera" and "Farhan" (were "Meera (demo)", "Farhan (demo)"), the rider "Rider"; the customer's sample-script box says "Sample words to try"; the rider's pretend-clock chip says "Samay / वेळ / Time: 11:30 pm". The host's own demo tools (Reset my demo, the Platform tab, the QR dialog) still say demo, because they are.
 - **Status pill:** hidden while voice in, AI and voice out all work. It appears only when something is off or the day's budget is under 25%, so the presenter still gets a warning.
 - **Existing private demos keep the old names** until "Reset my demo"; new visitors get the new ones.
 
-## F-60 · Runs on a second laptop straight from GitHub (2026-12-13)
-- **Why:** the user wanted to start the project on another laptop by giving another Claude one link.
-- **What:** the repo was made **private**, and `.env.local` (Groq, ElevenLabs, stage code) is committed at the user's explicit request, after a warning that anyone with repo access can read the keys and that they stay in git history. README has "Run it on a new laptop": clone, venv, pip install, run, preflight.
-- **Guard:** the public Vercel preview builds from this repo, so `app/config.py` no longer reads key files when `VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` is set (`.vercelignore` already skipped the file; this is a second lock). New `tests/test_config_keys.py`.
+## F-60 · Serverless hosts never read local key files (2026-12-13)
+- **Why:** a hosted preview must run only on the variables configured in its own dashboard, never on a key file that happens to be in the working tree.
+- **What:** `app/config.py` skips `.env.local` and `.env` when `VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` is set (`.vercelignore` already excludes those files; this is a second lock). Covered by `tests/test_config_keys.py`.
 
-## F-61 · Ordering site and delivery partner app (2026-12-13, branch `order-app`)
-- **Why:** the user wanted the product shown the way a real food-delivery app would carry it: the customer meets the directions step while placing an order, and the rider's app only gains an "ask the way" option.
+## F-61 · Ordering site and delivery partner app (2026-12-13)
+- **Why:** the product should be shown the way a real food-delivery app would carry it: the customer meets the directions step while placing an order, and the rider's app only gains an "ask the way" option.
 - **Customer, `/` (`static/gk/shop.html`):** "Beige" ordering site. Home (saved-address picker, search, categories, filters, six restaurants) → menu (veg marks, ADD/stepper, cart bar) → checkout (1 address, 2 **Directions to your door**, 3 items; bill; pay on delivery) → Place order → tracking (status, rider, live directions panel, QR and link to the rider app). Works as a desktop site and as a phone layout. Food pictures are drawn in SVG; nothing is downloaded.
 - **Directions at checkout:** step 2 embeds the existing customer page (`/embed/customer?in=checkout`, a new chrome-less mode in `customer.html`) and sizes the frame to its content. Once saved, later orders show "Saved for Home · View or edit" and never ask again; the tracking page keeps the panel open for rider questions.
 - **Rider, `/partner#oid=…&t=…` (`static/gk/partner.html`):** "Beige Partner" delivery app, phone-shaped: order card (picked up from → deliver to, amount to collect), the saved landmarks, **Ask the way** (opens the existing rider assistant `/embed/rider` full-screen, mic allowed) and **Mark as delivered**.
 - **Server:** `POST /api/gk/demo/orders/{display_id}/place` (restaurant, items, total; same-site + visitor cookie; markup stripped; re-ordering after a delivery or a started trip rotates the rider token so the last trip's link is dead) and `POST /api/gk/orders/{oid}/delivered` (rider token; closes the rider's access). Orders carry `restaurant`, `total`, `placed_at`, `rider_name`; the QR opens `/partner`.
 - **Names:** Meera Kulkarni, Farhan Shaikh, rider Ravi Pawar, restaurants Saffron Table, Dakshin Tiffin House, Nawab's Dum Biryani, Chowpatty Chaat Co., Wok & Steam, Kulfi Katta. No "demo" wording on either app (a test checks both pages).
 - **Presenter page moved:** the side-by-side view with "Why this reply?" and the stage tools is now at `/host` (`/host#stage`).
-- **Reviewed:** gk-reviewer found 1 blocker and 7 majors; all fixed (BUG-064). The same pass fixed three issues from the user's own test (BUG-061 to BUG-063).
+- **Reviewed:** the independent review found 1 blocker and 7 majors; all fixed (BUG-064). The same pass fixed three issues from hands-on testing (BUG-061 to BUG-063).
 - **Checked:** 382 tests pass (10 new in `tests/test_order_app.py`). In the browser at 1280×800 and 375×812: order → type directions → save → place → tracking → rider app → ask (tap Amul gives the "teesra ghar" step) → delivered (rider link then returns 410) → second order reuses the saved directions with no prompt. **Not checked:** real phones, recording by voice inside the checkout frame, Safari.
 

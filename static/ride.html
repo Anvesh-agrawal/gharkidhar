@@ -15,7 +15,7 @@
   <header class="top"><a href="/classic" class="logo">Ghar<span>kidr</span></a><span class="sub" id="hdrSub">· Rider guide</span></header>
 
   <div id="loadErr" class="card hidden">
-    <h2>😕 <span id="loadErrMsg"></span></h2>
+    <h2><span id="loadErrMsg"></span></h2>
     <a class="btn secondary" href="/classic">Doosra code daalo / Try another code</a>
   </div>
 
@@ -25,7 +25,7 @@
       <div class="a-hi hi" id="replyHi"></div>
       <div class="a-en" id="replyEn"></div>
       <div class="row" style="margin-top:10px">
-        <button id="replayBtn" class="btn ghost small" type="button">🔊 Phir se suno</button>
+        <button id="replayBtn" class="btn ghost small" type="button">Phir se suno</button>
         <span class="grow"></span>
         <span id="timing" class="muted" style="font-size:12px"></span>
       </div>
@@ -57,7 +57,7 @@
     <button id="micBtn" class="mic" type="button" aria-label="Ask by voice"></button>
     <form id="askForm" class="row grow" style="gap:8px">
       <input id="askText" class="grow" type="text" placeholder="Ya type karo: main Maximal pe hoon…" autocomplete="off">
-      <button class="btn small" type="submit" aria-label="Send">➤</button>
+      <button class="btn small" type="submit" aria-label="Send">Send</button>
     </form>
   </div>
 </div>
@@ -94,7 +94,7 @@ async function init() {
   $("#main").classList.remove("hidden");
   $("#askBar").classList.remove("hidden");
   $("#hdrSub").textContent = `· ${route.customer_name ? route.customer_name + " ka ghar" : "Code " + route.code}`;
-  if (route.destination_note) { $("#dest").textContent = "🏠 " + route.destination_note; $("#dest").classList.remove("hidden"); }
+  if (route.destination_note) { $("#dest").textContent = route.destination_note; $("#dest").classList.remove("hidden"); }
   if (!route.steps.length) { setReply("", { speak: "इस रास्ते में अभी कोई स्टेप नहीं है।", display: "Is raaste mein abhi koi step nahi hai." }); return; }
 
   map = makeMap($("#map"));
@@ -136,13 +136,13 @@ function renderSteps() {
   $("#steps").innerHTML = route.steps.map((s, i) => {
     const n = i + 1, cls = n === activeStep ? "active" : n < activeStep ? "done" : "";
     return `<li class="step ${cls}" id="step-${n}">
-      <div class="n">${n === route.steps.length && n > 1 ? "🏠" : n}</div>
+      <div class="n">${n === route.steps.length && n > 1 ? "H" : n}</div>
       <div>
         <div class="t-hi hi">${esc(s.instruction_hi || s.raw_text)}</div>
         <div class="t-en">${esc(s.instruction_display || "")}</div>
         ${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="Step ${n} photo" loading="lazy">` : ""}
       </div>
-      <div><button class="icon-btn" data-play="${i}" title="Listen">🔊</button></div>
+      <div><button class="icon-btn" data-play="${i}" title="Listen">Play</button></div>
     </li>`;
   }).join("");
 }
@@ -198,7 +198,7 @@ async function ask({ text, audio }) {
     playB64(r.audio_b64, r.speak);
     $("#timing").textContent = r.timing_ms ? `${(r.timing_ms.total / 1000).toFixed(1)}s` : "";
   } catch (e) {
-    $("#replyQ").textContent = "⚠️ " + e.message;
+    $("#replyQ").textContent = "" + e.message;
   } finally {
     busy = false;
     mic.classList.remove("busy"); mic.innerHTML = MIC_SVG;
@@ -214,7 +214,7 @@ $("#micBtn").onclick = async () => {
       stopAudio();
       await rec.start();
       btn.classList.add("rec"); btn.innerHTML = STOP_SVG;
-      $("#replyQ").textContent = "🔴 Boliye… phir tap karke roko / Speak, then tap to stop";
+      $("#replyQ").textContent = "Boliye… phir tap karke roko / Speak, then tap to stop";
     } catch (e) { toast(e.message); }
   } else {
     const r = await rec.stop();
