@@ -269,10 +269,14 @@
 let demo = null, cur = null, capsData = null;
 const pick = $("#orderPick");
 
+// Bumped by "Reset my demo": the frames' address gets ?r=N, so the browser does a full
+// load. (Clearing src first left both phones on about:blank in Chrome, BUG-060.)
+let frameGen = 0;
 function urls(o) {
+  const q = frameGen ? `?r=${frameGen}` : "";
   return {
-    customer: `/embed/customer#aid=${encodeURIComponent(o.address_id)}&t=${encodeURIComponent(o.owner_token)}`,
-    rider: `/embed/rider#oid=${encodeURIComponent(o.order_id)}&t=${encodeURIComponent(o.rider_token)}`,
+    customer: `/embed/customer${q}#aid=${encodeURIComponent(o.address_id)}&t=${encodeURIComponent(o.owner_token)}`,
+    rider: `/embed/rider${q}#oid=${encodeURIComponent(o.order_id)}&t=${encodeURIComponent(o.rider_token)}`,
   };
 }
 function show(o) {
@@ -361,7 +365,7 @@ async function load(reset = false) {
   if (keep && demo.orders.some(o => o.display_id === keep)) pick.value = keep;
   $("#stageTag").classList.toggle("hidden", !demo.stage);
   const o = demo.orders.find(x => x.display_id === pick.value) || demo.orders[0];
-  if (reset) { $("#fCustomer").removeAttribute("src"); $("#fRider").removeAttribute("src"); resetWhy(); }
+  if (reset) { frameGen++; resetWhy(); }
   show(o);
 }
 pick.onchange = () => show(demo.orders.find(o => o.display_id === pick.value));
